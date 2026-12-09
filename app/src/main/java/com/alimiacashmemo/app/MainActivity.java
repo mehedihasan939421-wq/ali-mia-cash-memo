@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
     }
     int textType=InputType.TYPE_CLASS_TEXT, decimal=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     void show(){loading=true;status=null;total=null;due=null;ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(PAPER);root=vertical();root.setPadding(dp(10),dp(12),dp(10),dp(16));root.setFocusableInTouchMode(true);scroll.addView(root);setContentView(scroll);
-        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);TextView sub=label("ক্যাশ মেমো",18,GOLD);sub.setGravity(Gravity.CENTER);top.addView(sub);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(save()){memo=fresh();show();save();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
+        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(save()){memo=fresh();show();save();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();LinearLayout add=horizontal();products.addView(add);button(add,"+ পণ্য যুক্ত করুন",()->{items().put(item());renderRows();refreshTotals();save();});
@@ -179,10 +179,15 @@ public class MainActivity extends Activity {
     File makePng()throws Exception{
         final int W=1056, navy=0xff062866, blue=0xff0b4b9d, gold=0xffffd221, black=0xff101820, white=Color.WHITE;
         final int[] xs={21,118,568,690,1036};
-        final int count=Math.max(10,items().length());if(count>500){throw new IOException("Too many rows");}
+        final ArrayList<JSONObject> filledRows=new ArrayList<>();
+        for(int k=0;k<items().length();k++){
+            JSONObject row=items().optJSONObject(k);
+            if(row!=null&&(!row.optString("description").trim().isEmpty()||!row.optString("quantity").trim().isEmpty()||!row.optString("amount").trim().isEmpty()))filledRows.add(row);
+        }
+        final int count=filledRows.size();if(count>500){throw new IOException("Too many rows");}
         StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=587,headH=66,tableBottom=tableY+headH;
         for(int i=0;i<count;i++){
-            JSONObject o=items().optJSONObject(i);String desc=o==null?"":o.optString("description"),qty=o==null?"":o.optString("quantity"),raw=o==null?"":o.optString("amount");
+            JSONObject o=filledRows.get(i);String desc=o==null?"":o.optString("description"),qty=o==null?"":o.optString("quantity"),raw=o==null?"":o.optString("amount");
             String[] v={bn(String.valueOf(i+1)),desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
             rh[i]=32;for(int j=0;j<4;j++){cells[i][j]=colored(v[j],23,black,xs[j+1]-xs[j]-14,false,j==1?Layout.Alignment.ALIGN_NORMAL:Layout.Alignment.ALIGN_CENTER);rh[i]=Math.max(rh[i],cells[i][j].getHeight()+5);}
             tableBottom+=rh[i];
@@ -199,7 +204,6 @@ public class MainActivity extends Activity {
             fit(c,"ইলেকট্রিক ও প্লাম্বিং সামগ্রী",31,white,251,175,554,51,false,Layout.Alignment.ALIGN_CENTER);
             fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
             fit(c,"মোবাইল: "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,"ক্যাশ মেমো",52,white,357,350,342,65,true,Layout.Alignment.ALIGN_CENTER);
             round(c,30,425,280,47,14,navy);round(c,700,425,329,47,14,navy);
             round(c,177,428,129,41,9,white);round(c,846,428,178,41,9,white);
             fit(c,"মেমো নং :",26,white,38,425,134,47,true,Layout.Alignment.ALIGN_CENTER);
