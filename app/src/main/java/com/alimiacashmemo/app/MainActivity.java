@@ -210,20 +210,24 @@ public class MainActivity extends Activity {
         for(int a=0;a<3;a++){c.save();c.rotate(a*120-34);Path p=new Path();p.moveTo(10,-5);p.cubicTo(52,-13,94,-22,132,-18);p.quadTo(151,-9,131,4);p.lineTo(15,11);p.close();Paint bp=paint(Color.WHITE);bp.setShader(new LinearGradient(0,-18,0,12,0xffe0e9f2,Color.WHITE,Shader.TileMode.CLAMP));c.drawPath(p,bp);c.restore();}
         shadeOval(c,-28,-18,56,36,0xffffe9ad,0xffb58b38);shadeOval(c,-20,-12,40,25,Color.WHITE,0xffcfd7dd);c.restore();}
     void headerArtwork(Canvas c){
-        gradient(c,0,0,1056,352,0xff052455,0xff075db9);
+        gradient(c,0,0,1056,425,0xff052455,0xff075db9);
         Path wave=new Path();wave.moveTo(0,0);wave.lineTo(295,0);wave.cubicTo(150,18,42,92,0,160);wave.close();fillPath(c,wave,0xff1787e9);
         Path w2=new Path();w2.moveTo(0,0);w2.lineTo(143,0);w2.cubicTo(70,18,25,57,0,78);w2.close();fillPath(c,w2,0xffffd322);
         Path roof=new Path();roof.moveTo(411,65);roof.lineTo(499,13);roof.lineTo(574,63);roof.lineTo(560,74);roof.lineTo(499,33);roof.lineTo(423,78);roof.close();fillPath(c,roof,Color.WHITE);
         rect(c,447,58,9,25,Color.WHITE);for(int i=0;i<2;i++)for(int j=0;j<2;j++)rect(c,483+i*14,46+j*14,11,11,0xffffd522);bolt(c,540,11,0.97f,0xffffd322);
         bulb(c,40,30,0.85f);coil(c,0,236,0.9f,0xff086ac9);coil(c,0,200,0.9f,0xfff0bb13);coil(c,0,164,0.9f,0xffd91e32);socket(c,110,174,0.9f);
         fan(c,905,73,0.95f);flood(c,925,111,1f);panelLight(c,850,192,0.87f);coil(c,893,258,0.66f,0xffc8d4df);breaker(c,981,199,0.8f);
-        Path lower=new Path();lower.moveTo(0,342);lower.cubicTo(185,270,295,401,495,345);lower.cubicTo(742,277,880,403,1056,306);lower.lineTo(1056,382);lower.lineTo(0,382);lower.close();fillPath(c,lower,0xffffd122);
-        Path white=new Path();white.moveTo(0,367);white.cubicTo(180,295,300,421,495,365);white.cubicTo(742,300,880,423,1056,331);white.lineTo(1056,425);white.lineTo(0,425);white.close();fillPath(c,white,0xfff8fcff);
-        round(c,284,354,488,60,29,0xffffd424);
-        Path plate=new Path();plate.moveTo(371,336);plate.lineTo(685,336);plate.lineTo(713,381);plate.lineTo(685,425);plate.lineTo(371,425);plate.lineTo(343,381);plate.close();fillPath(c,plate,0xffd49b00);
-        c.save();c.clipPath(plate);gradient(c,344,340,368,81,0xff084d9d,0xff031c50);c.restore();
-        Paint edge=paint(0xffffd849);edge.setStyle(Paint.Style.STROKE);edge.setStrokeWidth(5);c.drawPath(plate,edge);
-        bolt(c,306,361,0.64f,0xffaa1925);bolt(c,725,361,0.64f,0xffaa1925);
+        // Continuous blue-to-paper transition with a single unbroken gold ribbon.
+        Path lower=new Path();lower.moveTo(0,342);
+        lower.cubicTo(185,270,295,401,495,345);
+        lower.cubicTo(695,289,880,403,1056,306);
+        lower.lineTo(1056,425);lower.lineTo(0,425);lower.close();
+        fillPath(c,lower,0xffffd122);
+        Path white=new Path();white.moveTo(0,365);
+        white.cubicTo(185,293,295,424,495,368);
+        white.cubicTo(695,312,880,426,1056,329);
+        white.lineTo(1056,425);white.lineTo(0,425);white.close();
+        fillPath(c,white,0xfff8fcff);
     }
     void productArtwork(Canvas c,int y){
         c.save();c.translate(0,y);oval(c,18,216,393,35,0x16094269);
@@ -258,7 +262,7 @@ public class MainActivity extends Activity {
             if(row!=null&&(!row.optString("description").trim().isEmpty()||!row.optString("quantity").trim().isEmpty()||!row.optString("amount").trim().isEmpty()))filledRows.add(row);
         }
         final int count=filledRows.size();if(count>500){throw new IOException("Too many rows");}
-        StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=587,headH=66,tableBottom=tableY+headH;
+        StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=552,headH=66,tableBottom=tableY+headH;
         for(int i=0;i<count;i++){
             JSONObject o=filledRows.get(i);String desc=o==null?"":o.optString("description"),qty=o==null?"":o.optString("quantity"),raw=o==null?"":o.optString("amount");
             String[] v={bn(String.valueOf(i+1)),desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
@@ -277,15 +281,15 @@ public class MainActivity extends Activity {
             fit(c,"অভিজ্ঞ মিস্ত্রি দ্বারা\nইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।",31,white,210,170,636,91,false,Layout.Alignment.ALIGN_CENTER);
             fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
             fit(c,"মোবাইল: "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
-            round(c,30,425,280,47,14,navy);round(c,700,425,329,47,14,navy);
-            round(c,177,428,129,41,9,white);round(c,846,428,178,41,9,white);
-            fit(c,"মেমো নং :",26,white,38,425,134,47,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,id().substring(0,8).toUpperCase(Locale.US),18,navy,182,429,119,38,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,"তারিখ :",26,white,707,425,132,47,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,bn(memo.optString("date")),23,black,849,429,171,38,false,Layout.Alignment.ALIGN_CENTER);
-            round(c,24,483,1008,90,13,white);border(c,24,483,1008,90,13,0xffa8bacb);
-            fit(c,"ক্রেতার নাম : "+memo.optString("customer"),28,black,42,487,973,41,true,Layout.Alignment.ALIGN_NORMAL);
-            fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,529,973,40,false,Layout.Alignment.ALIGN_NORMAL);
+            round(c,30,390,280,47,14,navy);round(c,700,390,329,47,14,navy);
+            round(c,177,393,129,41,9,white);round(c,846,393,178,41,9,white);
+            fit(c,"মেমো নং :",26,white,38,390,134,47,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,id().substring(0,8).toUpperCase(Locale.US),18,navy,182,394,119,38,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"তারিখ :",26,white,707,390,132,47,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,bn(memo.optString("date")),23,black,849,394,171,38,false,Layout.Alignment.ALIGN_CENTER);
+            round(c,24,448,1008,90,13,white);border(c,24,448,1008,90,13,0xffa8bacb);
+            fit(c,"ক্রেতার নাম : "+memo.optString("customer"),28,black,42,452,973,41,true,Layout.Alignment.ALIGN_NORMAL);
+            fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,494,973,40,false,Layout.Alignment.ALIGN_NORMAL);
             round(c,21,tableY,1015,tableBottom-tableY,18,white);
             c.save();Path clip=new Path();clip.addRoundRect(new RectF(21,tableY,1036,tableBottom),18,18,Path.Direction.CW);c.clipPath(clip);
             gradient(c,21,tableY,1015,headH,blue,navy);

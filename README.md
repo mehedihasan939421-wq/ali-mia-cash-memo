@@ -14,3 +14,5 @@ Version 1.5: PNG contains only nonblank product rows, automatically renumbered; 
 Version 1.6: updated PNG subtitle: অভিজ্ঞ মিস্ত্রি দ্বারা ইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।
 
 Version 1.7: each saved memo has a delete button with a separate confirmation; deleting the open memo starts an unsaved new draft, rather than recreating the deleted record. Existing exported PNGs are not deleted.
+
+Version 1.8: removed the empty center plate and its side lightning symbols. The gold ribbon is continuous and memo/date/customer/table positions moved up 35 layout units.
