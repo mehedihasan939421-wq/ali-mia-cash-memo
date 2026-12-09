@@ -1,2 +1,10 @@
-# ali-mia-cash-memo
-Ali Mia Electric Plumber - Android Cash Memo and Billing Management App.
+# Ali Mia Cash Memo
+আলী মিয়া ইলেকট্রিক প্লাম্বার — বাংলা Android ক্যাশ মেমো।
+- দোকান ও ক্রেতার তথ্য, তারিখ, পণ্যের বিবরণ, পরিমাণ ও টাকা।
+- টাকার যোগফল, জমা, বাকি/ফেরত স্বয়ংক্রিয় হিসাব।
+- ফোনে অটো সেভ, পুরোনো মেমো সম্পাদনা, PDF সেভ ও শেয়ার।
+- Android 6.0+; অফলাইন। অ্যাপ আনইনস্টল বা ডেটা ক্লিয়ার করলে স্থানীয় তথ্য হারাতে পারে। PDF আলাদাভাবে সংরক্ষণ করুন।
+- পরিমাণ ও সারির মোট টাকা আলাদাভাবে লিখতে হবে; ইউনিট মূল্য স্বয়ংক্রিয় গুণ করা হয় না।
+## Build
+JDK 17, Android SDK 35, Gradle 8.9: gradle :app:assembleDebug :app:lintDebug
+GitHub Actions builds a debug APK artifact. Device testing is still required.
