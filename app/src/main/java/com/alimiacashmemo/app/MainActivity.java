@@ -16,7 +16,7 @@ import java.text.SimpleDateFormat;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    static final String SHOP="আলী মিয়া ইলেকট্রিক প্লাম্বার";
+    static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int SAVE_PNG=41;
     JSONObject memo; LinearLayout root, rows; TextView total, due, status;
@@ -48,11 +48,45 @@ public class MainActivity extends Activity {
     interface Change{void apply(String s);}
     EditText edit(String value,String hint,int type,int max,Change change){EditText e=new EditText(this);e.setTextSize(14);e.setTextColor(INK);e.setHintTextColor(0xff667873);e.setHint(hint);e.setInputType(type);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});e.setText(value);e.setPadding(dp(6),dp(8),dp(6),dp(8));e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffc6d8d0));e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int c){if(!loading){change.apply(s.toString());if(type==decimal)e.setError(validMoney(s.toString())?null:"সঠিক টাকার পরিমাণ লিখুন");refreshTotals();save();}}public void afterTextChanged(Editable s){}});return e;}
     void field(LinearLayout l,String title,String key,int type,int max){l.addView(label(title,13,INK));l.addView(edit(memo.optString(key),title,type,max,s->put(memo,key,s)),new LinearLayout.LayoutParams(-1,-2));}
+    void dateField(LinearLayout parent){
+        parent.addView(label("তারিখ",13,INK));
+        Button select=new Button(this);
+        select.setAllCaps(false);select.setTextSize(15);select.setTextColor(INK);
+        select.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+        select.setPadding(dp(12),dp(8),dp(12),dp(8));
+        select.setBackground(bg(0xffe5eef0,8));
+        select.setText("📅  "+bn(memo.optString("date"))+"   — নির্বাচন করুন");
+        select.setContentDescription("ক্যালেন্ডার থেকে দিন, মাস ও সাল নির্বাচন করুন");
+        parent.addView(select,new LinearLayout.LayoutParams(-1,dp(52)));
+        select.setOnClickListener(v->{
+            Calendar cal=Calendar.getInstance();
+            try{
+                String raw=memo.optString("date");
+                StringBuilder normalized=new StringBuilder();
+                for(char ch:raw.toCharArray())normalized.append(ch>='০'&&ch<='৯'?(char)('0'+ch-'০'):ch);
+                SimpleDateFormat parser=new SimpleDateFormat("dd/MM/yyyy",Locale.US);
+                parser.setLenient(false);
+                java.text.ParsePosition pos=new java.text.ParsePosition(0);
+                Date parsed=parser.parse(normalized.toString(),pos);
+                if(parsed!=null&&pos.getIndex()==normalized.length())cal.setTime(parsed);
+            }catch(Exception ignored){}
+            DatePickerDialog dialog=new DatePickerDialog(this,(view,year,month,day)->{
+                String chosen=String.format(Locale.US,"%02d/%02d/%04d",day,month+1,year);
+                put(memo,"date",chosen);
+                select.setText("📅  "+bn(chosen)+"   — নির্বাচন করুন");
+                if(!save())toast("তারিখ সেভ হয়নি — আবার সেভ করুন");
+            },cal.get(Calendar.YEAR),cal.get(Calendar.MONTH),cal.get(Calendar.DAY_OF_MONTH));
+            dialog.setTitle("দিন, মাস ও সাল নির্বাচন করুন");
+            dialog.setButton(DialogInterface.BUTTON_POSITIVE,"নির্বাচন করুন",dialog);
+            dialog.setButton(DialogInterface.BUTTON_NEGATIVE,"বাতিল",(DialogInterface.OnClickListener)null);
+            dialog.show();
+        });
+    }
     int textType=InputType.TYPE_CLASS_TEXT, decimal=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     void show(){loading=true;status=null;total=null;due=null;ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(PAPER);root=vertical();root.setPadding(dp(10),dp(12),dp(10),dp(16));root.setFocusableInTouchMode(true);scroll.addView(root);setContentView(scroll);
         LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);TextView sub=label("ক্যাশ মেমো",18,GOLD);sub.setGravity(Gravity.CENTER);top.addView(sub);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(save()){memo=fresh();show();save();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
-        LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);field(customer,"তারিখ","date",textType,30);
+        LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();LinearLayout add=horizontal();products.addView(add);button(add,"+ পণ্য যুক্ত করুন",()->{items().put(item());renderRows();refreshTotals();save();});
         LinearLayout sums=section();total=bold("",17,INK);sums.addView(total);field(sums,"জমা টাকা","paid",decimal,18);due=bold("",20,TEAL);sums.addView(due);status=label("",12,TEAL);sums.addView(status);LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"PNG সেভ",()->export(false));button(actions,"PNG শেয়ার",()->export(true));loading=false;refreshTotals();root.requestFocus();}
     void cell(LinearLayout l,View v,float w){l.addView(v,new LinearLayout.LayoutParams(0,-2,w));}
@@ -171,7 +205,7 @@ public class MainActivity extends Activity {
             fit(c,"মেমো নং :",26,white,38,425,134,47,true,Layout.Alignment.ALIGN_CENTER);
             fit(c,id().substring(0,8).toUpperCase(Locale.US),18,navy,182,429,119,38,true,Layout.Alignment.ALIGN_CENTER);
             fit(c,"তারিখ :",26,white,707,425,132,47,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,memo.optString("date"),23,black,849,429,171,38,false,Layout.Alignment.ALIGN_CENTER);
+            fit(c,bn(memo.optString("date")),23,black,849,429,171,38,false,Layout.Alignment.ALIGN_CENTER);
             round(c,24,483,1008,90,13,white);border(c,24,483,1008,90,13,0xffa8bacb);
             fit(c,"ক্রেতার নাম : "+memo.optString("customer"),28,black,42,487,973,41,true,Layout.Alignment.ALIGN_NORMAL);
             fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,529,973,40,false,Layout.Alignment.ALIGN_NORMAL);
