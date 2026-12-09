@@ -7,4 +7,4 @@
 - পরিমাণ ও সারির মোট টাকা আলাদাভাবে লিখতে হবে; ইউনিট মূল্য স্বয়ংক্রিয় গুণ করা হয় না।
 ## Build
 JDK 17, Android SDK 35, Gradle 8.9: gradle :app:assembleDebug :app:lintDebug
-GitHub Actions builds a debug APK artifact. Device testing is still required. Select the supplied 3:4 reference image once in the app. The image stays on the phone; decorative header/footer crops are used with app-generated text, four columns and three totals. PNG layout extends for more rows; very tall images are scaled to limit memory. Debug signing may differ between builds; do not uninstall before backing up old data.
+GitHub Actions builds a debug APK artifact. Device testing is still required. Built-in blue and gold artwork is drawn by Canvas; no image selection, storage permission or external image required. Product illustrations are recreated from the supplied design, not pixel-identical. PNG layout extends for more rows; very tall images are scaled to limit memory. Debug signing may differ between builds; do not uninstall before backing up old data.

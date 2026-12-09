@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
     void field(LinearLayout l,String title,String key,int type,int max){l.addView(label(title,13,INK));l.addView(edit(memo.optString(key),title,type,max,s->put(memo,key,s)),new LinearLayout.LayoutParams(-1,-2));}
     int textType=InputType.TYPE_CLASS_TEXT, decimal=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     void show(){loading=true;status=null;total=null;due=null;ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(PAPER);root=vertical();root.setPadding(dp(10),dp(12),dp(10),dp(16));root.setFocusableInTouchMode(true);scroll.addView(root);setContentView(scroll);
-        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);TextView sub=label("ক্যাশ মেমো",18,GOLD);sub.setGravity(Gravity.CENTER);top.addView(sub);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(save()){memo=fresh();show();save();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);LinearLayout designs=horizontal();root.addView(designs);button(designs,"মেমোর ডিজাইন নির্বাচন",this::pickDesign);
+        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);TextView sub=label("ক্যাশ মেমো",18,GOLD);sub.setGravity(Gravity.CENTER);top.addView(sub);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(save()){memo=fresh();show();save();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);field(customer,"তারিখ","date",textType,30);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();LinearLayout add=horizontal();products.addView(add);button(add,"+ পণ্য যুক্ত করুন",()->{items().put(item());renderRows();refreshTotals();save();});
@@ -74,32 +74,64 @@ public class MainActivity extends Activity {
         return StaticLayout.Builder.obtain(value,0,value.length(),p,width).setAlignment(align).setIncludePad(true).build();
     }
     String dotted(String label,String value){return label+(value.trim().isEmpty()?"...............":": "+value);}
-    static final int PICK_DESIGN=72;
-    File designFile(){return new File(getFilesDir(),"memo-design.png");}
-    void pickDesign(){
-        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");
-        try{startActivityForResult(i,PICK_DESIGN);}catch(Exception e){toast("ছবি নির্বাচনের অ্যাপ পাওয়া যায়নি");}
-    }
-    void importDesign(Uri uri)throws Exception{
-        BitmapFactory.Options opt=new BitmapFactory.Options();opt.inJustDecodeBounds=true;
-        try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,opt);}
-        if(opt.outWidth<=0||opt.outHeight<=0||Math.abs(opt.outWidth/(double)opt.outHeight-0.75)>0.035)throw new IOException("Use the supplied 3:4 reference");
-        opt.inJustDecodeBounds=false;opt.inSampleSize=1;
-        while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>3000)opt.inSampleSize*=2;
-        Bitmap image;
-        try(InputStream in=getContentResolver().openInputStream(uri)){image=BitmapFactory.decodeStream(in,null,opt);}
-        if(image==null)throw new IOException("Image decode failed");
-        AtomicFile target=new AtomicFile(designFile());FileOutputStream out=null;
-        try{out=target.startWrite();if(!image.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encode failed");target.finishWrite(out);out=null;}catch(Exception e){if(out!=null)target.failWrite(out);throw e;}finally{image.recycle();}
-        toast("মেমোর ডিজাইন সংরক্ষিত হয়েছে");
-    }
     void rect(Canvas c,float x,float y,float w,float h,int color){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);c.drawRect(x,y,x+w,y+h,p);}
     void round(Canvas c,float x,float y,float w,float h,float r,int color){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);c.drawRoundRect(x,y,x+w,y+h,r,r,p);}
     void border(Canvas c,float x,float y,float w,float h,float radius,int color){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);c.drawRoundRect(x,y,x+w,y+h,radius,radius,p);}
     void gradient(Canvas c,float x,float y,float w,float h,int a,int b){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setShader(new LinearGradient(x,y,x+w,y+h,a,b,Shader.TileMode.CLAMP));c.drawRect(x,y,x+w,y+h,p);}
-    void crop(Canvas c,Bitmap b,int x1,int y1,int x2,int y2,float dx,float dy,float dw,float dh){
-        Rect src=new Rect(Math.round(x1*b.getWidth()/1056f),Math.round(y1*b.getHeight()/1408f),Math.round(x2*b.getWidth()/1056f),Math.round(y2*b.getHeight()/1408f));
-        c.drawBitmap(b,src,new RectF(dx,dy,dx+dw,dy+dh),new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG));
+    Paint paint(int color){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);return p;}
+    void oval(Canvas c,float x,float y,float w,float h,int color){c.drawOval(x,y,x+w,y+h,paint(color));}
+    void shadeOval(Canvas c,float x,float y,float w,float h,int a,int b){Paint p=paint(a);p.setShader(new LinearGradient(x,y,x+w,y+h,a,b,Shader.TileMode.CLAMP));c.drawOval(x,y,x+w,y+h,p);}
+    void stroke(Canvas c,float x,float y,float x2,float y2,float width,int color){Paint p=paint(color);p.setStrokeWidth(width);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x,y,x2,y2,p);}
+    void fillPath(Canvas c,Path path,int color){c.drawPath(path,paint(color));}
+    void bolt(Canvas c,float x,float y,float scale,int color){c.save();c.translate(x,y);c.scale(scale,scale);Path p=new Path();p.moveTo(28,0);p.lineTo(0,40);p.lineTo(21,40);p.lineTo(10,75);p.lineTo(48,26);p.lineTo(25,26);p.close();fillPath(c,p,color);c.restore();}
+    void bulb(Canvas c,float x,float y,float scale){c.save();c.translate(x,y);c.scale(scale,scale);
+        Paint glow=paint(0xffffc72a);glow.setShader(new RadialGradient(48,48,68,new int[]{0xffffee9a,0x00ffcf31},null,Shader.TileMode.CLAMP));c.drawCircle(48,48,68,glow);
+        shadeOval(c,7,0,83,88,Color.WHITE,0xffb7c4d2);round(c,25,60,48,43,13,0xffe4e9ee);round(c,30,96,38,33,5,0xff8094a6);
+        for(int j=0;j<5;j++)stroke(c,31,100+j*5,67,100+j*5,2.4f,0xffe9eef3);oval(c,38,126,22,7,0xff333f4b);c.restore();}
+    void coil(Canvas c,float x,float y,float scale,int base){c.save();c.translate(x,y);c.scale(scale,scale);
+        oval(c,1,67,126,23,0x30000000);for(int i=0;i<11;i++){oval(c,0,52-i*4,126,36,base);Paint ring=paint(0x70ffffff);ring.setStyle(Paint.Style.STROKE);ring.setStrokeWidth(1.7f);c.drawOval(2,52-i*4,124,88-i*4,ring);}
+        oval(c,24,15,78,20,0xff212b35);oval(c,30,18,67,12,base);oval(c,43,20,41,8,0xff263340);c.restore();}
+    void socket(Canvas c,float x,float y,float scale){c.save();c.translate(x,y);c.scale(scale,scale);round(c,3,5,91,126,7,0x50000000);round(c,0,0,91,126,7,0xffe8eef3);border(c,0,0,91,126,7,0xffa5b3c0);round(c,7,7,77,112,5,Color.WHITE);
+        for(int i=0;i<3;i++){round(c,12+i*23,13,19,41,3,0xffaebdcc);round(c,13+i*23,14,17,35,3,0xfffafcff);}
+        for(int i=0;i<2;i++){oval(c,25+i*29,70,9,14,0xff142332);oval(c,37,96,15,9,0xff142332);}c.restore();}
+    void flood(Canvas c,float x,float y,float scale){c.save();c.translate(x,y);c.scale(scale,scale);round(c,0,0,114,82,8,0xff202a36);round(c,7,7,100,68,4,0xff9daebc);round(c,14,14,86,54,2,0xfff4f9fc);
+        for(int i=0;i<7;i++)for(int j=0;j<4;j++)rect(c,24+i*9,22+j*10,5,5,0xffffd44e);stroke(c,18,86,9,103,6,0xff263543);stroke(c,94,86,103,103,6,0xff263543);stroke(c,9,103,103,103,5,0xff263543);c.restore();}
+    void breaker(Canvas c,float x,float y,float scale){c.save();c.translate(x,y);c.scale(scale,scale);round(c,2,5,84,112,5,0x30000000);round(c,0,0,84,112,5,0xfff4f7fa);
+        for(int i=0;i<2;i++){int bx=i*42;round(c,bx+4,9,35,25,4,0xffa6b5c1);oval(c,bx+15,13,14,14,0xff344250);round(c,bx+8,38,27,38,4,0xff1557ba);round(c,bx+9,40,25,15,3,0xff73b8ff);oval(c,bx+15,89,14,14,0xff344250);}stroke(c,42,2,42,110,2,0xffc3ccd4);c.restore();}
+    void panelLight(Canvas c,float x,float y,float scale){c.save();c.translate(x,y);c.scale(scale,scale);shadeOval(c,0,0,102,102,0xffb0c0cf,0xfff8fcff);oval(c,7,7,88,88,Color.WHITE);shadeOval(c,12,12,78,78,0xffe9f1f8,0xffc4d1dc);c.restore();}
+    void fan(Canvas c,float x,float y,float scale){c.save();c.translate(x,y);c.scale(scale,scale);stroke(c,0,-46,0,-13,8,0xffe9e9e7);oval(c,-18,-56,36,15,0xffeee8d6);
+        for(int a=0;a<3;a++){c.save();c.rotate(a*120-34);Path p=new Path();p.moveTo(10,-5);p.cubicTo(52,-13,94,-22,132,-18);p.quadTo(151,-9,131,4);p.lineTo(15,11);p.close();Paint bp=paint(Color.WHITE);bp.setShader(new LinearGradient(0,-18,0,12,0xffe0e9f2,Color.WHITE,Shader.TileMode.CLAMP));c.drawPath(p,bp);c.restore();}
+        shadeOval(c,-28,-18,56,36,0xffffe9ad,0xffb58b38);shadeOval(c,-20,-12,40,25,Color.WHITE,0xffcfd7dd);c.restore();}
+    void headerArtwork(Canvas c){
+        gradient(c,0,0,1056,352,0xff052455,0xff075db9);
+        Path wave=new Path();wave.moveTo(0,0);wave.lineTo(295,0);wave.cubicTo(150,18,42,92,0,160);wave.close();fillPath(c,wave,0xff1787e9);
+        Path w2=new Path();w2.moveTo(0,0);w2.lineTo(143,0);w2.cubicTo(70,18,25,57,0,78);w2.close();fillPath(c,w2,0xffffd322);
+        Path roof=new Path();roof.moveTo(411,65);roof.lineTo(499,13);roof.lineTo(574,63);roof.lineTo(560,74);roof.lineTo(499,33);roof.lineTo(423,78);roof.close();fillPath(c,roof,Color.WHITE);
+        rect(c,447,58,9,25,Color.WHITE);for(int i=0;i<2;i++)for(int j=0;j<2;j++)rect(c,483+i*14,46+j*14,11,11,0xffffd522);bolt(c,540,11,0.97f,0xffffd322);
+        bulb(c,40,30,0.85f);coil(c,0,236,0.9f,0xff086ac9);coil(c,0,200,0.9f,0xfff0bb13);coil(c,0,164,0.9f,0xffd91e32);socket(c,110,174,0.9f);
+        fan(c,905,73,0.95f);flood(c,925,111,1f);panelLight(c,850,192,0.87f);coil(c,893,258,0.66f,0xffc8d4df);breaker(c,981,199,0.8f);
+        Path lower=new Path();lower.moveTo(0,342);lower.cubicTo(185,270,295,401,495,345);lower.cubicTo(742,277,880,403,1056,306);lower.lineTo(1056,382);lower.lineTo(0,382);lower.close();fillPath(c,lower,0xffffd122);
+        Path white=new Path();white.moveTo(0,367);white.cubicTo(180,295,300,421,495,365);white.cubicTo(742,300,880,423,1056,331);white.lineTo(1056,425);white.lineTo(0,425);white.close();fillPath(c,white,0xfff8fcff);
+        round(c,284,354,488,60,29,0xffffd424);
+        Path plate=new Path();plate.moveTo(371,336);plate.lineTo(685,336);plate.lineTo(713,381);plate.lineTo(685,425);plate.lineTo(371,425);plate.lineTo(343,381);plate.close();fillPath(c,plate,0xffd49b00);
+        c.save();c.clipPath(plate);gradient(c,344,340,368,81,0xff084d9d,0xff031c50);c.restore();
+        Paint edge=paint(0xffffd849);edge.setStyle(Paint.Style.STROKE);edge.setStrokeWidth(5);c.drawPath(plate,edge);
+        bolt(c,306,361,0.64f,0xffaa1925);bolt(c,725,361,0.64f,0xffaa1925);
+    }
+    void productArtwork(Canvas c,int y){
+        c.save();c.translate(0,y);oval(c,18,216,393,35,0x16094269);
+        coil(c,83,5,1.45f,0xffcf162b);bulb(c,296,11,1.04f);round(c,33,48,92,131,8,0xffc62127);socket(c,42,56,0.84f);
+        socket(c,146,50,1.12f);panelLight(c,113,139,1.08f);flood(c,229,122,0.99f);breaker(c,322,100,0.9f);
+        coil(c,292,200,0.43f,0xff172b3d);coil(c,292,188,0.43f,0xffefc819);coil(c,292,176,0.43f,0xffd62436);
+        Path ribbon=new Path();ribbon.moveTo(460,151);ribbon.lineTo(447,220);ribbon.lineTo(478,207);ribbon.lineTo(490,238);ribbon.lineTo(509,173);ribbon.lineTo(528,237);ribbon.lineTo(542,209);ribbon.lineTo(568,219);ribbon.lineTo(546,151);ribbon.close();fillPath(c,ribbon,0xffc31928);
+        Path seal=new Path();for(int i=0;i<40;i++){double a=-Math.PI/2+i*Math.PI/20;float r=i%2==0?78:68;float x=505+(float)Math.cos(a)*r, yy=101+(float)Math.sin(a)*r;if(i==0)seal.moveTo(x,yy);else seal.lineTo(x,yy);}seal.close();fillPath(c,seal,0xffffca20);oval(c,441,37,128,128,0xff062c69);bolt(c,480,62,1.15f,0xffffd832);c.restore();
+    }
+    void footerArtwork(Canvas c,int y){
+        c.save();c.translate(0,y);
+        Path blue=new Path();blue.moveTo(0,0);blue.cubicTo(110,125,363,59,525,88);blue.cubicTo(730,44,933,95,1056,0);blue.lineTo(1056,88);blue.lineTo(0,88);blue.close();fillPath(c,blue,0xff093e89);
+        Path gold=new Path();gold.moveTo(0,0);gold.cubicTo(130,100,363,38,525,83);gold.cubicTo(740,25,920,90,1056,0);gold.lineTo(1056,18);gold.cubicTo(920,108,732,50,525,88);gold.cubicTo(342,55,140,122,0,19);gold.close();fillPath(c,gold,0xffffce17);
+        Path light=new Path();light.moveTo(0,26);light.cubicTo(133,113,330,60,470,88);light.lineTo(390,88);light.cubicTo(250,77,107,110,0,45);light.close();fillPath(c,light,0xff1190e9);
+        c.restore();
     }
     StaticLayout colored(String str,float size,int color,int width,boolean bold,Layout.Alignment align){
         TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);p.setTextSize(size);p.setColor(color);p.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));
@@ -111,10 +143,9 @@ public class MainActivity extends Activity {
         c.save();c.clipRect(x,y,x+w,y+h);draw(c,l,x,y+Math.max(0,(h-l.getHeight())/2f));c.restore();
     }
     File makePng()throws Exception{
-        Bitmap reference=BitmapFactory.decodeFile(designFile().getAbsolutePath());if(reference==null)throw new IOException("Select reference image");
         final int W=1056, navy=0xff062866, blue=0xff0b4b9d, gold=0xffffd221, black=0xff101820, white=Color.WHITE;
         final int[] xs={21,118,568,690,1036};
-        final int count=Math.max(10,items().length());if(count>500){reference.recycle();throw new IOException("Too many rows");}
+        final int count=Math.max(10,items().length());if(count>500){throw new IOException("Too many rows");}
         StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=587,headH=66,tableBottom=tableY+headH;
         for(int i=0;i<count;i++){
             JSONObject o=items().optJSONObject(i);String desc=o==null?"":o.optString("description"),qty=o==null?"":o.optString("quantity"),raw=o==null?"":o.optString("amount");
@@ -123,24 +154,17 @@ public class MainActivity extends Activity {
             tableBottom+=rh[i];
         }
         final int footer=tableBottom+12, height=footer+435;
-        if(height>24000){reference.recycle();throw new IOException("Image too long");}
+        if(height>24000){throw new IOException("Image too long");}
         float scale=Math.min(1f,Math.min(12000f/height,(float)Math.sqrt(12000000d/(W*(double)height))));
         Bitmap bmp=Bitmap.createBitmap(Math.round(W*scale),Math.round(height*scale),Bitmap.Config.ARGB_8888);
         try{
             Canvas c=new Canvas(bmp);c.drawColor(0xfff8fcff);c.scale(scale,scale);
-            // Preserve the reference's actual decorative header and product imagery.
-            crop(c,reference,0,0,1056,350,0,0,W,350);
-            // Cover only the original shop copy, then render this app's fields.
-            gradient(c,186,90,687,83,navy,blue);
-            gradient(c,249,174,558,55,navy,blue);
-            gradient(c,203,230,645,39,navy,blue);
+            headerArtwork(c);
             round(c,202,271,359,51,25,gold);round(c,569,271,285,51,25,gold);
             fit(c,SHOP,51,white,190,90,680,82,true,Layout.Alignment.ALIGN_CENTER);
             fit(c,"ইলেকট্রিক ও প্লাম্বিং সামগ্রী",31,white,251,175,554,51,false,Layout.Alignment.ALIGN_CENTER);
             fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
             fit(c,"মোবাইল: "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
-            crop(c,reference,0,350,1056,425,0,350,W,75);
-            round(c,355,350,345,65,12,navy);
             fit(c,"ক্যাশ মেমো",52,white,357,350,342,65,true,Layout.Alignment.ALIGN_CENTER);
             round(c,30,425,280,47,14,navy);round(c,700,425,329,47,14,navy);
             round(c,177,428,129,41,9,white);round(c,846,428,178,41,9,white);
@@ -163,10 +187,7 @@ public class MainActivity extends Activity {
             }
             for(int j=1;j<4;j++)rect(c,xs[j]-1,tableY,2.3f,tableBottom-tableY,navy);
             c.restore();border(c,21,tableY,1015,tableBottom-tableY,18,navy);
-            // Reference product artwork and medal shape, excluding its original wording.
-            crop(c,reference,0,978,585,1248,0,footer,585,270);
-            Paint medal=new Paint(Paint.ANTI_ALIAS_FLAG);medal.setColor(navy);c.drawCircle(499,footer+103,59,medal);
-            fit(c,"⚡",51,gold,450,footer+55,98,96,true,Layout.Alignment.ALIGN_CENTER);
+            productArtwork(c,footer);
             BigDecimal rest=sum().subtract(paid());
             String[] names={"টাকার পরিমাণ","জমা টাকা",rest.signum()<0?"মোট টাকা (ফেরত)":"মোট টাকা"};
             String[] values={bn(num(sum())),bn(num(paid())),bn(num(rest.abs()))};
@@ -184,12 +205,12 @@ public class MainActivity extends Activity {
             fit(c,"ক্রেতার স্বাক্ষর",27,black,70,footer+307,300,43,true,Layout.Alignment.ALIGN_CENTER);
             fit(c,"................................",27,black,687,footer+274,300,33,false,Layout.Alignment.ALIGN_CENTER);
             fit(c,"বিক্রেতার স্বাক্ষর",27,black,687,footer+307,300,43,true,Layout.Alignment.ALIGN_CENTER);
-            crop(c,reference,0,1320,1056,1408,0,footer+347,W,88);
+            footerArtwork(c,footer+347);
             File d=new File(getCacheDir(),"memos");d.mkdirs();File f=new File(d,"memo-"+id()+"-"+UUID.randomUUID()+".png");
             try(FileOutputStream out=new FileOutputStream(f)){if(!bmp.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encoding failed");}return f;
-        }finally{bmp.recycle();reference.recycle();}
+        }finally{bmp.recycle();}
     }
-    void export(boolean share){if(!designFile().exists()){new AlertDialog.Builder(this).setTitle("মেমোর ডিজাইন নির্বাচন").setMessage("আপনার দেওয়া নীল-সোনালি মেমোর ছবিটি একবার গ্যালারি থেকে নির্বাচন করুন। এরপর সেটিই ব্যবহার হবে।").setPositiveButton("ছবি নির্বাচন",(d,w)->pickDesign()).setNegativeButton("বন্ধ",null).show();return;}if(!validTotals()){toast("টাকার ঘরগুলো সংশোধন করুন");return;}if(!save()){toast("সেভ হয়নি; PNG তৈরি বন্ধ");return;}try{File f=makePng();if(share){Uri u=Uri.parse("content://com.alimiacashmemo.app.png/"+f.getName());Intent i=new Intent(Intent.ACTION_SEND);i.setType("image/png");i.putExtra(Intent.EXTRA_STREAM,u);i.setClipData(ClipData.newRawUri("PNG",u));i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"মেমো শেয়ার"));}else{if(Build.VERSION.SDK_INT>=29){saveGallery(f);return;}pendingPng=f;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");i.putExtra(Intent.EXTRA_TITLE,"Cash-Memo-"+id().substring(0,8)+".png");startActivityForResult(i,SAVE_PNG);}}catch(Exception e){toast("PNG তৈরি করা যায়নি। মেমোর দৈর্ঘ্য বা ফোনের স্টোরেজ পরীক্ষা করুন।");}}
+    void export(boolean share){if(!validTotals()){toast("টাকার ঘরগুলো সংশোধন করুন");return;}if(!save()){toast("সেভ হয়নি; PNG তৈরি বন্ধ");return;}try{File f=makePng();if(share){Uri u=Uri.parse("content://com.alimiacashmemo.app.png/"+f.getName());Intent i=new Intent(Intent.ACTION_SEND);i.setType("image/png");i.putExtra(Intent.EXTRA_STREAM,u);i.setClipData(ClipData.newRawUri("PNG",u));i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"মেমো শেয়ার"));}else{if(Build.VERSION.SDK_INT>=29){saveGallery(f);return;}pendingPng=f;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");i.putExtra(Intent.EXTRA_TITLE,"Cash-Memo-"+id().substring(0,8)+".png");startActivityForResult(i,SAVE_PNG);}}catch(Exception e){toast("PNG তৈরি করা যায়নি। মেমোর দৈর্ঘ্য বা ফোনের স্টোরেজ পরীক্ষা করুন।");}}
     @android.annotation.TargetApi(29)
     void saveGallery(File f)throws Exception{
         ContentValues values=new ContentValues();values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"Cash-Memo-"+id().substring(0,8)+"-"+System.currentTimeMillis()+".png");values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/png");values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,"Pictures/Ali Mia Cash Memo");values.put(android.provider.MediaStore.Images.Media.IS_PENDING,1);
@@ -199,5 +220,5 @@ public class MainActivity extends Activity {
         values.clear();values.put(android.provider.MediaStore.Images.Media.IS_PENDING,0);if(getContentResolver().update(u,values,null,null)==0)throw new IOException("Cannot publish image");toast("PNG গ্যালারিতে সেভ হয়েছে");
         }catch(Exception e){getContentResolver().delete(u,null,null);throw e;}
     }
-    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==PICK_DESIGN){if(result==RESULT_OK&&data!=null&&data.getData()!=null)try{importDesign(data.getData());}catch(Exception e){toast("নমুনার ৩:৪ অনুপাতের ছবিটি নির্বাচন করুন");}return;}if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("PNG সেভ হয়েছে");}catch(Exception e){toast("PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
+    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("PNG সেভ হয়েছে");}catch(Exception e){toast("PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
 }
