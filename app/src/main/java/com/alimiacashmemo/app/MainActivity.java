@@ -50,7 +50,7 @@ public class MainActivity extends Activity {
     void field(LinearLayout l,String title,String key,int type,int max){l.addView(label(title,13,INK));l.addView(edit(memo.optString(key),title,type,max,s->put(memo,key,s)),new LinearLayout.LayoutParams(-1,-2));}
     int textType=InputType.TYPE_CLASS_TEXT, decimal=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     void show(){loading=true;status=null;total=null;due=null;ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(PAPER);root=vertical();root.setPadding(dp(10),dp(12),dp(10),dp(16));root.setFocusableInTouchMode(true);scroll.addView(root);setContentView(scroll);
-        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);TextView sub=label("ক্যাশ মেমো",18,GOLD);sub.setGravity(Gravity.CENTER);top.addView(sub);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(save()){memo=fresh();show();save();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
+        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);TextView sub=label("ক্যাশ মেমো",18,GOLD);sub.setGravity(Gravity.CENTER);top.addView(sub);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(save()){memo=fresh();show();save();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);LinearLayout designs=horizontal();root.addView(designs);button(designs,"মেমোর ডিজাইন নির্বাচন",this::pickDesign);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);field(customer,"তারিখ","date",textType,30);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();LinearLayout add=horizontal();products.addView(add);button(add,"+ পণ্য যুক্ত করুন",()->{items().put(item());renderRows();refreshTotals();save();});
@@ -74,66 +74,122 @@ public class MainActivity extends Activity {
         return StaticLayout.Builder.obtain(value,0,value.length(),p,width).setAlignment(align).setIncludePad(true).build();
     }
     String dotted(String label,String value){return label+(value.trim().isEmpty()?"...............":": "+value);}
-    File makePng()throws Exception{
-        final int W=1000, left=68, right=956;
-        final int[] xs={68,310,553,796,956};
-        final int rowsCount=Math.max(2,items().length());
-        if(rowsCount>500)throw new IOException("Too many rows for one PNG");
-        StaticLayout title=aligned(SHOP,46,888,Layout.Alignment.ALIGN_CENTER);
-        StaticLayout address=aligned(dotted("ঠিকানা",memo.optString("address")),43,888,Layout.Alignment.ALIGN_NORMAL);
-        StaticLayout shopPhone=aligned(dotted("মোবাইল নং",memo.optString("shopPhone")),43,888,Layout.Alignment.ALIGN_NORMAL);
-        StaticLayout heading=aligned("ক্যাশ মেমো",44,888,Layout.Alignment.ALIGN_CENTER);
-        StaticLayout customer=aligned(dotted("ক্রেতার নাম",memo.optString("customer")),40,550,Layout.Alignment.ALIGN_NORMAL);
-        StaticLayout date=aligned(dotted("তারিখ",memo.optString("date")),38,300,Layout.Alignment.ALIGN_NORMAL);
-        StaticLayout phone=aligned(dotted("মোবাইল নং",memo.optString("phone")),40,888,Layout.Alignment.ALIGN_NORMAL);
-        int titleY=66, addressY=Math.max(180,titleY+title.getHeight()+50);
-        int shopPhoneY=addressY+address.getHeight()+5;
-        int headingY=Math.max(360,shopPhoneY+shopPhone.getHeight()+64);
-        int customerY=Math.max(475,headingY+heading.getHeight()+65);
-        int phoneY=customerY+Math.max(customer.getHeight(),date.getHeight())+5;
-        int tableY=Math.max(760,phoneY+phone.getHeight()+155);
-        String[] heads={"ক্রমিক নং","পণ্যের\nবিবরণ","পরিমাণ","টাকার"};
-        StaticLayout[] h=new StaticLayout[4];
-        int headerH=150;
-        for(int j=0;j<4;j++){h[j]=aligned(heads[j],40,xs[j+1]-xs[j]-24,Layout.Alignment.ALIGN_NORMAL);headerH=Math.max(headerH,h[j].getHeight()+24);}
-        StaticLayout[][] cells=new StaticLayout[rowsCount][4];int[] heights=new int[rowsCount];
-        int y=tableY+headerH;
-        for(int i=0;i<rowsCount;i++){
-            JSONObject o=items().optJSONObject(i);
-            String desc=o==null?"":o.optString("description"), qty=o==null?"":o.optString("quantity"), raw=o==null?"":o.optString("amount");
-            boolean filled=!desc.trim().isEmpty()||!qty.trim().isEmpty()||!raw.trim().isEmpty();
-            String[] vals={filled?bn(String.valueOf(i+1)):"",desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
-            heights[i]=110;
-            for(int j=0;j<4;j++){cells[i][j]=aligned(vals[j],35,xs[j+1]-xs[j]-24,Layout.Alignment.ALIGN_NORMAL);heights[i]=Math.max(heights[i],cells[i][j].getHeight()+24);}
-            y+=heights[i];
-        }
-        BigDecimal remaining=sum().subtract(paid());
-        String last=remaining.signum()<0?"মোট টাকা (ফেরত)": "মোট টাকা";
-        String[] totals={"টাকার পরিমাণ: "+bn(num(sum())),"জমা টাকা: "+bn(num(paid())),last+": "+bn(num(remaining.abs()))};
-        StaticLayout[] summaries=new StaticLayout[3];int sy=y+43,end=sy;
-        // Move the whole summary block left when large amounts need more room.
-        int summaryX=610;
-        for(String v:totals)if(aligned(v,40,right-summaryX,Layout.Alignment.ALIGN_NORMAL).getLineCount()>1){summaryX=400;break;}
-        for(int i=0;i<3;i++){summaries[i]=aligned(totals[i],40,right-summaryX,Layout.Alignment.ALIGN_NORMAL);end+=summaries[i].getHeight()+5;}
-        int height=Math.max(1536,end+150);
-        // Bound bitmap memory while preserving all rows and the layout.
-        if(height>24000)throw new IOException("Memo too long for a single PNG");
-        float scale=Math.min(1f,Math.min(12000f/height,(float)Math.sqrt(12000000d/(W*(double)height))));
-        Bitmap bitmap=Bitmap.createBitmap(Math.max(1,Math.round(W*scale)),Math.max(1,Math.round(height*scale)),Bitmap.Config.ARGB_8888);
-        try{
-            Canvas c=new Canvas(bitmap);c.drawColor(Color.WHITE);c.scale(scale,scale);
-            draw(c,title,left,titleY);draw(c,address,left,addressY);draw(c,shopPhone,left,shopPhoneY);draw(c,heading,left,headingY);draw(c,customer,left,customerY);draw(c,date,655,customerY);draw(c,phone,left,phoneY);
-            Paint grid=new Paint(Paint.ANTI_ALIAS_FLAG);grid.setColor(0xffdedede);grid.setStyle(Paint.Style.STROKE);grid.setStrokeWidth(1.7f);
-            for(int j=0;j<4;j++){c.drawRect(xs[j],tableY,xs[j+1],tableY+headerH,grid);draw(c,h[j],xs[j]+12,tableY+(headerH-h[j].getHeight())/2f);}
-            int rowY=tableY+headerH;
-            for(int i=0;i<rowsCount;i++){for(int j=0;j<4;j++){c.drawRect(xs[j],rowY,xs[j+1],rowY+heights[i],grid);draw(c,cells[i][j],xs[j]+12,rowY+(heights[i]-cells[i][j].getHeight())/2f);}rowY+=heights[i];}
-            for(StaticLayout l:summaries){draw(c,l,summaryX,sy);sy+=l.getHeight()+5;}
-            File d=new File(getCacheDir(),"memos");d.mkdirs();File f=new File(d,"memo-"+id()+"-"+UUID.randomUUID()+".png");
-            try(FileOutputStream out=new FileOutputStream(f)){if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encoding failed");}
-            return f;
-        }finally{bitmap.recycle();}
+    static final int PICK_DESIGN=72;
+    File designFile(){return new File(getFilesDir(),"memo-design.png");}
+    void pickDesign(){
+        Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/*");
+        try{startActivityForResult(i,PICK_DESIGN);}catch(Exception e){toast("ছবি নির্বাচনের অ্যাপ পাওয়া যায়নি");}
     }
-    void export(boolean share){if(!validTotals()){toast("টাকার ঘরগুলো সংশোধন করুন");return;}if(!save()){toast("সেভ হয়নি; PNG তৈরি বন্ধ");return;}try{File f=makePng();if(share){Uri u=Uri.parse("content://com.alimiacashmemo.app.png/"+f.getName());Intent i=new Intent(Intent.ACTION_SEND);i.setType("image/png");i.putExtra(Intent.EXTRA_STREAM,u);i.setClipData(ClipData.newRawUri("PNG",u));i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"মেমো শেয়ার"));}else{if(Build.VERSION.SDK_INT>=29){saveGallery(f);return;}pendingPng=f;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");i.putExtra(Intent.EXTRA_TITLE,"Cash-Memo-"+id().substring(0,8)+".png");startActivityForResult(i,SAVE_PNG);}}catch(Exception e){toast("PNG তৈরি করা যায়নি। মেমোর দৈর্ঘ্য বা ফোনের স্টোরেজ পরীক্ষা করুন।");}}
+    void importDesign(Uri uri)throws Exception{
+        BitmapFactory.Options opt=new BitmapFactory.Options();opt.inJustDecodeBounds=true;
+        try(InputStream in=getContentResolver().openInputStream(uri)){BitmapFactory.decodeStream(in,null,opt);}
+        if(opt.outWidth<=0||opt.outHeight<=0||Math.abs(opt.outWidth/(double)opt.outHeight-0.75)>0.035)throw new IOException("Use the supplied 3:4 reference");
+        opt.inJustDecodeBounds=false;opt.inSampleSize=1;
+        while(Math.max(opt.outWidth,opt.outHeight)/opt.inSampleSize>3000)opt.inSampleSize*=2;
+        Bitmap image;
+        try(InputStream in=getContentResolver().openInputStream(uri)){image=BitmapFactory.decodeStream(in,null,opt);}
+        if(image==null)throw new IOException("Image decode failed");
+        AtomicFile target=new AtomicFile(designFile());FileOutputStream out=null;
+        try{out=target.startWrite();if(!image.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encode failed");target.finishWrite(out);out=null;}catch(Exception e){if(out!=null)target.failWrite(out);throw e;}finally{image.recycle();}
+        toast("মেমোর ডিজাইন সংরক্ষিত হয়েছে");
+    }
+    void rect(Canvas c,float x,float y,float w,float h,int color){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);c.drawRect(x,y,x+w,y+h,p);}
+    void round(Canvas c,float x,float y,float w,float h,float r,int color){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);c.drawRoundRect(x,y,x+w,y+h,r,r,p);}
+    void border(Canvas c,float x,float y,float w,float h,float radius,int color){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.4f);c.drawRoundRect(x,y,x+w,y+h,radius,radius,p);}
+    void gradient(Canvas c,float x,float y,float w,float h,int a,int b){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setShader(new LinearGradient(x,y,x+w,y+h,a,b,Shader.TileMode.CLAMP));c.drawRect(x,y,x+w,y+h,p);}
+    void crop(Canvas c,Bitmap b,int x1,int y1,int x2,int y2,float dx,float dy,float dw,float dh){
+        Rect src=new Rect(Math.round(x1*b.getWidth()/1056f),Math.round(y1*b.getHeight()/1408f),Math.round(x2*b.getWidth()/1056f),Math.round(y2*b.getHeight()/1408f));
+        c.drawBitmap(b,src,new RectF(dx,dy,dx+dw,dy+dh),new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG));
+    }
+    StaticLayout colored(String str,float size,int color,int width,boolean bold,Layout.Alignment align){
+        TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);p.setTextSize(size);p.setColor(color);p.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));
+        return StaticLayout.Builder.obtain(str,0,str.length(),p,Math.max(1,width)).setAlignment(align).setIncludePad(true).build();
+    }
+    void fit(Canvas c,String str,float size,int color,int x,int y,int w,int h,boolean bold,Layout.Alignment align){
+        StaticLayout l=colored(str,size,color,w,bold,align);
+        while(l.getHeight()>h&&size>13){size-=1;l=colored(str,size,color,w,bold,align);}
+        c.save();c.clipRect(x,y,x+w,y+h);draw(c,l,x,y+Math.max(0,(h-l.getHeight())/2f));c.restore();
+    }
+    File makePng()throws Exception{
+        Bitmap reference=BitmapFactory.decodeFile(designFile().getAbsolutePath());if(reference==null)throw new IOException("Select reference image");
+        final int W=1056, navy=0xff062866, blue=0xff0b4b9d, gold=0xffffd221, black=0xff101820, white=Color.WHITE;
+        final int[] xs={21,118,568,690,1036};
+        final int count=Math.max(10,items().length());if(count>500){reference.recycle();throw new IOException("Too many rows");}
+        StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=587,headH=66,tableBottom=tableY+headH;
+        for(int i=0;i<count;i++){
+            JSONObject o=items().optJSONObject(i);String desc=o==null?"":o.optString("description"),qty=o==null?"":o.optString("quantity"),raw=o==null?"":o.optString("amount");
+            String[] v={bn(String.valueOf(i+1)),desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
+            rh[i]=32;for(int j=0;j<4;j++){cells[i][j]=colored(v[j],23,black,xs[j+1]-xs[j]-14,false,j==1?Layout.Alignment.ALIGN_NORMAL:Layout.Alignment.ALIGN_CENTER);rh[i]=Math.max(rh[i],cells[i][j].getHeight()+5);}
+            tableBottom+=rh[i];
+        }
+        final int footer=tableBottom+12, height=footer+435;
+        if(height>24000){reference.recycle();throw new IOException("Image too long");}
+        float scale=Math.min(1f,Math.min(12000f/height,(float)Math.sqrt(12000000d/(W*(double)height))));
+        Bitmap bmp=Bitmap.createBitmap(Math.round(W*scale),Math.round(height*scale),Bitmap.Config.ARGB_8888);
+        try{
+            Canvas c=new Canvas(bmp);c.drawColor(0xfff8fcff);c.scale(scale,scale);
+            // Preserve the reference's actual decorative header and product imagery.
+            crop(c,reference,0,0,1056,350,0,0,W,350);
+            // Cover only the original shop copy, then render this app's fields.
+            gradient(c,186,90,687,83,navy,blue);
+            gradient(c,249,174,558,55,navy,blue);
+            gradient(c,203,230,645,39,navy,blue);
+            round(c,202,271,359,51,25,gold);round(c,569,271,285,51,25,gold);
+            fit(c,SHOP,51,white,190,90,680,82,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"ইলেকট্রিক ও প্লাম্বিং সামগ্রী",31,white,251,175,554,51,false,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"মোবাইল: "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
+            crop(c,reference,0,350,1056,425,0,350,W,75);
+            round(c,355,350,345,65,12,navy);
+            fit(c,"ক্যাশ মেমো",52,white,357,350,342,65,true,Layout.Alignment.ALIGN_CENTER);
+            round(c,30,425,280,47,14,navy);round(c,700,425,329,47,14,navy);
+            round(c,177,428,129,41,9,white);round(c,846,428,178,41,9,white);
+            fit(c,"মেমো নং :",26,white,38,425,134,47,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,id().substring(0,8).toUpperCase(Locale.US),18,navy,182,429,119,38,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"তারিখ :",26,white,707,425,132,47,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,memo.optString("date"),23,black,849,429,171,38,false,Layout.Alignment.ALIGN_CENTER);
+            round(c,24,483,1008,90,13,white);border(c,24,483,1008,90,13,0xffa8bacb);
+            fit(c,"ক্রেতার নাম : "+memo.optString("customer"),28,black,42,487,973,41,true,Layout.Alignment.ALIGN_NORMAL);
+            fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,529,973,40,false,Layout.Alignment.ALIGN_NORMAL);
+            round(c,21,tableY,1015,tableBottom-tableY,18,white);
+            c.save();Path clip=new Path();clip.addRoundRect(new RectF(21,tableY,1036,tableBottom),18,18,Path.Direction.CW);c.clipPath(clip);
+            gradient(c,21,tableY,1015,headH,blue,navy);
+            String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ","টাকা"};
+            for(int j=0;j<4;j++)fit(c,heads[j],27,white,xs[j]+5,tableY+3,xs[j+1]-xs[j]-10,headH-6,true,Layout.Alignment.ALIGN_CENTER);
+            int y=tableY+headH;for(int i=0;i<count;i++){
+                rect(c,21,y,1015,rh[i],i%2==0?0xfff4faff:0xffa5d3f7);
+                for(int j=0;j<4;j++)draw(c,cells[i][j],xs[j]+7,y+(rh[i]-cells[i][j].getHeight())/2f);
+                y+=rh[i];
+            }
+            for(int j=1;j<4;j++)rect(c,xs[j]-1,tableY,2.3f,tableBottom-tableY,navy);
+            c.restore();border(c,21,tableY,1015,tableBottom-tableY,18,navy);
+            // Reference product artwork and medal shape, excluding its original wording.
+            crop(c,reference,0,978,585,1248,0,footer,585,270);
+            Paint medal=new Paint(Paint.ANTI_ALIAS_FLAG);medal.setColor(navy);c.drawCircle(499,footer+103,59,medal);
+            fit(c,"⚡",51,gold,450,footer+55,98,96,true,Layout.Alignment.ALIGN_CENTER);
+            BigDecimal rest=sum().subtract(paid());
+            String[] names={"টাকার পরিমাণ","জমা টাকা",rest.signum()<0?"মোট টাকা (ফেরত)":"মোট টাকা"};
+            String[] values={bn(num(sum())),bn(num(paid())),bn(num(rest.abs()))};
+            int[] fills={navy,0xffd9f2b7,0xffffeda3};
+            int sy=footer+8;
+            round(c,591,sy,445,198,17,white);
+            for(int i=0;i<3;i++){
+                rect(c,593,sy+i*66,244,66,fills[i]);
+                fit(c,names[i]+" =",28,i==0?white:black,599,sy+i*66,232,66,true,Layout.Alignment.ALIGN_CENTER);
+                fit(c,values[i],29,black,842,sy+i*66,187,66,true,Layout.Alignment.ALIGN_CENTER);
+                if(i>0)rect(c,593,sy+i*66,441,2,navy);
+            }
+            rect(c,837,sy,2,198,navy);border(c,591,sy,445,198,17,navy);
+            fit(c,"................................",27,black,70,footer+274,300,33,false,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"ক্রেতার স্বাক্ষর",27,black,70,footer+307,300,43,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"................................",27,black,687,footer+274,300,33,false,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"বিক্রেতার স্বাক্ষর",27,black,687,footer+307,300,43,true,Layout.Alignment.ALIGN_CENTER);
+            crop(c,reference,0,1320,1056,1408,0,footer+347,W,88);
+            File d=new File(getCacheDir(),"memos");d.mkdirs();File f=new File(d,"memo-"+id()+"-"+UUID.randomUUID()+".png");
+            try(FileOutputStream out=new FileOutputStream(f)){if(!bmp.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encoding failed");}return f;
+        }finally{bmp.recycle();reference.recycle();}
+    }
+    void export(boolean share){if(!designFile().exists()){new AlertDialog.Builder(this).setTitle("মেমোর ডিজাইন নির্বাচন").setMessage("আপনার দেওয়া নীল-সোনালি মেমোর ছবিটি একবার গ্যালারি থেকে নির্বাচন করুন। এরপর সেটিই ব্যবহার হবে।").setPositiveButton("ছবি নির্বাচন",(d,w)->pickDesign()).setNegativeButton("বন্ধ",null).show();return;}if(!validTotals()){toast("টাকার ঘরগুলো সংশোধন করুন");return;}if(!save()){toast("সেভ হয়নি; PNG তৈরি বন্ধ");return;}try{File f=makePng();if(share){Uri u=Uri.parse("content://com.alimiacashmemo.app.png/"+f.getName());Intent i=new Intent(Intent.ACTION_SEND);i.setType("image/png");i.putExtra(Intent.EXTRA_STREAM,u);i.setClipData(ClipData.newRawUri("PNG",u));i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"মেমো শেয়ার"));}else{if(Build.VERSION.SDK_INT>=29){saveGallery(f);return;}pendingPng=f;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");i.putExtra(Intent.EXTRA_TITLE,"Cash-Memo-"+id().substring(0,8)+".png");startActivityForResult(i,SAVE_PNG);}}catch(Exception e){toast("PNG তৈরি করা যায়নি। মেমোর দৈর্ঘ্য বা ফোনের স্টোরেজ পরীক্ষা করুন।");}}
     @android.annotation.TargetApi(29)
     void saveGallery(File f)throws Exception{
         ContentValues values=new ContentValues();values.put(android.provider.MediaStore.Images.Media.DISPLAY_NAME,"Cash-Memo-"+id().substring(0,8)+"-"+System.currentTimeMillis()+".png");values.put(android.provider.MediaStore.Images.Media.MIME_TYPE,"image/png");values.put(android.provider.MediaStore.Images.Media.RELATIVE_PATH,"Pictures/Ali Mia Cash Memo");values.put(android.provider.MediaStore.Images.Media.IS_PENDING,1);
@@ -143,5 +199,5 @@ public class MainActivity extends Activity {
         values.clear();values.put(android.provider.MediaStore.Images.Media.IS_PENDING,0);if(getContentResolver().update(u,values,null,null)==0)throw new IOException("Cannot publish image");toast("PNG গ্যালারিতে সেভ হয়েছে");
         }catch(Exception e){getContentResolver().delete(u,null,null);throw e;}
     }
-    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("PNG সেভ হয়েছে");}catch(Exception e){toast("PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
+    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==PICK_DESIGN){if(result==RESULT_OK&&data!=null&&data.getData()!=null)try{importDesign(data.getData());}catch(Exception e){toast("নমুনার ৩:৪ অনুপাতের ছবিটি নির্বাচন করুন");}return;}if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("PNG সেভ হয়েছে");}catch(Exception e){toast("PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
 }
