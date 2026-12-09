@@ -201,7 +201,7 @@ public class MainActivity extends Activity {
             headerArtwork(c);
             round(c,202,271,359,51,25,gold);round(c,569,271,285,51,25,gold);
             fit(c,SHOP,51,white,190,90,680,82,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,"ইলেকট্রিক ও প্লাম্বিং সামগ্রী",31,white,251,175,554,51,false,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"অভিজ্ঞ মিস্ত্রি দ্বারা\nইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।",31,white,210,170,636,91,false,Layout.Alignment.ALIGN_CENTER);
             fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
             fit(c,"মোবাইল: "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
             round(c,30,425,280,47,14,navy);round(c,700,425,329,47,14,navy);

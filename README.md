@@ -10,3 +10,5 @@ JDK 17, Android SDK 35, Gradle 8.9: gradle :app:assembleDebug :app:lintDebug
 GitHub Actions builds a debug APK artifact. Device testing is still required. Built-in blue and gold artwork is drawn by Canvas; no image selection, storage permission or external image required. Product illustrations are recreated from the supplied design, not pixel-identical. PNG layout extends for more rows; very tall images are scaled to limit memory. Debug signing may differ between builds; do not uninstall before backing up old data.
 
 Version 1.5: PNG contains only nonblank product rows, automatically renumbered; table and lower artwork move upward with fewer rows. The decorative banner stays, without the cash memo title.
+
+Version 1.6: updated PNG subtitle: অভিজ্ঞ মিস্ত্রি দ্বারা ইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।
