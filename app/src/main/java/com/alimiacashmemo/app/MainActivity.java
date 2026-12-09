@@ -255,18 +255,32 @@ public class MainActivity extends Activity {
     }
     File makePng()throws Exception{
         final int W=1056, navy=0xff062866, blue=0xff0b4b9d, gold=0xffffd221, black=0xff101820, white=Color.WHITE;
-        final int[] xs={21,118,568,690,1036};
+        final int[] xs={21,121,561,776,1036};
+        final int padX=12,padY=9;
+        final float cellFont=25f;
+        final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ","টাকা"};
+        final StaticLayout[] headerCells=new StaticLayout[4];
         final ArrayList<JSONObject> filledRows=new ArrayList<>();
         for(int k=0;k<items().length();k++){
             JSONObject row=items().optJSONObject(k);
             if(row!=null&&(!row.optString("description").trim().isEmpty()||!row.optString("quantity").trim().isEmpty()||!row.optString("amount").trim().isEmpty()))filledRows.add(row);
         }
         final int count=filledRows.size();if(count>500){throw new IOException("Too many rows");}
-        StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=552,headH=66,tableBottom=tableY+headH;
+        StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=552,headH=66;
+        for(int j=0;j<4;j++){
+            headerCells[j]=colored(heads[j],27,white,xs[j+1]-xs[j]-2*padX,true,Layout.Alignment.ALIGN_CENTER);
+            headH=Math.max(headH,headerCells[j].getHeight()+2*padY);
+        }
+        int tableBottom=tableY+headH;
         for(int i=0;i<count;i++){
             JSONObject o=filledRows.get(i);String desc=o==null?"":o.optString("description"),qty=o==null?"":o.optString("quantity"),raw=o==null?"":o.optString("amount");
             String[] v={bn(String.valueOf(i+1)),desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
-            rh[i]=32;for(int j=0;j<4;j++){cells[i][j]=colored(v[j],23,black,xs[j+1]-xs[j]-14,false,j==1?Layout.Alignment.ALIGN_NORMAL:Layout.Alignment.ALIGN_CENTER);rh[i]=Math.max(rh[i],cells[i][j].getHeight()+5);}
+            rh[i]=46;
+            for(int j=0;j<4;j++){
+                // Measure the complete wrapped text before allocating the row; never ellipsize.
+                cells[i][j]=colored(v[j],cellFont,black,xs[j+1]-xs[j]-2*padX,false,Layout.Alignment.ALIGN_CENTER);
+                rh[i]=Math.max(rh[i],cells[i][j].getHeight()+2*padY);
+            }
             tableBottom+=rh[i];
         }
         final int footer=tableBottom+12, height=footer+435;
@@ -290,18 +304,33 @@ public class MainActivity extends Activity {
             round(c,24,448,1008,90,13,white);border(c,24,448,1008,90,13,0xffa8bacb);
             fit(c,"ক্রেতার নাম : "+memo.optString("customer"),28,black,42,452,973,41,true,Layout.Alignment.ALIGN_NORMAL);
             fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,494,973,40,false,Layout.Alignment.ALIGN_NORMAL);
-            round(c,21,tableY,1015,tableBottom-tableY,18,white);
-            c.save();Path clip=new Path();clip.addRoundRect(new RectF(21,tableY,1036,tableBottom),18,18,Path.Direction.CW);c.clipPath(clip);
-            gradient(c,21,tableY,1015,headH,blue,navy);
-            String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ","টাকা"};
-            for(int j=0;j<4;j++)fit(c,heads[j],27,white,xs[j]+5,tableY+3,xs[j+1]-xs[j]-10,headH-6,true,Layout.Alignment.ALIGN_CENTER);
-            int y=tableY+headH;for(int i=0;i<count;i++){
-                rect(c,21,y,1015,rh[i],i%2==0?0xfff4faff:0xffa5d3f7);
-                for(int j=0;j<4;j++)draw(c,cells[i][j],xs[j]+7,y+(rh[i]-cells[i][j].getHeight())/2f);
+            // Single shared grid: fill every row first, then draw continuous lines once.
+            round(c,xs[0],tableY,xs[4]-xs[0],tableBottom-tableY,18,white);
+            c.save();
+            Path clip=new Path();
+            clip.addRoundRect(new RectF(xs[0],tableY,xs[4],tableBottom),18,18,Path.Direction.CW);
+            c.clipPath(clip);
+            gradient(c,xs[0],tableY,xs[4]-xs[0],headH,blue,navy);
+            for(int j=0;j<4;j++)draw(c,headerCells[j],xs[j]+padX,tableY+(headH-headerCells[j].getHeight())/2f);
+            int y=tableY+headH;
+            for(int i=0;i<count;i++){
+                rect(c,xs[0],y,xs[4]-xs[0],rh[i],i%2==0?0xfff4faff:0xffa5d3f7);
+                for(int j=0;j<4;j++){
+                    c.save();
+                    c.clipRect(xs[j]+2,y+2,xs[j+1]-2,y+rh[i]-2);
+                    draw(c,cells[i][j],xs[j]+padX,y+(rh[i]-cells[i][j].getHeight())/2f);
+                    c.restore();
+                }
                 y+=rh[i];
             }
-            for(int j=1;j<4;j++)rect(c,xs[j]-1,tableY,2.3f,tableBottom-tableY,navy);
-            c.restore();border(c,21,tableY,1015,tableBottom-tableY,18,navy);
+            Paint grid=paint(navy);
+            grid.setStyle(Paint.Style.STROKE);grid.setStrokeWidth(2f);grid.setStrokeCap(Paint.Cap.BUTT);
+            for(int j=1;j<4;j++)c.drawLine(xs[j],tableY,xs[j],tableBottom,grid);
+            y=tableY+headH;
+            if(count>0)c.drawLine(xs[0],y,xs[4],y,grid);
+            for(int i=0;i<count-1;i++){y+=rh[i];c.drawLine(xs[0],y,xs[4],y,grid);}
+            c.restore();
+            border(c,xs[0],tableY,xs[4]-xs[0],tableBottom-tableY,18,navy);
             productArtwork(c,footer);
             BigDecimal rest=sum().subtract(paid());
             String[] names={"টাকার পরিমাণ","জমা টাকা",rest.signum()<0?"মোট টাকা (ফেরত)":"মোট টাকা"};
