@@ -12,3 +12,5 @@ GitHub Actions builds a debug APK artifact. Device testing is still required. Bu
 Version 1.5: PNG contains only nonblank product rows, automatically renumbered; table and lower artwork move upward with fewer rows. The decorative banner stays, without the cash memo title.
 
 Version 1.6: updated PNG subtitle: অভিজ্ঞ মিস্ত্রি দ্বারা ইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।
+
+Version 1.7: each saved memo has a delete button with a separate confirmation; deleting the open memo starts an unsaved new draft, rather than recreating the deleted record. Existing exported PNGs are not deleted.

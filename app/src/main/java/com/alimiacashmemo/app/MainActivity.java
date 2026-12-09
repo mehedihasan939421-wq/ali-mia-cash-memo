@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int SAVE_PNG=41;
     JSONObject memo; LinearLayout root, rows; TextView total, due, status;
-    File pendingPng; boolean loading=false, storageBlocked=false;
+    File pendingPng; boolean loading=false, storageBlocked=false, pristineDraft=false;
     String num(BigDecimal x){ return x.stripTrailingZeros().toPlainString(); }
     String bn(String s){ StringBuilder b=new StringBuilder(); for(char c:s.toCharArray()) b.append(c>='0'&&c<='9'?(char)('০'+c-'0'):c); return b.toString(); }
     BigDecimal amount(String s){try { StringBuilder b=new StringBuilder(); for(char c:s.trim().toCharArray()) b.append(c>='০'&&c<='৯'?(char)('0'+c-'০'):c); String v=b.toString(); if(!v.matches("[0-9]*(\\.[0-9]{0,2})?"))return BigDecimal.ZERO; BigDecimal n=new BigDecimal(v);return n.signum()<0?BigDecimal.ZERO:n;} catch(Exception e){return BigDecimal.ZERO;} }
@@ -33,10 +33,10 @@ public class MainActivity extends Activity {
     File memoFile(String id){return new File(dir(),id+".json");}
     JSONObject read(File f)throws Exception {return new JSONObject(new String(new AtomicFile(f).readFully(),java.nio.charset.StandardCharsets.UTF_8));}
     String id(){return memo.optString("id");}
-    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?"":memo.optString("address"));put(m,"shopPhone",memo==null?"":memo.optString("shopPhone"));JSONArray a=new JSONArray();a.put(item());a.put(item());put(m,"items",a);return m;}
-    boolean save(){if(storageBlocked||memo==null)return false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();if(status!=null)status.setText("✓ তথ্য সংরক্ষিত");return true;}catch(Exception e){if(out!=null)file.failWrite(out);if(status!=null)status.setText("সেভ হয়নি — আবার চেষ্টা করুন");return false;}}
-    @Override public void onCreate(Bundle state){super.onCreate(state);String active=getPreferences(MODE_PRIVATE).getString("active","");if(active.matches("[a-f0-9-]{36}")){try{memo=read(memoFile(active));if(items()==null)throw new IOException("Missing rows");}catch(Exception e){storageBlocked=true;new AlertDialog.Builder(this).setTitle("মেমো পড়া যায়নি").setMessage("পুরোনো তথ্য সুরক্ষিত রাখতে নতুন করে লেখা বন্ধ রাখা হয়েছে। অ্যাপের ডেটা মুছবেন না।").setPositiveButton("বন্ধ করুন",(d,w)->finish()).setCancelable(false).show();return;}}else memo=fresh();if(state!=null){String pending=state.getString("pendingPng");if(pending!=null)pendingPng=new File(pending);}show();save();}
-    @Override protected void onPause(){super.onPause();if(!loading&&memo!=null&&!storageBlocked)save();}
+    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();a.put(item());a.put(item());put(m,"items",a);return m;}
+    boolean save(){if(storageBlocked||memo==null)return false;pristineDraft=false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();if(status!=null)status.setText("✓ তথ্য সংরক্ষিত");return true;}catch(Exception e){if(out!=null)file.failWrite(out);if(status!=null)status.setText("সেভ হয়নি — আবার চেষ্টা করুন");return false;}}
+    @Override public void onCreate(Bundle state){super.onCreate(state);String active=getPreferences(MODE_PRIVATE).getString("active","");if(active.matches("[a-f0-9-]{36}")){try{memo=read(memoFile(active));if(items()==null)throw new IOException("Missing rows");}catch(Exception e){storageBlocked=true;new AlertDialog.Builder(this).setTitle("মেমো পড়া যায়নি").setMessage("পুরোনো তথ্য সুরক্ষিত রাখতে নতুন করে লেখা বন্ধ রাখা হয়েছে। অ্যাপের ডেটা মুছবেন না।").setPositiveButton("বন্ধ করুন",(d,w)->finish()).setCancelable(false).show();return;}}else {memo=fresh();pristineDraft=true;}if(state!=null){String pending=state.getString("pendingPng");if(pending!=null)pendingPng=new File(pending);}show();saveDraftIfNeeded();}
+    @Override protected void onPause(){super.onPause();if(!loading&&memo!=null&&!storageBlocked)saveDraftIfNeeded();}
     @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);if(pendingPng!=null)state.putString("pendingPng",pendingPng.getAbsolutePath());}
     TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
     TextView bold(String s,int size,int color){TextView t=label(s,size,color);t.setTypeface(null,Typeface.BOLD);return t;}
@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
     }
     int textType=InputType.TYPE_CLASS_TEXT, decimal=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     void show(){loading=true;status=null;total=null;due=null;ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(PAPER);root=vertical();root.setPadding(dp(10),dp(12),dp(10),dp(16));root.setFocusableInTouchMode(true);scroll.addView(root);setContentView(scroll);
-        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(save()){memo=fresh();show();save();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
+        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(saveDraftIfNeeded()){memo=fresh();pristineDraft=true;show();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();LinearLayout add=horizontal();products.addView(add);button(add,"+ পণ্য যুক্ত করুন",()->{items().put(item());renderRows();refreshTotals();save();});
@@ -98,7 +98,80 @@ public class MainActivity extends Activity {
     boolean validTotals(){if(!validMoney(memo.optString("paid")))return false;for(int i=0;i<items().length();i++)if(!validMoney(items().optJSONObject(i).optString("amount")))return false;return true;}
     void refreshTotals(){if(total!=null)total.setText(validTotals()?"টাকার পরিমাণ: ৳ "+bn(num(sum())):"টাকার পরিমাণ সংশোধন করুন");if(due!=null)due.setText(validTotals()?balance():"হিসাব অসম্পূর্ণ");}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
-    void history(){if(!save()){toast("আগের মেমো সেভ হয়নি");return;}File[] fs=dir().listFiles((d,n)->n.matches("[a-f0-9-]{36}\\.json"));if(fs==null)return;ArrayList<JSONObject> list=new ArrayList<>();for(File f:fs)try{JSONObject m=read(f);if(m.optJSONArray("items")!=null)list.add(m);}catch(Exception e){toast("একটি মেমো পড়া যায়নি; ফাইল রাখা হয়েছে");}Collections.sort(list,(a,b)->Long.compare(b.optLong("updated"),a.optLong("updated")));if(list.isEmpty()){toast("কোনো মেমো নেই");return;}String[] names=new String[list.size()];for(int i=0;i<names.length;i++){JSONObject m=list.get(i);names[i]=m.optString("date")+" • "+(m.optString("customer").isEmpty()?"নাম নেই":m.optString("customer"));}new AlertDialog.Builder(this).setTitle("সংরক্ষিত মেমো").setItems(names,(d,w)->{memo=list.get(w);show();save();}).setNegativeButton("বন্ধ",null).show();}
+    boolean saveDraftIfNeeded(){return pristineDraft||save();}
+    void history(){
+        if(!saveDraftIfNeeded()){toast("আগের মেমো সেভ হয়নি");return;}
+        File[] fs=dir().listFiles((d,n)->n.matches("[a-f0-9-]{36}\\.json"));
+        if(fs==null){toast("মেমোর তালিকা পড়া যায়নি");return;}
+        final ArrayList<JSONObject> list=new ArrayList<>();
+        for(File f:fs)try{
+            JSONObject m=read(f);
+            if(m.optJSONArray("items")!=null&&f.getName().equals(m.optString("id")+".json"))list.add(m);
+        }catch(Exception e){toast("একটি মেমো পড়া যায়নি; ফাইল রাখা হয়েছে");}
+        Collections.sort(list,(x,y)->Long.compare(y.optLong("updated"),x.optLong("updated")));
+        if(list.isEmpty()){toast("কোনো সংরক্ষিত মেমো নেই");return;}
+        final AlertDialog[] dialogRef=new AlertDialog[1];
+        ListView view=new ListView(this);
+        view.setDividerHeight(dp(1));
+        BaseAdapter adapter=new BaseAdapter(){
+            @Override public int getCount(){return list.size();}
+            @Override public Object getItem(int position){return list.get(position);}
+            @Override public long getItemId(int position){return position;}
+            @Override public View getView(int position,View recycled,ViewGroup parent){
+                final JSONObject item=list.get(position);
+                LinearLayout row=horizontal();
+                row.setPadding(dp(12),dp(6),dp(8),dp(6));
+                TextView title=bold(bn(item.optString("date"))+" • "+(item.optString("customer").trim().isEmpty()?"নাম নেই":item.optString("customer")),16,INK);
+                title.setPadding(dp(4),dp(10),dp(8),dp(10));
+                row.addView(title,new LinearLayout.LayoutParams(0,-2,1));
+                View.OnClickListener open=v->{
+                    if(!saveDraftIfNeeded()){toast("বর্তমান মেমো সেভ হয়নি");return;}
+                    try{JSONObject next=read(memoFile(item.optString("id")));
+                        if(next.optJSONArray("items")==null)throw new IOException();
+                        memo=next;pristineDraft=false;show();save();dialogRef[0].dismiss();
+                    }catch(Exception e){toast("মেমো খোলা যায়নি");}
+                };
+                title.setOnClickListener(open);row.setOnClickListener(open);
+                Button remove=new Button(MainActivity.this);
+                remove.setText("ডিলেট");remove.setTextSize(12);remove.setAllCaps(false);remove.setTextColor(Color.WHITE);
+                remove.setContentDescription("মেমো ডিলেট: "+item.optString("customer"));
+                remove.setBackground(bg(0xffb32626,8));remove.setPadding(dp(5),0,dp(5),0);
+                row.addView(remove,new LinearLayout.LayoutParams(dp(76),dp(48)));
+                remove.setOnClickListener(v->confirmDeleteMemo(item,list,this,dialogRef[0]));
+                return row;
+            }
+        };
+        view.setAdapter(adapter);
+        dialogRef[0]=new AlertDialog.Builder(this).setTitle("সংরক্ষিত মেমো").setView(view).setNegativeButton("বন্ধ",null).create();
+        dialogRef[0].show();
+    }
+    void confirmDeleteMemo(JSONObject target,ArrayList<JSONObject> list,BaseAdapter adapter,AlertDialog historyDialog){
+        String customer=target.optString("customer").trim();
+        if(customer.isEmpty())customer="নাম নেই";
+        new AlertDialog.Builder(this).setTitle("মেমো ডিলেট করবেন?")
+            .setMessage(bn(target.optString("date"))+" • "+customer+"\n\nএই মেমো স্থায়ীভাবে মুছে যাবে। অন্য মেমো মুছবে না।")
+            .setNegativeButton("বাতিল",null)
+            .setPositiveButton("ডিলেট",(dialog,which)->{
+                String targetId=target.optString("id");
+                if(!targetId.matches("[a-f0-9-]{36}")){toast("মেমোর আইডি সঠিক নয়");return;}
+                boolean active=targetId.equals(id());
+                File file=memoFile(targetId);
+                // Clear the active pointer before deleting its file; a crash cannot reopen a deleted memo.
+                if(active&&!getPreferences(MODE_PRIVATE).edit().remove("active").putString("draftAddress",memo.optString("address")).putString("draftShopPhone",memo.optString("shopPhone")).commit()){
+                    toast("মেমো ডিলেট হয়নি");return;
+                }
+                new AtomicFile(file).delete();
+                if(file.exists()||new File(file.getPath()+".bak").exists()||new File(file.getPath()+".new").exists()){
+                    if(active)getPreferences(MODE_PRIVATE).edit().putString("active",targetId).commit();
+                    toast("মেমো ডিলেট হয়নি");return;
+                }
+                list.remove(target);
+                if(active){memo=fresh();pristineDraft=true;show();}
+                adapter.notifyDataSetChanged();
+                toast("মেমো ডিলেট হয়েছে");
+                if(list.isEmpty())historyDialog.dismiss();
+            }).show();
+    }
     StaticLayout layout(String s,float size,int color,int width,boolean bold){TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);p.setTextSize(size);p.setColor(color);p.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));return StaticLayout.Builder.obtain(s,0,s.length(),p,width).setIncludePad(true).build();}
     void draw(Canvas c,StaticLayout l,float x,float y){c.save();c.translate(x,y);l.draw(c);c.restore();}
     int line(Canvas c,String s,float size,int color,int x,int y,int w,boolean bold){StaticLayout l=layout(s,size,color,w,bold);draw(c,l,x,y);return y+l.getHeight()+5;}
