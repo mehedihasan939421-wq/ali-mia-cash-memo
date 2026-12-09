@@ -19,6 +19,7 @@ public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int SAVE_PNG=41;
+    Typeface kalpurush, kalpurushBold;
     JSONObject memo; LinearLayout root, rows; TextView total, due, status;
     File pendingPng; boolean loading=false, storageBlocked=false, pristineDraft=false;
     String num(BigDecimal x){ return x.stripTrailingZeros().toPlainString(); }
@@ -35,22 +36,26 @@ public class MainActivity extends Activity {
     String id(){return memo.optString("id");}
     JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();a.put(item());a.put(item());put(m,"items",a);return m;}
     boolean save(){if(storageBlocked||memo==null)return false;pristineDraft=false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();if(status!=null)status.setText("✓ তথ্য সংরক্ষিত");return true;}catch(Exception e){if(out!=null)file.failWrite(out);if(status!=null)status.setText("সেভ হয়নি — আবার চেষ্টা করুন");return false;}}
-    @Override public void onCreate(Bundle state){super.onCreate(state);String active=getPreferences(MODE_PRIVATE).getString("active","");if(active.matches("[a-f0-9-]{36}")){try{memo=read(memoFile(active));if(items()==null)throw new IOException("Missing rows");}catch(Exception e){storageBlocked=true;new AlertDialog.Builder(this).setTitle("মেমো পড়া যায়নি").setMessage("পুরোনো তথ্য সুরক্ষিত রাখতে নতুন করে লেখা বন্ধ রাখা হয়েছে। অ্যাপের ডেটা মুছবেন না।").setPositiveButton("বন্ধ করুন",(d,w)->finish()).setCancelable(false).show();return;}}else {memo=fresh();pristineDraft=true;}if(state!=null){String pending=state.getString("pendingPng");if(pending!=null)pendingPng=new File(pending);}show();saveDraftIfNeeded();}
+    @Override public void onCreate(Bundle state){super.onCreate(state);kalpurush=Typeface.createFromAsset(getAssets(),"fonts/kalpurush.ttf");kalpurushBold=Typeface.create(kalpurush,Typeface.BOLD);String active=getPreferences(MODE_PRIVATE).getString("active","");if(active.matches("[a-f0-9-]{36}")){try{memo=read(memoFile(active));if(items()==null)throw new IOException("Missing rows");}catch(Exception e){storageBlocked=true;new AlertDialog.Builder(this).setTitle("মেমো পড়া যায়নি").setMessage("পুরোনো তথ্য সুরক্ষিত রাখতে নতুন করে লেখা বন্ধ রাখা হয়েছে। অ্যাপের ডেটা মুছবেন না।").setPositiveButton("বন্ধ করুন",(d,w)->finish()).setCancelable(false).show();return;}}else {memo=fresh();pristineDraft=true;}if(state!=null){String pending=state.getString("pendingPng");if(pending!=null)pendingPng=new File(pending);}show();saveDraftIfNeeded();}
     @Override protected void onPause(){super.onPause();if(!loading&&memo!=null&&!storageBlocked)saveDraftIfNeeded();}
     @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);if(pendingPng!=null)state.putString("pendingPng",pendingPng.getAbsolutePath());}
-    TextView label(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
-    TextView bold(String s,int size,int color){TextView t=label(s,size,color);t.setTypeface(null,Typeface.BOLD);return t;}
+    void applyFont(View view){
+        if(view instanceof TextView){TextView text=(TextView)view;Typeface current=text.getTypeface();text.setTypeface(current!=null&&current.isBold()?kalpurushBold:kalpurush);}
+        if(view instanceof ViewGroup){ViewGroup group=(ViewGroup)view;for(int i=0;i<group.getChildCount();i++)applyFont(group.getChildAt(i));}
+    }
+    TextView label(String s,int size,int color){TextView t=new TextView(this);t.setTypeface(kalpurush);t.setText(s);t.setTextSize(size);t.setTextColor(color);return t;}
+    TextView bold(String s,int size,int color){TextView t=label(s,size,color);t.setTypeface(kalpurushBold);return t;}
     LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     android.graphics.drawable.GradientDrawable bg(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
     LinearLayout section(){LinearLayout l=vertical();l.setPadding(dp(12),dp(12),dp(12),dp(12));l.setBackground(bg(Color.WHITE,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(10);root.addView(l,p);return l;}
-    void button(LinearLayout parent,String title,Runnable action){Button b=new Button(this);b.setText(title);b.setTextSize(13);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setBackground(bg(TEAL,8));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);p.setMargins(dp(3),dp(4),dp(3),dp(4));parent.addView(b,p);b.setOnClickListener(v->action.run());}
+    void button(LinearLayout parent,String title,Runnable action){Button b=new Button(this);b.setTypeface(kalpurush);b.setText(title);b.setTextSize(13);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setBackground(bg(TEAL,8));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);p.setMargins(dp(3),dp(4),dp(3),dp(4));parent.addView(b,p);b.setOnClickListener(v->action.run());}
     interface Change{void apply(String s);}
-    EditText edit(String value,String hint,int type,int max,Change change){EditText e=new EditText(this);e.setTextSize(14);e.setTextColor(INK);e.setHintTextColor(0xff667873);e.setHint(hint);e.setInputType(type);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});e.setText(value);e.setPadding(dp(6),dp(8),dp(6),dp(8));e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffc6d8d0));e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int c){if(!loading){change.apply(s.toString());if(type==decimal)e.setError(validMoney(s.toString())?null:"সঠিক টাকার পরিমাণ লিখুন");refreshTotals();save();}}public void afterTextChanged(Editable s){}});return e;}
+    EditText edit(String value,String hint,int type,int max,Change change){EditText e=new EditText(this);e.setTextSize(14);e.setTextColor(INK);e.setHintTextColor(0xff667873);e.setHint(hint);e.setInputType(type);e.setTypeface(kalpurush);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});e.setText(value);e.setPadding(dp(6),dp(8),dp(6),dp(8));e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffc6d8d0));e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int c){if(!loading){change.apply(s.toString());if(type==decimal)e.setError(validMoney(s.toString())?null:"সঠিক টাকার পরিমাণ লিখুন");refreshTotals();save();}}public void afterTextChanged(Editable s){}});return e;}
     void field(LinearLayout l,String title,String key,int type,int max){l.addView(label(title,13,INK));l.addView(edit(memo.optString(key),title,type,max,s->put(memo,key,s)),new LinearLayout.LayoutParams(-1,-2));}
     void dateField(LinearLayout parent){
         parent.addView(label("তারিখ",13,INK));
-        Button select=new Button(this);
+        Button select=new Button(this);select.setTypeface(kalpurush);
         select.setAllCaps(false);select.setTextSize(15);select.setTextColor(INK);
         select.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         select.setPadding(dp(12),dp(8),dp(12),dp(8));
@@ -79,7 +84,7 @@ public class MainActivity extends Activity {
             dialog.setTitle("দিন, মাস ও সাল নির্বাচন করুন");
             dialog.setButton(DialogInterface.BUTTON_POSITIVE,"নির্বাচন করুন",dialog);
             dialog.setButton(DialogInterface.BUTTON_NEGATIVE,"বাতিল",(DialogInterface.OnClickListener)null);
-            dialog.show();
+            dialog.show();applyFont(dialog.getWindow().getDecorView());
         });
     }
     int textType=InputType.TYPE_CLASS_TEXT, decimal=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
@@ -132,7 +137,7 @@ public class MainActivity extends Activity {
                     }catch(Exception e){toast("মেমো খোলা যায়নি");}
                 };
                 title.setOnClickListener(open);row.setOnClickListener(open);
-                Button remove=new Button(MainActivity.this);
+                Button remove=new Button(MainActivity.this);remove.setTypeface(kalpurush);
                 remove.setText("ডিলেট");remove.setTextSize(12);remove.setAllCaps(false);remove.setTextColor(Color.WHITE);
                 remove.setContentDescription("মেমো ডিলেট: "+item.optString("customer"));
                 remove.setBackground(bg(0xffb32626,8));remove.setPadding(dp(5),0,dp(5),0);
@@ -143,7 +148,7 @@ public class MainActivity extends Activity {
         };
         view.setAdapter(adapter);
         dialogRef[0]=new AlertDialog.Builder(this).setTitle("সংরক্ষিত মেমো").setView(view).setNegativeButton("বন্ধ",null).create();
-        dialogRef[0].show();
+        dialogRef[0].show();applyFont(dialogRef[0].getWindow().getDecorView());
     }
     void confirmDeleteMemo(JSONObject target,ArrayList<JSONObject> list,BaseAdapter adapter,AlertDialog historyDialog){
         String customer=target.optString("customer").trim();
@@ -172,12 +177,12 @@ public class MainActivity extends Activity {
                 if(list.isEmpty())historyDialog.dismiss();
             }).show();
     }
-    StaticLayout layout(String s,float size,int color,int width,boolean bold){TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);p.setTextSize(size);p.setColor(color);p.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));return StaticLayout.Builder.obtain(s,0,s.length(),p,width).setIncludePad(true).build();}
+    StaticLayout layout(String s,float size,int color,int width,boolean bold){TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);p.setTextSize(size);p.setColor(color);p.setTypeface(bold?kalpurushBold:kalpurush);return StaticLayout.Builder.obtain(s,0,s.length(),p,width).setIncludePad(true).build();}
     void draw(Canvas c,StaticLayout l,float x,float y){c.save();c.translate(x,y);l.draw(c);c.restore();}
     int line(Canvas c,String s,float size,int color,int x,int y,int w,boolean bold){StaticLayout l=layout(s,size,color,w,bold);draw(c,l,x,y);return y+l.getHeight()+5;}
     StaticLayout aligned(String value,float size,int width,Layout.Alignment align){
         TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);p.setTextSize(size);p.setColor(0xff252525);
-        p.setTypeface(Typeface.create("sans-serif",Typeface.NORMAL));
+        p.setTypeface(kalpurush);
         return StaticLayout.Builder.obtain(value,0,value.length(),p,width).setAlignment(align).setIncludePad(true).build();
     }
     String dotted(String label,String value){return label+(value.trim().isEmpty()?"...............":": "+value);}
@@ -245,7 +250,7 @@ public class MainActivity extends Activity {
         c.restore();
     }
     StaticLayout colored(String str,float size,int color,int width,boolean bold,Layout.Alignment align){
-        TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);p.setTextSize(size);p.setColor(color);p.setTypeface(Typeface.create("sans-serif",bold?Typeface.BOLD:Typeface.NORMAL));
+        TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);p.setTextSize(size);p.setColor(color);p.setTypeface(bold?kalpurushBold:kalpurush);
         return StaticLayout.Builder.obtain(str,0,str.length(),p,Math.max(1,width)).setAlignment(align).setIncludePad(true).build();
     }
     void fit(Canvas c,String str,float size,int color,int x,int y,int w,int h,boolean bold,Layout.Alignment align){

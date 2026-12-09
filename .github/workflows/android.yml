@@ -22,7 +22,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Prepare licensed Kalpurush font
+        run: bash scripts/prepare-font.sh
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - name: Verify font bundled in APK
+        run: unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/fonts/kalpurush.ttf'
       - uses: actions/upload-artifact@v4
         with:
           name: Ali-Mia-Cash-Memo-APK
@@ -33,5 +37,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v1.9-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 1.9 PNG (test APK)" --notes "PNG-only memo export matching the supplied built-in blue-and-gold layout. Debug-signed APK; device testing required." --latest
+          TAG="png-v2.0-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 2.0 PNG (test APK)" --notes "PNG-only memo export matching the supplied built-in blue-and-gold layout. Debug-signed APK; device testing required." --latest

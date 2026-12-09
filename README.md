@@ -18,3 +18,5 @@ Version 1.7: each saved memo has a delete button with a separate confirmation; d
 Version 1.8: removed the empty center plate and its side lightning symbols. The gold ribbon is continuous and memo/date/customer/table positions moved up 35 layout units.
 
 Version 1.9: PNG table uses shared column boundaries, horizontal and vertical grid lines, centered headers and data, and row heights measured from wrapped text with padding. Existing filled-row filtering remains unchanged.
+
+Version 2.0: Kalpurush is used for the app's text fields, labels, buttons and PNG rendering, with synthesized bold headings. Native Android controls may retain system fonts. Before a local build run `bash scripts/prepare-font.sh`; CI prepares and checks the embedded font automatically. Font source: Tanbin Islam Siyam (OmicronLab), https://github.com/potasiyam/Kalpurush, SIL Open Font License; the license is bundled in the APK.
