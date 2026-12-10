@@ -24,3 +24,5 @@ Version 2.0: Kalpurush is used for the app's text fields, labels, buttons and PN
 Version 2.1: removed both signature labels and dotted lines; compacted the footer while preserving the blue-gold border, product art, totals and Kalpurush font.
 
 Version 2.2: PNG shop title uses larger Kalpurush text (up to 64 layout pixels versus 51 previously), with explicit synthetic bold, center alignment and single-line fitting. Other layout and functions unchanged.
+
+Version 2.3: product-entry form is a boxed table with fixed aligned columns (serial, description, quantity, amount, delete) inside a horizontal scroll view. Swipe left/right to reach every cell on narrow screens. All entry text is centered; long product descriptions wrap inside their own cells. Existing auto-save and row deletion behavior is retained.

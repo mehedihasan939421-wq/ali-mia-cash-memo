@@ -94,9 +94,75 @@ public class MainActivity extends Activity {
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();LinearLayout add=horizontal();products.addView(add);button(add,"+ পণ্য যুক্ত করুন",()->{items().put(item());renderRows();refreshTotals();save();});
         LinearLayout sums=section();total=bold("",17,INK);sums.addView(total);field(sums,"জমা টাকা","paid",decimal,18);due=bold("",20,TEAL);sums.addView(due);status=label("",12,TEAL);sums.addView(status);LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"PNG সেভ",()->export(false));button(actions,"PNG শেয়ার",()->export(true));loading=false;refreshTotals();root.requestFocus();}
-    void cell(LinearLayout l,View v,float w){l.addView(v,new LinearLayout.LayoutParams(0,-2,w));}
-    void renderRows(){rows.removeAllViews();LinearLayout h=horizontal();cell(h,bold("নং",12,GREEN),0.65f);cell(h,bold("পণ্যের বিবরণ",12,GREEN),2.4f);cell(h,bold("পরিমাণ",12,GREEN),1.05f);cell(h,bold("টাকা",12,GREEN),1.1f);cell(h,label("",12,INK),0.5f);rows.addView(h);
-        for(int i=0;i<items().length();i++){final int index=i;JSONObject o=items().optJSONObject(i);LinearLayout r=horizontal();cell(r,label(bn(String.valueOf(i+1)),13,INK),0.65f);cell(r,edit(o.optString("description"),"পণ্য",textType|InputType.TYPE_TEXT_FLAG_MULTI_LINE,240,s->put(o,"description",s)),2.4f);cell(r,edit(o.optString("quantity"),"০",textType,24,s->put(o,"quantity",s)),1.05f);cell(r,edit(o.optString("amount"),"০",decimal,18,s->put(o,"amount",s)),1.1f);TextView remove=bold("×",22,0xffa13030);remove.setGravity(Gravity.CENTER);remove.setContentDescription("পণ্য সরান");cell(r,remove,0.5f);remove.setOnClickListener(v->new AlertDialog.Builder(this).setMessage("এই পণ্যের সারি মুছবেন?").setNegativeButton("না",null).setPositiveButton("হ্যাঁ",(d,w)->{items().remove(index);if(items().length()==0)items().put(item());renderRows();refreshTotals();save();}).show());rows.addView(r);}}
+    android.graphics.drawable.GradientDrawable cellBackground(int fill){
+        android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
+        d.setColor(fill);d.setCornerRadius(0);d.setStroke(dp(1),0xff9aafa8);return d;
+    }
+    FrameLayout tableCell(View child,int width,int fill,int minHeight){
+        FrameLayout box=new FrameLayout(this);
+        box.setBackground(cellBackground(fill));
+        box.setMinimumHeight(dp(minHeight));
+        box.setLayoutParams(new LinearLayout.LayoutParams(dp(width),-2));
+        box.setPadding(dp(5),dp(3),dp(5),dp(3));
+        if(child instanceof TextView){
+            TextView t=(TextView)child;t.setGravity(Gravity.CENTER);t.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        }
+        box.addView(child,new FrameLayout.LayoutParams(-1,-2,Gravity.CENTER));
+        return box;
+    }
+    EditText productEdit(String value,String hint,int type,int max,Change change){
+        EditText e=edit(value,hint,type,max,change);
+        e.setBackgroundColor(Color.TRANSPARENT);
+        e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.TRANSPARENT));
+        e.setGravity(Gravity.CENTER);
+        e.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        e.setMinHeight(dp(48));
+        if((type&InputType.TYPE_TEXT_FLAG_MULTI_LINE)!=0){
+            e.setSingleLine(false);e.setHorizontallyScrolling(false);
+            e.setMaxLines(5);
+        }else e.setSingleLine(true);
+        return e;
+    }
+    void renderRows(){
+        rows.removeAllViews();
+        rows.addView(label("সব ঘর পূরণ করুন • টেবিল ডানে-বামে সরানো যাবে",12,TEAL));
+        LinearLayout table=vertical();
+        LinearLayout header=horizontal();
+        header.addView(tableCell(bold("নং",13,Color.WHITE),64,GREEN,58));
+        header.addView(tableCell(bold("পণ্যের বিবরণ",13,Color.WHITE),230,GREEN,58));
+        header.addView(tableCell(bold("পরিমাণ",13,Color.WHITE),112,GREEN,58));
+        header.addView(tableCell(bold("টাকা",13,Color.WHITE),112,GREEN,58));
+        header.addView(tableCell(bold("মুছুন",12,Color.WHITE),58,GREEN,58));
+        table.addView(header);
+        for(int i=0;i<items().length();i++){
+            final int index=i;JSONObject o=items().optJSONObject(i);
+            int fill=i%2==0?Color.WHITE:0xffeaf4f1;
+            LinearLayout row=horizontal();
+            row.addView(tableCell(bold(bn(String.valueOf(i+1)),14,INK),64,fill,54));
+            row.addView(tableCell(productEdit(o.optString("description"),"পণ্যের নাম লিখুন",textType|InputType.TYPE_TEXT_FLAG_MULTI_LINE,240,v->put(o,"description",v)),230,fill,54));
+            row.addView(tableCell(productEdit(o.optString("quantity"),"পরিমাণ",textType,24,v->put(o,"quantity",v)),112,fill,54));
+            row.addView(tableCell(productEdit(o.optString("amount"),"টাকা",decimal,18,v->put(o,"amount",v)),112,fill,54));
+            TextView remove=bold("×",23,0xffa13030);
+            remove.setContentDescription("পণ্য সরান");
+            FrameLayout deleteCell=tableCell(remove,58,fill,54);
+            deleteCell.setOnClickListener(v->new AlertDialog.Builder(this)
+                .setMessage("এই পণ্যের সারি মুছবেন?")
+                .setNegativeButton("না",null)
+                .setPositiveButton("হ্যাঁ",(d,w)->{
+                    items().remove(index);if(items().length()==0)items().put(item());
+                    renderRows();refreshTotals();save();
+                }).show());
+            row.addView(deleteCell);table.addView(row);
+        }
+        HorizontalScrollView horizontal=new HorizontalScrollView(this);
+        horizontal.setFillViewport(false);
+        horizontal.setHorizontalScrollBarEnabled(true);
+        horizontal.setSmoothScrollingEnabled(true);
+        horizontal.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        horizontal.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        horizontal.addView(table,new HorizontalScrollView.LayoutParams(-2,-2));
+        rows.addView(horizontal,new LinearLayout.LayoutParams(-1,-2));
+    }
     BigDecimal sum(){BigDecimal s=BigDecimal.ZERO;for(int i=0;i<items().length();i++)s=s.add(amount(items().optJSONObject(i).optString("amount")));return s;}
     BigDecimal paid(){return amount(memo.optString("paid"));}
     String balance(){BigDecimal d=sum().subtract(paid());return d.signum()<0?"ফেরত টাকা: ৳ "+bn(num(d.abs())):"মোট বাকি টাকা: ৳ "+bn(num(d));}
