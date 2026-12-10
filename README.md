@@ -36,3 +36,5 @@ Version 2.6: serial numbers restart from 1 on each product-entry page. The app t
 Version 2.7: first page is prefilled with the user's 23 PVC/CPVC product names; only quantity and amount are editable there. Pages 2 and 3 remain 10-row editable pages. Old 10-row-per-page memos are migrated to the new page layout without discarding entered quantities, amounts, or descriptions. PNG numbering resets per page.
 
 Version 2.8: the second page is prefilled with the user's 32 specified PVC/electrical product names; only quantity and amount are editable on pages 1 and 2. Page 3 keeps 10 editable product rows. Page numbering restarts at 1 on each page. Existing saved memos are migrated from both earlier 10+10+10 and 23+10+10 layouts while preserving entered quantities and amounts.
+
+Version 2.9: 23, 32 and 27 preset products on the three pages respectively. All descriptions are read-only; existing custom descriptions and quantities/amounts are retained when older memos are loaded. Unused preset rows are omitted from PNG export. Serial numbers restart on each page. New memos contain the full requested catalogs.
