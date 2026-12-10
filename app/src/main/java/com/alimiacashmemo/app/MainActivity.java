@@ -126,26 +126,63 @@ public class MainActivity extends Activity {
         }else e.setSingleLine(true);
         return e;
     }
-    Button pageButton(int page){
-        Button b=new Button(this);b.setTypeface(kalpurushBold);b.setAllCaps(false);
-        b.setText("পৃষ্ঠা "+bn(String.valueOf(page+1)));b.setTextSize(12);
-        b.setTextColor(page==currentPage?Color.WHITE:GREEN);
-        b.setBackground(bg(page==currentPage?TEAL:0xffe4efeb,8));
-        b.setPadding(dp(2),dp(2),dp(2),dp(2));
-        b.setOnClickListener(v->{currentPage=page;put(memo,"page",page);save();renderRows();});
-        return b;
+    TextView pageSpinnerText(String value,boolean dropdown,int position){
+        TextView t=label(value,15,TEAL);
+        t.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
+        t.setPadding(dp(14),dp(8),dp(14),dp(8));
+        t.setMinHeight(dp(48));
+        if(dropdown)t.setBackgroundColor(position%2==0?Color.WHITE:0xffeaf4f1);
+        return t;
+    }
+    void addPageSelector(int pages){
+        rows.addView(label("পৃষ্ঠা নির্বাচন করুন",13,TEAL));
+        ArrayList<String> pageNames=new ArrayList<>();
+        for(int p=0;p<pages;p++)pageNames.add("পৃষ্ঠা "+bn(String.valueOf(p+1)));
+        Spinner selector=new Spinner(this,Spinner.MODE_DROPDOWN);
+        ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,pageNames){
+            @Override public View getView(int position,View convertView,android.view.ViewGroup parent){
+                return pageSpinnerText(getItem(position),false,position);
+            }
+            @Override public View getDropDownView(int position,View convertView,android.view.ViewGroup parent){
+                TextView t=pageSpinnerText(getItem(position),true,position);
+                t.setTextColor(position==currentPage?TEAL:INK);
+                return t;
+            }
+        };
+        selector.setAdapter(adapter);
+        selector.setSelection(currentPage,false);
+        selector.setPopupBackgroundDrawable(bg(Color.WHITE,8));
+        selector.setBackgroundColor(Color.TRANSPARENT);
+        selector.setPadding(dp(12),dp(2),dp(42),dp(2));
+        FrameLayout dropdownBox=new FrameLayout(this);
+        dropdownBox.setBackground(bg(0xffe5eef0,8));
+        dropdownBox.addView(selector,new FrameLayout.LayoutParams(-1,dp(50)));
+        TextView arrow=bold("▼",12,TEAL);
+        arrow.setGravity(Gravity.CENTER);
+        arrow.setClickable(false);arrow.setFocusable(false);
+        FrameLayout.LayoutParams arrowParams=new FrameLayout.LayoutParams(dp(42),-1,Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        dropdownBox.addView(arrow,arrowParams);
+        LinearLayout.LayoutParams boxParams=new LinearLayout.LayoutParams(-1,dp(50));
+        boxParams.setMargins(dp(2),dp(5),dp(2),dp(5));
+        rows.addView(dropdownBox,boxParams);
+        selector.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){
+            @Override public void onItemSelected(AdapterView<?> parent,View view,int position,long id){
+                if(position!=currentPage){
+                    currentPage=position;put(memo,"page",position);
+                    if(!save())toast("পৃষ্ঠা পরিবর্তনের তথ্য সেভ হয়নি");
+                    renderRows();
+                }
+            }
+            @Override public void onNothingSelected(AdapterView<?> parent){}
+        });
+        TextView pageHint=label("প্রতি পাতায় ১০টি পণ্য",11,0xff667873);
+        pageHint.setGravity(Gravity.END);
+        rows.addView(pageHint);
     }
     void renderRows(){
         rows.removeAllViews();firstEmptyDescription=null;
         int pages=pageCount();currentPage=Math.max(0,Math.min(currentPage,pages-1));
-        TextView hint=label("পৃষ্ঠা "+bn(String.valueOf(currentPage+1))+" / "+bn(String.valueOf(pages))+"  •  প্রতি পাতায় ১০টি পণ্য",13,TEAL);
-        hint.setGravity(Gravity.CENTER);rows.addView(hint);
-        LinearLayout pageNav=horizontal();pageNav.setGravity(Gravity.CENTER);
-        for(int p=0;p<pages;p++){
-            Button b=pageButton(p);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,dp(44),1);
-            bp.setMargins(dp(3),dp(5),dp(3),dp(8));pageNav.addView(b,bp);
-        }
-        rows.addView(pageNav);
+        addPageSelector(pages);
         LinearLayout table=vertical();
         LinearLayout header=horizontal();
         header.addView(tableCell(bold("নং",13,Color.WHITE),64,GREEN,58));

@@ -28,3 +28,5 @@ Version 2.2: PNG shop title uses larger Kalpurush text (up to 64 layout pixels v
 Version 2.3: product-entry form is a boxed table with fixed aligned columns (serial, description, quantity, amount, delete) inside a horizontal scroll view. Swipe left/right to reach every cell on narrow screens. All entry text is centered; long product descriptions wrap inside their own cells. Existing auto-save and row deletion behavior is retained.
 
 Version 2.4: three persistent product-entry pages are available, each with 10 aligned boxed rows. Page navigation switches between pages; the add-product action focuses the first blank description cell on the current page. Row deletion clears that slot without shifting other products. Totals and PNG export include filled products across all pages.
+
+Version 2.5: replaced the three side-by-side page buttons with a single Bengali-font dropdown selector. Users can choose page 1, 2 or 3 from the dropdown; switching pages saves the selected page and keeps all page data, totals and PNG export behavior intact.
