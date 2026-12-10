@@ -258,6 +258,24 @@ public class MainActivity extends Activity {
         while(l.getHeight()>h&&size>13){size-=1;l=colored(str,size,color,w,bold,align);}
         c.save();c.clipRect(x,y,x+w,y+h);draw(c,l,x,y+Math.max(0,(h-l.getHeight())/2f));c.restore();
     }
+    // The exported shop title is intentionally larger and slightly heavier than other text.
+    void drawShopTitle(Canvas c,int color){
+        final int x=185,y=85,w=686,h=91;
+        TextPaint p=new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        p.setColor(color);
+        p.setTypeface(kalpurush);
+        p.setFakeBoldText(true);
+        float size=64f;
+        StaticLayout title;
+        do{
+            p.setTextSize(size);
+            title=StaticLayout.Builder.obtain(SHOP,0,SHOP.length(),p,w)
+                .setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(true).build();
+            if(title.getLineCount()==1&&title.getHeight()<=h)break;
+            size-=1f;
+        }while(size>=30f);
+        draw(c,title,x,y+(h-title.getHeight())/2f);
+    }
     File makePng()throws Exception{
         final int W=1056, navy=0xff062866, blue=0xff0b4b9d, gold=0xffffd221, black=0xff101820, white=Color.WHITE;
         final int[] xs={21,121,561,776,1036};
@@ -296,7 +314,7 @@ public class MainActivity extends Activity {
             Canvas c=new Canvas(bmp);c.drawColor(0xfff8fcff);c.scale(scale,scale);
             headerArtwork(c);
             round(c,202,271,359,51,25,gold);round(c,569,271,285,51,25,gold);
-            fit(c,SHOP,51,white,190,90,680,82,true,Layout.Alignment.ALIGN_CENTER);
+            drawShopTitle(c,white);
             fit(c,"অভিজ্ঞ মিস্ত্রি দ্বারা\nইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।",31,white,210,170,636,91,false,Layout.Alignment.ALIGN_CENTER);
             fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
             fit(c,"মোবাইল: "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);

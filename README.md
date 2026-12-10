@@ -22,3 +22,5 @@ Version 1.9: PNG table uses shared column boundaries, horizontal and vertical gr
 Version 2.0: Kalpurush is used for the app's text fields, labels, buttons and PNG rendering, with synthesized bold headings. Native Android controls may retain system fonts. Before a local build run `bash scripts/prepare-font.sh`; CI prepares and checks the embedded font automatically. Font source: Tanbin Islam Siyam (OmicronLab), https://github.com/potasiyam/Kalpurush, SIL Open Font License; the license is bundled in the APK.
 
 Version 2.1: removed both signature labels and dotted lines; compacted the footer while preserving the blue-gold border, product art, totals and Kalpurush font.
+
+Version 2.2: PNG shop title uses larger Kalpurush text (up to 64 layout pixels versus 51 previously), with explicit synthetic bold, center alignment and single-line fitting. Other layout and functions unchanged.
