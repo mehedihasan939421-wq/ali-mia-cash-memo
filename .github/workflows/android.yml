@@ -37,5 +37,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v2.5-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 2.5 PNG (test APK)" --notes "PNG-only memo export matching the supplied built-in blue-and-gold layout. Debug-signed APK; device testing required." --latest
+          TAG="png-v2.6-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 2.6 PNG (test APK)" --notes "PNG-only memo export matching the supplied built-in blue-and-gold layout. Debug-signed APK; device testing required." --latest

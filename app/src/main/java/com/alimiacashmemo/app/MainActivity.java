@@ -198,7 +198,7 @@ public class MainActivity extends Activity {
             final JSONObject o=found;
             int fill=(i-start)%2==0?Color.WHITE:0xffeaf4f1;
             LinearLayout row=horizontal();
-            row.addView(tableCell(bold(bn(String.valueOf(i+1)),14,INK),64,fill,54));
+            row.addView(tableCell(bold(bn(String.valueOf(i-start+1)),14,INK),64,fill,54));
             EditText description=productEdit(o.optString("description"),"পণ্যের নাম লিখুন",textType|InputType.TYPE_TEXT_FLAG_MULTI_LINE,240,v->put(o,"description",v));
             if(firstEmptyDescription==null&&o.optString("description").trim().isEmpty()&&o.optString("quantity").trim().isEmpty()&&o.optString("amount").trim().isEmpty())firstEmptyDescription=description;
             row.addView(tableCell(description,230,fill,54));
@@ -407,9 +407,13 @@ public class MainActivity extends Activity {
         final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ","টাকা"};
         final StaticLayout[] headerCells=new StaticLayout[4];
         final ArrayList<JSONObject> filledRows=new ArrayList<>();
+        final ArrayList<Integer> filledSerials=new ArrayList<>();
         for(int k=0;k<items().length();k++){
             JSONObject row=items().optJSONObject(k);
-            if(row!=null&&(!row.optString("description").trim().isEmpty()||!row.optString("quantity").trim().isEmpty()||!row.optString("amount").trim().isEmpty()))filledRows.add(row);
+            if(row!=null&&(!row.optString("description").trim().isEmpty()||!row.optString("quantity").trim().isEmpty()||!row.optString("amount").trim().isEmpty())){
+                filledRows.add(row);
+                filledSerials.add((k%PAGE_SIZE)+1);
+            }
         }
         final int count=filledRows.size();if(count>500){throw new IOException("Too many rows");}
         StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=552,headH=66;
@@ -420,7 +424,7 @@ public class MainActivity extends Activity {
         int tableBottom=tableY+headH;
         for(int i=0;i<count;i++){
             JSONObject o=filledRows.get(i);String desc=o==null?"":o.optString("description"),qty=o==null?"":o.optString("quantity"),raw=o==null?"":o.optString("amount");
-            String[] v={bn(String.valueOf(i+1)),desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
+            String[] v={bn(String.valueOf(filledSerials.get(i))),desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
             rh[i]=46;
             for(int j=0;j<4;j++){
                 // Measure the complete wrapped text before allocating the row; never ellipsize.
