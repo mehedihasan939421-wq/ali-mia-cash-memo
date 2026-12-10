@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     void put(JSONObject o,String k,Object v){try{o.put(k,v);}catch(JSONException e){throw new IllegalStateException(e);}}
     JSONArray items(){return memo.optJSONArray("items");}
     JSONObject item(){JSONObject o=new JSONObject();put(o,"description","");put(o,"quantity","");put(o,"amount","");return o;}
+    void replaceItem(int index,JSONObject replacement){try{items().put(index,replacement);}catch(JSONException e){throw new IllegalStateException(e);}}
     void ensurePageRows(){JSONArray a=items();if(a==null){a=new JSONArray();put(memo,"items",a);}while(a.length()<PAGE_SIZE*PAGE_COUNT)a.put(item());currentPage=Math.max(0,Math.min(memo.optInt("page",0),pageCount()-1));}
     int pageCount(){return Math.max(PAGE_COUNT,(items().length()+PAGE_SIZE-1)/PAGE_SIZE);}
     File dir(){File d=new File(getFilesDir(),"memos");d.mkdirs();return d;}
@@ -155,8 +156,9 @@ public class MainActivity extends Activity {
         table.addView(header);
         int start=currentPage*PAGE_SIZE,end=Math.min(items().length(),start+PAGE_SIZE);
         for(int i=start;i<end;i++){
-            final int index=i;JSONObject o=items().optJSONObject(i);
-            if(o==null){o=item();items().put(o);}
+            final int index=i;JSONObject found=items().optJSONObject(i);
+            if(found==null){found=item();replaceItem(i,found);}
+            final JSONObject o=found;
             int fill=(i-start)%2==0?Color.WHITE:0xffeaf4f1;
             LinearLayout row=horizontal();
             row.addView(tableCell(bold(bn(String.valueOf(i+1)),14,INK),64,fill,54));
@@ -171,7 +173,7 @@ public class MainActivity extends Activity {
                 .setMessage("এই পণ্যের তথ্য মুছবেন?")
                 .setNegativeButton("না",null)
                 .setPositiveButton("হ্যাঁ",(d,w)->{
-                    items().put(index,item());renderRows();refreshTotals();save();
+                    replaceItem(index,item());renderRows();refreshTotals();save();
                 }).show());
             row.addView(deleteCell);table.addView(row);
         }
