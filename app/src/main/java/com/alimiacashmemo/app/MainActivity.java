@@ -288,7 +288,7 @@ public class MainActivity extends Activity {
             }
             tableBottom+=rh[i];
         }
-        final int footer=tableBottom+12, height=footer+435;
+        final int footer=tableBottom+12, height=footer+353;
         if(height>24000){throw new IOException("Image too long");}
         float scale=Math.min(1f,Math.min(12000f/height,(float)Math.sqrt(12000000d/(W*(double)height))));
         Bitmap bmp=Bitmap.createBitmap(Math.round(W*scale),Math.round(height*scale),Bitmap.Config.ARGB_8888);
@@ -350,11 +350,7 @@ public class MainActivity extends Activity {
                 if(i>0)rect(c,593,sy+i*66,441,2,navy);
             }
             rect(c,837,sy,2,198,navy);border(c,591,sy,445,198,17,navy);
-            fit(c,"................................",27,black,70,footer+274,300,33,false,Layout.Alignment.ALIGN_CENTER);
-            fit(c,"ক্রেতার স্বাক্ষর",27,black,70,footer+307,300,43,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,"................................",27,black,687,footer+274,300,33,false,Layout.Alignment.ALIGN_CENTER);
-            fit(c,"বিক্রেতার স্বাক্ষর",27,black,687,footer+307,300,43,true,Layout.Alignment.ALIGN_CENTER);
-            footerArtwork(c,footer+347);
+            footerArtwork(c,footer+265);
             File d=new File(getCacheDir(),"memos");d.mkdirs();File f=new File(d,"memo-"+id()+"-"+UUID.randomUUID()+".png");
             try(FileOutputStream out=new FileOutputStream(f)){if(!bmp.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encoding failed");}return f;
         }finally{bmp.recycle();}
