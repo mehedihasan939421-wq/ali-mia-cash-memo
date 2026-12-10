@@ -18,7 +18,8 @@ import java.util.*;
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
-    static final int SAVE_PNG=41, PAGE_SIZE=10, PAGE_COUNT=3;
+    static final int SAVE_PNG=41, PAGE_SIZE=10, FIRST_PAGE_SIZE=23, PAGE_COUNT=3;
+    static final String[] FIRST_PAGE_PRODUCTS={"Pvc.cpvc","1\" পাইপ","১\" এলবো","১\" টি","১\" নিপেল","১\" সকেট","১\"ইউনিয়ন","১\" mel সকেট","১\" femelসকেট","১ ৩/৪mel সকেট","১x১/২ টি","১x ১/২ এলবো","১x১/২ সকেট","১/২\"বন প্লাগ","১\"বন প্লাগ","১\" কেপ","১\"বল বালপ","১/২বল বালপ","৩/৪বল বালপ","১\"কনসেলপস্টপ কল","৩/৪কনসেল  পস্টপ কল","২৫mmক্লিপ","৫\". ডিস"};
     Typeface kalpurush, kalpurushBold;
     JSONObject memo; LinearLayout root, rows; TextView total, due, status; int currentPage=0; EditText firstEmptyDescription;
     File pendingPng; boolean loading=false, storageBlocked=false, pristineDraft=false;
@@ -31,13 +32,50 @@ public class MainActivity extends Activity {
     JSONArray items(){return memo.optJSONArray("items");}
     JSONObject item(){JSONObject o=new JSONObject();put(o,"description","");put(o,"quantity","");put(o,"amount","");return o;}
     void replaceItem(int index,JSONObject replacement){try{items().put(index,replacement);}catch(JSONException e){throw new IllegalStateException(e);}}
-    void ensurePageRows(){JSONArray a=items();if(a==null){a=new JSONArray();put(memo,"items",a);}while(a.length()<PAGE_SIZE*PAGE_COUNT)a.put(item());currentPage=Math.max(0,Math.min(memo.optInt("page",0),pageCount()-1));}
-    int pageCount(){return Math.max(PAGE_COUNT,(items().length()+PAGE_SIZE-1)/PAGE_SIZE);}
+    int totalItemCount(){return FIRST_PAGE_SIZE+(PAGE_COUNT-1)*PAGE_SIZE;}
+    int pageStart(int page){return page==0?0:FIRST_PAGE_SIZE+(page-1)*PAGE_SIZE;}
+    int pageCapacity(int page){return page==0?FIRST_PAGE_SIZE:PAGE_SIZE;}
+    int pageEnd(int page){return Math.min(items().length(),pageStart(page)+pageCapacity(page));}
+    int serialForIndex(int index){return index<FIRST_PAGE_SIZE?index+1:((index-FIRST_PAGE_SIZE)%PAGE_SIZE)+1;}
+    void seedFirstPageCatalog(JSONArray a){
+        for(int i=0;i<FIRST_PAGE_PRODUCTS.length;i++){
+            JSONObject row=a.optJSONObject(i);
+            if(row==null){row=item();try{a.put(i,row);}catch(Exception e){throw new IllegalStateException(e);}}
+            put(row,"description",FIRST_PAGE_PRODUCTS[i]);
+        }
+    }
+    void ensurePageRows(){
+        JSONArray a=items();
+        if(a==null){a=new JSONArray();put(memo,"items",a);}
+        if(memo.optInt("pageLayoutVersion",1)<2){
+            JSONArray migrated=new JSONArray();
+            for(int i=0;i<totalItemCount();i++)migrated.put(item());
+            for(int i=0;i<PAGE_SIZE;i++){
+                if(i<a.length()&&a.optJSONObject(i)!=null)migrated.put(i,a.optJSONObject(i));
+                int oldPage2=PAGE_SIZE+i;
+                if(oldPage2<a.length()&&a.optJSONObject(oldPage2)!=null)migrated.put(FIRST_PAGE_SIZE+i,a.optJSONObject(oldPage2));
+                int oldPage3=2*PAGE_SIZE+i;
+                if(oldPage3<a.length()&&a.optJSONObject(oldPage3)!=null)migrated.put(FIRST_PAGE_SIZE+PAGE_SIZE+i,a.optJSONObject(oldPage3));
+            }
+            a=migrated;put(memo,"items",a);put(memo,"pageLayoutVersion",2);
+        }else while(a.length()<totalItemCount())a.put(item());
+        if(memo.optInt("catalogVersion",0)<1){
+            boolean firstPageBlank=true;
+            for(int i=0;i<FIRST_PAGE_SIZE;i++){
+                JSONObject row=a.optJSONObject(i);
+                if(row!=null&&!row.optString("description").trim().isEmpty()){firstPageBlank=false;break;}
+            }
+            if(firstPageBlank)seedFirstPageCatalog(a);
+            put(memo,"catalogVersion",1);
+        }
+        currentPage=Math.max(0,Math.min(memo.optInt("page",0),pageCount()-1));
+    }
+    int pageCount(){return PAGE_COUNT;}
     File dir(){File d=new File(getFilesDir(),"memos");d.mkdirs();return d;}
     File memoFile(String id){return new File(dir(),id+".json");}
     JSONObject read(File f)throws Exception {return new JSONObject(new String(new AtomicFile(f).readFully(),java.nio.charset.StandardCharsets.UTF_8));}
     String id(){return memo.optString("id");}
-    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<PAGE_SIZE*PAGE_COUNT;i++)a.put(item());put(m,"items",a);put(m,"page",0);return m;}
+    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",2);put(m,"catalogVersion",1);put(m,"page",0);return m;}
     boolean save(){if(storageBlocked||memo==null)return false;pristineDraft=false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();if(status!=null)status.setText("✓ তথ্য সংরক্ষিত");return true;}catch(Exception e){if(out!=null)file.failWrite(out);if(status!=null)status.setText("সেভ হয়নি — আবার চেষ্টা করুন");return false;}}
     @Override public void onCreate(Bundle state){super.onCreate(state);kalpurush=Typeface.createFromAsset(getAssets(),"fonts/kalpurush.ttf");kalpurushBold=Typeface.create(kalpurush,Typeface.BOLD);String active=getPreferences(MODE_PRIVATE).getString("active","");if(active.matches("[a-f0-9-]{36}")){try{memo=read(memoFile(active));if(items()==null)throw new IOException("Missing rows");}catch(Exception e){storageBlocked=true;new AlertDialog.Builder(this).setTitle("মেমো পড়া যায়নি").setMessage("পুরোনো তথ্য সুরক্ষিত রাখতে নতুন করে লেখা বন্ধ রাখা হয়েছে। অ্যাপের ডেটা মুছবেন না।").setPositiveButton("বন্ধ করুন",(d,w)->finish()).setCancelable(false).show();return;}}else {memo=fresh();pristineDraft=true;}if(state!=null){String pending=state.getString("pendingPng");if(pending!=null)pendingPng=new File(pending);}show();saveDraftIfNeeded();}
     @Override protected void onPause(){super.onPause();if(!loading&&memo!=null&&!storageBlocked)saveDraftIfNeeded();}
@@ -95,7 +133,7 @@ public class MainActivity extends Activity {
         LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(saveDraftIfNeeded()){memo=fresh();pristineDraft=true;show();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
-        LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();LinearLayout add=horizontal();products.addView(add);button(add,"+ পণ্য যুক্ত করুন",()->{if(firstEmptyDescription!=null){firstEmptyDescription.requestFocus();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(firstEmptyDescription,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);}else toast("এই পাতার ১০টি ঘর পূরণ হয়েছে; অন্য পাতায় যান");});
+        LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();
         LinearLayout sums=section();total=bold("",17,INK);sums.addView(total);field(sums,"জমা টাকা","paid",decimal,18);due=bold("",20,TEAL);sums.addView(due);status=label("",12,TEAL);sums.addView(status);LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"PNG সেভ",()->export(false));button(actions,"PNG শেয়ার",()->export(true));loading=false;refreshTotals();root.requestFocus();}
     android.graphics.drawable.GradientDrawable cellBackground(int fill){
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
@@ -175,7 +213,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onNothingSelected(AdapterView<?> parent){}
         });
-        TextView pageHint=label("প্রতি পাতায় ১০টি পণ্য",11,0xff667873);
+        TextView pageHint=label(currentPage==0?"প্রথম পাতায় ২৩টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":"এই পাতায় ১০টি পণ্য লিখতে পারবেন",11,0xff667873);
         pageHint.setGravity(Gravity.END);
         rows.addView(pageHint);
     }
@@ -183,15 +221,16 @@ public class MainActivity extends Activity {
         rows.removeAllViews();firstEmptyDescription=null;
         int pages=pageCount();currentPage=Math.max(0,Math.min(currentPage,pages-1));
         addPageSelector(pages);
+        boolean fixedPage=currentPage==0;
         LinearLayout table=vertical();
         LinearLayout header=horizontal();
         header.addView(tableCell(bold("নং",13,Color.WHITE),64,GREEN,58));
         header.addView(tableCell(bold("পণ্যের বিবরণ",13,Color.WHITE),230,GREEN,58));
         header.addView(tableCell(bold("পরিমাণ",13,Color.WHITE),112,GREEN,58));
         header.addView(tableCell(bold("টাকা",13,Color.WHITE),112,GREEN,58));
-        header.addView(tableCell(bold("মুছুন",12,Color.WHITE),58,GREEN,58));
+        if(!fixedPage)header.addView(tableCell(bold("মুছুন",12,Color.WHITE),58,GREEN,58));
         table.addView(header);
-        int start=currentPage*PAGE_SIZE,end=Math.min(items().length(),start+PAGE_SIZE);
+        int start=pageStart(currentPage),end=pageEnd(currentPage);
         for(int i=start;i<end;i++){
             final int index=i;JSONObject found=items().optJSONObject(i);
             if(found==null){found=item();replaceItem(i,found);}
@@ -199,20 +238,30 @@ public class MainActivity extends Activity {
             int fill=(i-start)%2==0?Color.WHITE:0xffeaf4f1;
             LinearLayout row=horizontal();
             row.addView(tableCell(bold(bn(String.valueOf(i-start+1)),14,INK),64,fill,54));
-            EditText description=productEdit(o.optString("description"),"পণ্যের নাম লিখুন",textType|InputType.TYPE_TEXT_FLAG_MULTI_LINE,240,v->put(o,"description",v));
-            if(firstEmptyDescription==null&&o.optString("description").trim().isEmpty()&&o.optString("quantity").trim().isEmpty()&&o.optString("amount").trim().isEmpty())firstEmptyDescription=description;
-            row.addView(tableCell(description,230,fill,54));
+            if(fixedPage){
+                TextView description=label(o.optString("description"),14,INK);
+                description.setGravity(Gravity.CENTER);
+                description.setPadding(dp(4),dp(4),dp(4),dp(4));
+                row.addView(tableCell(description,230,fill,54));
+            }else{
+                EditText description=productEdit(o.optString("description"),"পণ্যের নাম লিখুন",textType|InputType.TYPE_TEXT_FLAG_MULTI_LINE,240,v->put(o,"description",v));
+                if(firstEmptyDescription==null&&o.optString("description").trim().isEmpty()&&o.optString("quantity").trim().isEmpty()&&o.optString("amount").trim().isEmpty())firstEmptyDescription=description;
+                row.addView(tableCell(description,230,fill,54));
+            }
             row.addView(tableCell(productEdit(o.optString("quantity"),"পরিমাণ",textType,24,v->put(o,"quantity",v)),112,fill,54));
             row.addView(tableCell(productEdit(o.optString("amount"),"টাকা",decimal,18,v->put(o,"amount",v)),112,fill,54));
-            TextView remove=bold("×",23,0xffa13030);remove.setContentDescription("পণ্য সরান");
-            FrameLayout deleteCell=tableCell(remove,58,fill,54);
-            deleteCell.setOnClickListener(v->new AlertDialog.Builder(this)
-                .setMessage("এই পণ্যের তথ্য মুছবেন?")
-                .setNegativeButton("না",null)
-                .setPositiveButton("হ্যাঁ",(d,w)->{
-                    replaceItem(index,item());renderRows();refreshTotals();save();
-                }).show());
-            row.addView(deleteCell);table.addView(row);
+            if(!fixedPage){
+                TextView remove=bold("×",23,0xffa13030);remove.setContentDescription("পণ্য সরান");
+                FrameLayout deleteCell=tableCell(remove,58,fill,54);
+                deleteCell.setOnClickListener(v->new AlertDialog.Builder(this)
+                    .setMessage("এই পণ্যের তথ্য মুছবেন?")
+                    .setNegativeButton("না",null)
+                    .setPositiveButton("হ্যাঁ",(d,w)->{
+                        replaceItem(index,item());renderRows();refreshTotals();save();
+                    }).show());
+                row.addView(deleteCell);
+            }
+            table.addView(row);
         }
         HorizontalScrollView horizontal=new HorizontalScrollView(this);
         horizontal.setFillViewport(false);horizontal.setHorizontalScrollBarEnabled(true);
@@ -220,6 +269,18 @@ public class MainActivity extends Activity {
         horizontal.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         horizontal.addView(table,new HorizontalScrollView.LayoutParams(-2,-2));
         rows.addView(horizontal,new LinearLayout.LayoutParams(-1,-2));
+        if(fixedPage){
+            TextView note=label("প্রথম পাতার ২৩টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন",12,TEAL);
+            note.setGravity(Gravity.CENTER);note.setPadding(0,dp(8),0,dp(2));rows.addView(note);
+        }else{
+            LinearLayout add=horizontal();rows.addView(add);
+            button(add,"+ পণ্য যুক্ত করুন",()->{
+                if(firstEmptyDescription!=null){
+                    firstEmptyDescription.requestFocus();
+                    ((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(firstEmptyDescription,android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+                }else toast("এই পাতার ১০টি ঘর পূরণ হয়েছে; অন্য পাতায় যান");
+            });
+        }
     }    BigDecimal sum(){BigDecimal s=BigDecimal.ZERO;for(int i=0;i<items().length();i++)s=s.add(amount(items().optJSONObject(i).optString("amount")));return s;}
     BigDecimal paid(){return amount(memo.optString("paid"));}
     String balance(){BigDecimal d=sum().subtract(paid());return d.signum()<0?"ফেরত টাকা: ৳ "+bn(num(d.abs())):"মোট বাকি টাকা: ৳ "+bn(num(d));}
@@ -412,7 +473,7 @@ public class MainActivity extends Activity {
             JSONObject row=items().optJSONObject(k);
             if(row!=null&&(!row.optString("description").trim().isEmpty()||!row.optString("quantity").trim().isEmpty()||!row.optString("amount").trim().isEmpty())){
                 filledRows.add(row);
-                filledSerials.add((k%PAGE_SIZE)+1);
+                filledSerials.add(serialForIndex(k));
             }
         }
         final int count=filledRows.size();if(count>500){throw new IOException("Too many rows");}
