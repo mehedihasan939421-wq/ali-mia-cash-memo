@@ -37,6 +37,7 @@ public class MainActivity extends Activity {
     int pageCapacity(int page){return page==0?FIRST_PAGE_SIZE:PAGE_SIZE;}
     int pageEnd(int page){return Math.min(items().length(),pageStart(page)+pageCapacity(page));}
     int serialForIndex(int index){return index<FIRST_PAGE_SIZE?index+1:((index-FIRST_PAGE_SIZE)%PAGE_SIZE)+1;}
+    void arrayPut(JSONArray a,int index,JSONObject value){try{a.put(index,value);}catch(JSONException e){throw new IllegalStateException(e);}}
     void seedFirstPageCatalog(JSONArray a){
         for(int i=0;i<FIRST_PAGE_PRODUCTS.length;i++){
             JSONObject row=a.optJSONObject(i);
@@ -51,11 +52,11 @@ public class MainActivity extends Activity {
             JSONArray migrated=new JSONArray();
             for(int i=0;i<totalItemCount();i++)migrated.put(item());
             for(int i=0;i<PAGE_SIZE;i++){
-                if(i<a.length()&&a.optJSONObject(i)!=null)migrated.put(i,a.optJSONObject(i));
+                if(i<a.length()&&a.optJSONObject(i)!=null)arrayPut(migrated,i,a.optJSONObject(i));
                 int oldPage2=PAGE_SIZE+i;
-                if(oldPage2<a.length()&&a.optJSONObject(oldPage2)!=null)migrated.put(FIRST_PAGE_SIZE+i,a.optJSONObject(oldPage2));
+                if(oldPage2<a.length()&&a.optJSONObject(oldPage2)!=null)arrayPut(migrated,FIRST_PAGE_SIZE+i,a.optJSONObject(oldPage2));
                 int oldPage3=2*PAGE_SIZE+i;
-                if(oldPage3<a.length()&&a.optJSONObject(oldPage3)!=null)migrated.put(FIRST_PAGE_SIZE+PAGE_SIZE+i,a.optJSONObject(oldPage3));
+                if(oldPage3<a.length()&&a.optJSONObject(oldPage3)!=null)arrayPut(migrated,FIRST_PAGE_SIZE+PAGE_SIZE+i,a.optJSONObject(oldPage3));
             }
             a=migrated;put(memo,"items",a);put(memo,"pageLayoutVersion",2);
         }else while(a.length()<totalItemCount())a.put(item());
