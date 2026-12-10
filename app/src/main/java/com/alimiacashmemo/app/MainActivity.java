@@ -59,6 +59,9 @@ public class MainActivity extends Activity {
             if(row.optString("description").trim().isEmpty()&&!hasEnteredValues(row))put(row,"description",SECOND_PAGE_PRODUCTS[i]);
         }
     }
+    boolean isSelectedProduct(JSONObject row){
+        return row!=null&&!row.optString("quantity").trim().isEmpty()&&!row.optString("amount").trim().isEmpty();
+    }
     boolean hasEnteredValues(JSONObject row){
         return row!=null&&(!row.optString("quantity").trim().isEmpty()||!row.optString("amount").trim().isEmpty());
     }
@@ -175,7 +178,7 @@ public class MainActivity extends Activity {
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();
-        LinearLayout sums=section();total=bold("",17,INK);sums.addView(total);field(sums,"জমা টাকা","paid",decimal,18);due=bold("",20,TEAL);sums.addView(due);status=label("",12,TEAL);sums.addView(status);LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"PNG সেভ",()->export(false));button(actions,"PNG শেয়ার",()->export(true));loading=false;refreshTotals();root.requestFocus();}
+        LinearLayout sums=section();sums.addView(label("পরিমাণ ও টাকা দুটো ঘর পূরণ করা পণ্যই মোট হিসাবে ও PNG-তে আসবে।",12,TEAL));total=bold("",17,INK);sums.addView(total);field(sums,"জমা টাকা","paid",decimal,18);due=bold("",20,TEAL);sums.addView(due);status=label("",12,TEAL);sums.addView(status);LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"PNG সেভ",()->export(false));button(actions,"PNG শেয়ার",()->export(true));loading=false;refreshTotals();root.requestFocus();}
     android.graphics.drawable.GradientDrawable cellBackground(int fill){
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);d.setCornerRadius(0);d.setStroke(dp(1),0xff9aafa8);return d;
@@ -322,10 +325,10 @@ public class MainActivity extends Activity {
                 }else toast("তৃতীয় পাতার ১০টি ঘর পূরণ হয়েছে");
             });
         }
-    }    BigDecimal sum(){BigDecimal s=BigDecimal.ZERO;for(int i=0;i<items().length();i++)s=s.add(amount(items().optJSONObject(i).optString("amount")));return s;}
+    }    BigDecimal sum(){BigDecimal s=BigDecimal.ZERO;for(int i=0;i<items().length();i++){JSONObject row=items().optJSONObject(i);if(isSelectedProduct(row))s=s.add(amount(row.optString("amount")));}return s;}
     BigDecimal paid(){return amount(memo.optString("paid"));}
     String balance(){BigDecimal d=sum().subtract(paid());return d.signum()<0?"ফেরত টাকা: ৳ "+bn(num(d.abs())):"মোট বাকি টাকা: ৳ "+bn(num(d));}
-    boolean validTotals(){if(!validMoney(memo.optString("paid")))return false;for(int i=0;i<items().length();i++)if(!validMoney(items().optJSONObject(i).optString("amount")))return false;return true;}
+    boolean validTotals(){if(!validMoney(memo.optString("paid")))return false;for(int i=0;i<items().length();i++){JSONObject row=items().optJSONObject(i);if(isSelectedProduct(row)&&!validMoney(row.optString("amount")))return false;}return true;}
     void refreshTotals(){if(total!=null)total.setText(validTotals()?"টাকার পরিমাণ: ৳ "+bn(num(sum())):"টাকার পরিমাণ সংশোধন করুন");if(due!=null)due.setText(validTotals()?balance():"হিসাব অসম্পূর্ণ");}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     boolean saveDraftIfNeeded(){return pristineDraft||save();}
@@ -509,14 +512,9 @@ public class MainActivity extends Activity {
         final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ","টাকা"};
         final StaticLayout[] headerCells=new StaticLayout[4];
         final ArrayList<JSONObject> filledRows=new ArrayList<>();
-        final ArrayList<Integer> filledSerials=new ArrayList<>();
         for(int k=0;k<items().length();k++){
             JSONObject row=items().optJSONObject(k);
-            String preset=k<FIRST_PAGE_SIZE?FIRST_PAGE_PRODUCTS[k]:(k<FIRST_PAGE_SIZE+SECOND_PAGE_SIZE?SECOND_PAGE_PRODUCTS[k-FIRST_PAGE_SIZE]:(k<totalItemCount()?THIRD_PAGE_PRODUCTS[k-FIRST_PAGE_SIZE-SECOND_PAGE_SIZE]:""));
-            if(row!=null&&(hasEnteredValues(row)||(!row.optString("description").trim().isEmpty()&&!row.optString("description").equals(preset)))){
-                filledRows.add(row);
-                filledSerials.add(serialForIndex(k));
-            }
+            if(isSelectedProduct(row))filledRows.add(row);
         }
         final int count=filledRows.size();if(count>500){throw new IOException("Too many rows");}
         StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=552,headH=66;
@@ -527,7 +525,7 @@ public class MainActivity extends Activity {
         int tableBottom=tableY+headH;
         for(int i=0;i<count;i++){
             JSONObject o=filledRows.get(i);String desc=o==null?"":o.optString("description"),qty=o==null?"":o.optString("quantity"),raw=o==null?"":o.optString("amount");
-            String[] v={bn(String.valueOf(filledSerials.get(i))),desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
+            String[] v={bn(String.valueOf(i+1)),desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
             rh[i]=46;
             for(int j=0;j<4;j++){
                 // Measure the complete wrapped text before allocating the row; never ellipsize.

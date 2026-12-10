@@ -37,5 +37,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v2.9-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 2.9 PNG (test APK)" --notes "PNG memo export with 23 fixed products on page 1, the user's 32 fixed PVC/electrical products on page 2, and 27 fixed UPVC products on page 3. Only quantity and amount are editable on all three pages. Debug-signed APK; device testing required." --latest
+          TAG="png-v3.0-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.0 PNG (test APK)" --notes "PNG memo export with 23 fixed products on page 1, the user's 32 fixed PVC/electrical products on page 2, and 27 fixed UPVC products on page 3. Only quantity and amount are editable on all three pages. PNG includes only rows with both quantity and amount, continuously numbered from 1, with matching totals. Debug-signed APK; device testing required." --latest
