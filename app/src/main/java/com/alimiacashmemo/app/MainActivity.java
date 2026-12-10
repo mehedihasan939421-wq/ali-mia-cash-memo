@@ -178,7 +178,7 @@ public class MainActivity extends Activity {
         HorizontalScrollView horizontal=new HorizontalScrollView(this);
         horizontal.setFillViewport(false);horizontal.setHorizontalScrollBarEnabled(true);
         horizontal.setSmoothScrollingEnabled(true);horizontal.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        horizontal.setLayoutDirection(View.LAYOUT_DIRECTION.LTR);
+        horizontal.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         horizontal.addView(table,new HorizontalScrollView.LayoutParams(-2,-2));
         rows.addView(horizontal,new LinearLayout.LayoutParams(-1,-2));
     }    BigDecimal sum(){BigDecimal s=BigDecimal.ZERO;for(int i=0;i<items().length();i++)s=s.add(amount(items().optJSONObject(i).optString("amount")));return s;}
