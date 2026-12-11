@@ -56,7 +56,7 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
-      - name: Run launcher startup, clean second-page replacement and bundled-image smoke tests on Android emulator
+      - name: Run launcher startup, clean third-page replacement and all plumbing catalog smoke tests on Android emulator
         uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
         with:
@@ -69,7 +69,7 @@ jobs:
           script: gradle --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.6
+          name: Ali-Mia-Cash-Memo-APK-4.7
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -77,5 +77,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v4.6-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.6 — Clean Pvc-cpvc-upvc Page" --notes "Version 4.6 keeps the CPVC-UPVC first page at exactly 22 products and sets the second page name to Pvc-cpvc-upvc with exactly the 26 products supplied by the user. The previous second-page entries, including any old quantities and amounts, are discarded and are not archived. The new second page starts with blank quantity and amount cells. The third, fourth and fifth page product and entered data remain intact. Emulator tests verify both plumbing catalogs, exact row counts, clean replacement of the second page in saved memos, and bundled images. Preserves autosave, totals, PNG export, responsive layout, Kalpurush font and product artwork. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
+          TAG="png-v4.7-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.7 — New Third-Page PVC Catalog" --notes "Version 4.7 keeps page 1 CPVC-UPVC (22 products) and page 2 Pvc-cpvc-upvc (26 products). Replaces the old third-page catalog with the exact 37 products supplied by the user and names page 3 pvc-cpvc-upvc. The previous third-page descriptions, quantities and amounts are discarded and not archived; the new third page starts with blank quantity and amount cells. Existing second-page data in version 4.6 and the fourth/fifth-page entries are retained and shifted to their new row positions. Emulator tests verify all three plumbing catalogs, exact page row counts, old-memo migration, clean third-page replacement and bundled images. Preserves autosave, totals, PNG export, responsive layout, Kalpurush font and product artwork. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
