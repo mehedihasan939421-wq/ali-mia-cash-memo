@@ -400,11 +400,16 @@ public class MainActivity extends Activity {
         return t;
     }
     String pageName(int page){return page==0?"CPVC-UPVC":(page==1?"Pvc-cpvc-upvc":(page==2?"pvc-cpvc-upvc":(page==3?"upvc":(page==4?"প্লাম্বিং হিসাব":(page==5?"ইলেকট্রিক মাল":"পৃষ্ঠা "+bn(String.valueOf(page+1)))))));}
+    ArrayList<String> pageNames(int pages){
+        ArrayList<String> names=new ArrayList<>();
+        for(int p=0;p<pages;p++)names.add(pageName(p));
+        return names;
+    }
     void addPageSelector(int pages){
         rows.addView(label("পৃষ্ঠা নির্বাচন করুন",13,TEAL));
-        ArrayList<String> pageNames=new ArrayList<>();
-        for(int p=0;p<pages;p++)pageNames.add(pageName(p));
-        Spinner selector=new Spinner(this,Spinner.MODE_DROPDOWN);
+        ArrayList<String> pageNames=pageNames(pages);
+        Spinner selector=new Spinner(this,Spinner.MODE_DIALOG);
+        selector.setPrompt("পৃষ্ঠা নির্বাচন করুন");
         ArrayAdapter<String> adapter=new ArrayAdapter<String>(this,android.R.layout.simple_spinner_item,pageNames){
             @Override public View getView(int position,View convertView,android.view.ViewGroup parent){
                 return pageSpinnerText(getItem(position),false,position);
@@ -441,7 +446,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onNothingSelected(AdapterView<?> parent){}
         });
-        String hintText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য • অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"চতুর্থ পাতায় ৪৪টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":"পঞ্চম পাতায় ২২টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন")));
+        String hintText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য • অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"upvc পাতায় ঠিক ৩০টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==4?"প্লাম্বিং হিসাব পাতায় ঠিক ৩০টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":"ইলেকট্রিক মাল পাতায় ঠিক ৩৮টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন"))));
         TextView pageHint=label(hintText,11,0xff667873);
         pageHint.setGravity(Gravity.END);
         rows.addView(pageHint);

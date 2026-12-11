@@ -46,6 +46,9 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         assertEquals("Page 4 name", "upvc", main.pageName(3));
         assertEquals("Page 5 name", "প্লাম্বিং হিসাব", main.pageName(4));
         assertEquals("Page 6 name", "ইলেকট্রিক মাল", main.pageName(5));
+        java.util.ArrayList<String> selectorNames = main.pageNames(main.pageCount());
+        assertEquals("Page selector must contain all six pages", 6, selectorNames.size());
+        assertEquals("Sixth page must be selectable from the page list", "ইলেকট্রিক মাল", selectorNames.get(5));
         assertEquals("Memo must contain exactly 183 rows", 183, main.items().length());
         int[] starts = {0, 22, 48, 85, 115, 145};
         int[] counts = {22, 26, 37, 30, 30, 38};
