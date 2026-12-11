@@ -39,7 +39,7 @@ public class StartupSmokeTest extends InstrumentationTestCase {
     }
 
     private void assertSevenPageStructure(MainActivity main) throws Exception {
-        assertEquals("There must be seven pages", 6, main.pageCount());
+        assertEquals("There must be seven pages", 7, main.pageCount());
         assertEquals("Page 1 name", "CPVC-UPVC", main.pageName(0));
         assertEquals("Page 2 name", "Pvc-cpvc-upvc", main.pageName(1));
         assertEquals("Page 3 name", "pvc-cpvc-upvc", main.pageName(2));
@@ -194,40 +194,41 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         assertEquals("Plumbing amount must be preserved", "40",
                 main.items().getJSONObject(115).optString("amount"));
         assertCatalogAt(main, MainActivity.SIXTH_PAGE_PRODUCTS, 145, "Electric");
+        assertCatalogAt(main, MainActivity.SEVENTH_PAGE_PRODUCTS, 183, "Electric 2");
         assertEquals("Only preserved saved data contributes to total", "100",
                 main.num(main.sum()));
         main.finish();
     }
 
-    public void testVersion11MigrationReplacesOldFifthPageAndAddsElectricPage() throws Exception {
+    public void testVersion11MigrationReplacesOldFifthPageAndAddsBothElectricPages() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsSeventhPage(main, legacyRows(137, "old-v11"),
                 11, 11, 85, 115, 1000, true);
         main.finish();
     }
 
-    public void testVersion10MigrationAddsSixthPage() throws Exception {
+    public void testVersion10MigrationAddsSeventhPage() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsSeventhPage(main, legacyRows(151, "old-v10"),
                 10, 10, 85, 129, 200, true);
         main.finish();
     }
 
-    public void testVersion9MigrationAddsSixthPage() throws Exception {
+    public void testVersion9MigrationAddsSeventhPage() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsSeventhPage(main, legacyRows(141, "old-v9"),
                 9, 9, 75, 119, 200, true);
         main.finish();
     }
 
-    public void testVersion8MigrationAddsSixthPage() throws Exception {
+    public void testVersion8MigrationAddsSeventhPage() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsSeventhPage(main, legacyRows(141, "old-v8"),
                 8, 8, 75, 119, 0, false);
         main.finish();
     }
 
-    public void testVersion7MigrationAddsSixthPage() throws Exception {
+    public void testVersion7MigrationAddsSeventhPage() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsSeventhPage(main, legacyRows(147, "old-v7"),
                 7, 7, 81, 125, 0, false);

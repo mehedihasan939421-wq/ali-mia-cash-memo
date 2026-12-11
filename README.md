@@ -87,3 +87,6 @@ Version 4.11 fixes the six-page selector by opening a full selection dialog, ens
 
 
 Version 4.12: adds page 7 named `ইলেকট্রিক মাল-২`, using the same memo table design and the exact 22 products supplied by the user. Quantity and amount cells start blank. The previous six pages and their saved data are preserved during version 13 to 14 migration. The memo contains exactly 205 active product rows (22 + 26 + 37 + 30 + 30 + 38 + 22). Page 7 numbering restarts at 1.
+
+
+Version 4.13 corrects the seven-page migration test assertion and explicitly checks that the seventh catalog is seeded when migrating a version 12 memo. App behavior and all seven product catalogs remain as in version 4.12.
