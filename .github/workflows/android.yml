@@ -37,5 +37,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v3.2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.2 PNG (test APK)" --notes "PNG memo export with 23 fixed products on page 1, 32 fixed products on page 2, 27 fixed UPVC products on page 3, and the user's 44 fixed MK/electrical products on page 4. Only quantity and amount are editable on all four pages. PNG includes only rows with both quantity and amount across all four pages, continuously numbered from 1, with matching totals. Debug-signed APK; device testing required." --latest
+          TAG="png-v3.3-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.3 Responsive (test APK)" --notes "Responsive Android layout for small and large phone screens, tablets and resizable windows. Five pages with 23, 32, 27, 44 and 22 fixed products (148 total). Product columns adapt to available screen width; horizontal scrolling remains available on extra-narrow screens. Supports Android 6.0 (API 23) and newer. Only quantity and amount are editable. PNG exports completed rows from all five pages with continuous serials. Debug-signed APK; physical device testing required." --latest

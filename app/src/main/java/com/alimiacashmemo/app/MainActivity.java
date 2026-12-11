@@ -157,17 +157,31 @@ public class MainActivity extends Activity {
     LinearLayout vertical(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.VERTICAL);return l;}
     LinearLayout horizontal(){LinearLayout l=new LinearLayout(this);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
     android.graphics.drawable.GradientDrawable bg(int color,int radius){android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radius));return d;}
-    LinearLayout section(){LinearLayout l=vertical();l.setPadding(dp(12),dp(12),dp(12),dp(12));l.setBackground(bg(Color.WHITE,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(10);root.addView(l,p);return l;}
-    void button(LinearLayout parent,String title,Runnable action){Button b=new Button(this);b.setTypeface(kalpurush);b.setText(title);b.setTextSize(13);b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setBackground(bg(TEAL,8));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);p.setMargins(dp(3),dp(4),dp(3),dp(4));parent.addView(b,p);b.setOnClickListener(v->action.run());}
+    boolean smallScreen(){return getResources().getConfiguration().screenWidthDp<360;}
+    int availableTableWidthDp(){
+        int screen=getResources().getConfiguration().screenWidthDp;
+        if(screen<=0)screen=Math.round(getResources().getDisplayMetrics().widthPixels/getResources().getDisplayMetrics().density);
+        int outer=smallScreen()?8:10,inner=smallScreen()?8:12;
+        return Math.max(276,screen-2*outer-2*inner);
+    }
+    LinearLayout section(){LinearLayout l=vertical();int inset=smallScreen()?8:12;l.setPadding(dp(inset),dp(inset),dp(inset),dp(inset));l.setBackground(bg(Color.WHITE,12));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.bottomMargin=dp(10);root.addView(l,p);return l;}
+    void button(LinearLayout parent,String title,Runnable action){
+        Button b=new Button(this);b.setTypeface(kalpurush);b.setText(title);b.setTextSize(smallScreen()?12:13);
+        b.setAllCaps(false);b.setTextColor(Color.WHITE);b.setSingleLine(false);b.setMaxLines(2);
+        b.setMinWidth(0);b.setPadding(dp(3),dp(2),dp(3),dp(2));b.setGravity(Gravity.CENTER);
+        b.setBackground(bg(TEAL,8));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(48),1);
+        p.setMargins(dp(2),dp(4),dp(2),dp(4));parent.addView(b,p);b.setOnClickListener(v->action.run());
+    }
     interface Change{void apply(String s);}
     EditText edit(String value,String hint,int type,int max,Change change){EditText e=new EditText(this);e.setTextSize(14);e.setTextColor(INK);e.setHintTextColor(0xff667873);e.setHint(hint);e.setInputType(type);e.setTypeface(kalpurush);e.setFilters(new InputFilter[]{new InputFilter.LengthFilter(max)});e.setText(value);e.setPadding(dp(6),dp(8),dp(6),dp(8));e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(0xffc6d8d0));e.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int st,int c,int a){}public void onTextChanged(CharSequence s,int st,int before,int c){if(!loading){change.apply(s.toString());if(type==decimal)e.setError(validMoney(s.toString())?null:"সঠিক টাকার পরিমাণ লিখুন");refreshTotals();save();}}public void afterTextChanged(Editable s){}});return e;}
     void field(LinearLayout l,String title,String key,int type,int max){l.addView(label(title,13,INK));l.addView(edit(memo.optString(key),title,type,max,s->put(memo,key,s)),new LinearLayout.LayoutParams(-1,-2));}
     void dateField(LinearLayout parent){
         parent.addView(label("তারিখ",13,INK));
         Button select=new Button(this);select.setTypeface(kalpurush);
-        select.setAllCaps(false);select.setTextSize(15);select.setTextColor(INK);
+        select.setAllCaps(false);select.setTextSize(smallScreen()?13:15);select.setTextColor(INK);
+        select.setSingleLine(false);select.setMaxLines(2);select.setMinHeight(dp(52));
         select.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-        select.setPadding(dp(12),dp(8),dp(12),dp(8));
+        select.setPadding(dp(12),dp(6),dp(12),dp(6));
         select.setBackground(bg(0xffe5eef0,8));
         select.setText("📅  "+bn(memo.optString("date"))+"   — নির্বাচন করুন");
         select.setContentDescription("ক্যালেন্ডার থেকে দিন, মাস ও সাল নির্বাচন করুন");
@@ -197,8 +211,8 @@ public class MainActivity extends Activity {
         });
     }
     int textType=InputType.TYPE_CLASS_TEXT, decimal=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
-    void show(){ensurePageRows();loading=true;status=null;total=null;due=null;ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setBackgroundColor(PAPER);root=vertical();root.setPadding(dp(10),dp(12),dp(10),dp(16));root.setFocusableInTouchMode(true);scroll.addView(root);setContentView(scroll);
-        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,22,Color.WHITE);title.setGravity(Gravity.CENTER);top.addView(title);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(saveDraftIfNeeded()){memo=fresh();pristineDraft=true;show();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
+    void show(){ensurePageRows();loading=true;status=null;total=null;due=null;ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);scroll.setVerticalScrollBarEnabled(true);scroll.setBackgroundColor(PAPER);root=vertical();int outer=smallScreen()?8:10;root.setPadding(dp(outer),dp(smallScreen()?8:12),dp(outer),dp(smallScreen()?12:16));root.setFocusableInTouchMode(true);scroll.addView(root);setContentView(scroll);
+        LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,smallScreen()?19:22,Color.WHITE);title.setGravity(Gravity.CENTER);title.setMaxLines(2);title.setPadding(dp(4),dp(4),dp(4),dp(4));top.addView(title);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(saveDraftIfNeeded()){memo=fresh();pristineDraft=true;show();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();
@@ -225,7 +239,7 @@ public class MainActivity extends Activity {
         e.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.TRANSPARENT));
         e.setGravity(Gravity.CENTER);
         e.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
-        e.setMinHeight(dp(48));
+        e.setTextSize(smallScreen()?12:14);e.setMinHeight(dp(46));
         if((type&InputType.TYPE_TEXT_FLAG_MULTI_LINE)!=0){
             e.setSingleLine(false);e.setHorizontallyScrolling(false);
             e.setMaxLines(5);
@@ -233,7 +247,7 @@ public class MainActivity extends Activity {
         return e;
     }
     TextView pageSpinnerText(String value,boolean dropdown,int position){
-        TextView t=label(value,15,TEAL);
+        TextView t=label(value,smallScreen()?14:15,TEAL);
         t.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         t.setPadding(dp(14),dp(8),dp(14),dp(8));
         t.setMinHeight(dp(48));
@@ -290,12 +304,20 @@ public class MainActivity extends Activity {
         int pages=pageCount();currentPage=Math.max(0,Math.min(currentPage,pages-1));
         addPageSelector(pages);
         boolean fixedPage=true;
+        int tableWidth=availableTableWidthDp();
+        int serialWidth=Math.max(32,Math.round(tableWidth*0.11f));
+        int quantityWidth=Math.max(72,Math.round(tableWidth*0.23f));
+        int amountWidth=quantityWidth;
+        int descriptionWidth=tableWidth-serialWidth-quantityWidth-amountWidth;
+        if(descriptionWidth<92){descriptionWidth=92;tableWidth=serialWidth+quantityWidth+amountWidth+descriptionWidth;}
+        int headerHeight=smallScreen()?50:58,rowHeight=smallScreen()?52:54;
+        int headerText=smallScreen()?12:13;
         LinearLayout table=vertical();
         LinearLayout header=horizontal();
-        header.addView(tableCell(bold("নং",13,Color.WHITE),64,GREEN,58));
-        header.addView(tableCell(bold("পণ্যের বিবরণ",13,Color.WHITE),230,GREEN,58));
-        header.addView(tableCell(bold("পরিমাণ",13,Color.WHITE),112,GREEN,58));
-        header.addView(tableCell(bold("টাকা",13,Color.WHITE),112,GREEN,58));
+        header.addView(tableCell(bold("নং",headerText,Color.WHITE),serialWidth,GREEN,headerHeight));
+        header.addView(tableCell(bold("পণ্যের বিবরণ",headerText,Color.WHITE),descriptionWidth,GREEN,headerHeight));
+        header.addView(tableCell(bold("পরিমাণ",headerText,Color.WHITE),quantityWidth,GREEN,headerHeight));
+        header.addView(tableCell(bold("টাকা",headerText,Color.WHITE),amountWidth,GREEN,headerHeight));
         if(!fixedPage)header.addView(tableCell(bold("মুছুন",12,Color.WHITE),58,GREEN,58));
         table.addView(header);
         int start=pageStart(currentPage),end=pageEnd(currentPage);
@@ -305,19 +327,19 @@ public class MainActivity extends Activity {
             final JSONObject o=found;
             int fill=(i-start)%2==0?Color.WHITE:0xffeaf4f1;
             LinearLayout row=horizontal();
-            row.addView(tableCell(bold(bn(String.valueOf(i-start+1)),14,INK),64,fill,54));
+            row.addView(tableCell(bold(bn(String.valueOf(i-start+1)),smallScreen()?13:14,INK),serialWidth,fill,rowHeight));
             if(fixedPage){
-                TextView description=label(o.optString("description"),14,INK);
+                TextView description=label(o.optString("description"),smallScreen()?13:14,INK);
                 description.setGravity(Gravity.CENTER);
                 description.setPadding(dp(4),dp(4),dp(4),dp(4));
-                row.addView(tableCell(description,230,fill,54));
+                row.addView(tableCell(description,descriptionWidth,fill,rowHeight));
             }else{
                 EditText description=productEdit(o.optString("description"),"পণ্যের নাম লিখুন",textType|InputType.TYPE_TEXT_FLAG_MULTI_LINE,240,v->put(o,"description",v));
                 if(firstEmptyDescription==null&&o.optString("description").trim().isEmpty()&&o.optString("quantity").trim().isEmpty()&&o.optString("amount").trim().isEmpty())firstEmptyDescription=description;
-                row.addView(tableCell(description,230,fill,54));
+                row.addView(tableCell(description,descriptionWidth,fill,rowHeight));
             }
-            row.addView(tableCell(productEdit(o.optString("quantity"),"পরিমাণ",textType,24,v->put(o,"quantity",v)),112,fill,54));
-            row.addView(tableCell(productEdit(o.optString("amount"),"টাকা",decimal,18,v->put(o,"amount",v)),112,fill,54));
+            row.addView(tableCell(productEdit(o.optString("quantity"),"পরিমাণ",textType,24,v->put(o,"quantity",v)),quantityWidth,fill,rowHeight));
+            row.addView(tableCell(productEdit(o.optString("amount"),"টাকা",decimal,18,v->put(o,"amount",v)),amountWidth,fill,rowHeight));
             if(!fixedPage){
                 TextView remove=bold("×",23,0xffa13030);remove.setContentDescription("পণ্য সরান");
                 FrameLayout deleteCell=tableCell(remove,58,fill,54);
@@ -332,7 +354,7 @@ public class MainActivity extends Activity {
             table.addView(row);
         }
         HorizontalScrollView horizontal=new HorizontalScrollView(this);
-        horizontal.setFillViewport(false);horizontal.setHorizontalScrollBarEnabled(true);
+        horizontal.setFillViewport(true);horizontal.setHorizontalScrollBarEnabled(true);horizontal.setScrollbarFadingEnabled(false);
         horizontal.setSmoothScrollingEnabled(true);horizontal.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
         horizontal.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         horizontal.addView(table,new HorizontalScrollView.LayoutParams(-2,-2));
