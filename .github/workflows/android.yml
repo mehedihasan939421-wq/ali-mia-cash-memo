@@ -24,6 +24,25 @@ jobs:
           gradle-version: '8.9'
       - name: Prepare licensed Kalpurush font
         run: bash scripts/prepare-font.sh
+      - name: Verify high-resolution motor image source
+        run: |
+          python3 - <<'PY'
+          import base64
+          from pathlib import Path
+          image_dir = Path("app/src/main/assets/images")
+          encoded = "".join(
+              (image_dir / f"water-pump-part-{i:02}.b64").read_text().strip()
+              for i in range(1, 7)
+          )
+          data = base64.b64decode(encoded, validate=True)
+          assert data[:4] == b"RIFF" and data[8:12] == b"WEBP", "Motor asset is not WebP"
+          assert data[12:16] == b"VP8X", "Expected WebP extended header"
+          width = int.from_bytes(data[24:27], "little") + 1
+          height = int.from_bytes(data[27:30], "little") + 1
+          assert width >= 384 and height >= 256, f"Motor asset too small: {width}x{height}"
+          assert data[20] & 0x10, "Motor transparency/alpha channel is missing"
+          print(f"Verified transparent motor asset: {width}x{height}")
+          PY
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
       - name: Verify font and product photos bundled in APK
         run: |
@@ -51,7 +70,7 @@ jobs:
           script: gradle --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.1
+          name: Ali-Mia-Cash-Memo-APK-4.2
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -59,5 +78,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v4.1-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.1 Installer Fix (test APK)" --notes "Rebuilds the APK through the Android Gradle Plugin with a consistent application ID and provider authority; verifies the official APK v1/v2 signatures and package name before publishing. Retains the five product pages, Kalpurush font, transparent toilet and high-resolution motor PNG artwork, calculations, autosave, responsive layout and PNG export. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
+          TAG="png-v4.2-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.2 — Clear Motor Photo" --notes "Replaces the low-resolution 320x213 motor image with a 384x256 optimized transparent WebP prepared from the user's supplied 1536x1024 motor photo. Preserves transparency and contain-fit drawing without cropping, background panels or shadows. CI verifies the decoded image dimensions and alpha channel before publishing. Retains the five product pages, Kalpurush font, toilet artwork, memo calculations, autosave, responsive layout and PNG export. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
