@@ -60,3 +60,6 @@ Version 4.2: replaces the 320x213 motor image with a clearer 384x256 optimized t
 
 
 Version 4.3: replaces the first page's old PVC/CPVC catalog with the user's 22 supplied CPVC-UPVC product names and labels the first page CPVC-UPVC. The final 23rd row is a blank, editable custom-product slot. During catalog migration, unused old preset rows are updated, while descriptions with entered quantities or amounts are preserved so existing memo history is not silently relabeled. The other four pages, totals, autosave, PNG export, Kalpurush font and product artwork remain unchanged. The clearer 384x256 transparent water-pump WebP is retained.
+
+
+Version 4.4: the CPVC-UPVC first page contains exactly 22 rows for its 22 preset products; no extra or blank 23rd row is displayed. The other four fixed catalog pages also use capacities matching their product counts (32, 27, 44 and 22). Older saved memos are migrated from the previous 23+32+27+44+22 layout to the exact 22+32+27+44+22 layout; any used/custom former 23rd-row data is archived in the memo file without appearing as an active bill row or affecting current totals. Existing page data is shifted without loss. Emulator tests verify exact row counts, page offsets, legacy migration and product images.
