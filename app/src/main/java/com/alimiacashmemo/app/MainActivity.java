@@ -128,6 +128,8 @@ public class MainActivity extends Activity {
         }
     }
     void ensurePageRows(){
+        // Do not retain any archived second-page data from an earlier build.
+        memo.remove("retiredSecondPageRows");
         JSONArray a=items();
         if(a==null){a=new JSONArray();put(memo,"items",a);}
         int layoutVersion=memo.optInt("pageLayoutVersion",1);
