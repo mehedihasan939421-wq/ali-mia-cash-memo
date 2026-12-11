@@ -59,18 +59,18 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         MainActivity main = (MainActivity) activity;
 
         JSONArray legacyRows = new JSONArray();
-        for (int i = 0; i < 147; i++) {
+        for (int i = 0; i < 148; i++) {
             JSONObject row = new JSONObject();
             row.put("description", "legacy-row-" + i);
             row.put("quantity", "");
             row.put("amount", "");
             legacyRows.put(row);
         }
-        JSONObject oldSecondPageFirst = legacyRows.getJSONObject(22);
+        JSONObject oldSecondPageFirst = legacyRows.getJSONObject(23);
         oldSecondPageFirst.put("description", "old-second-page-first-product");
         oldSecondPageFirst.put("quantity", "3");
         oldSecondPageFirst.put("amount", "999");
-        JSONObject oldThirdPageFirst = legacyRows.getJSONObject(54);
+        JSONObject oldThirdPageFirst = legacyRows.getJSONObject(55);
         oldThirdPageFirst.put("description", "old-third-page-first-product");
         oldThirdPageFirst.put("quantity", "4");
         oldThirdPageFirst.put("amount", "888");
@@ -90,8 +90,8 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         assertEquals("Old third-page description must be removed", MainActivity.THIRD_PAGE_PRODUCTS[0], main.items().getJSONObject(48).optString("description"));
         assertEquals("Old third-page quantity must be removed", "", main.items().getJSONObject(48).optString("quantity"));
         assertEquals("Old third-page amount must be removed", "", main.items().getJSONObject(48).optString("amount"));
-        assertEquals("Fourth page must shift to the new row 86", "legacy-row-81", main.items().getJSONObject(85).optString("description"));
-        assertEquals("Fifth page must shift to the new row 130", "legacy-row-125", main.items().getJSONObject(129).optString("description"));
+        assertEquals("Fourth page must shift to the new row 86", "legacy-row-82", main.items().getJSONObject(85).optString("description"));
+        assertEquals("Fifth page must shift to the new row 130", "legacy-row-126", main.items().getJSONObject(129).optString("description"));
         assertEquals("Archived old second-page totals must not be included in the new memo", "0", main.num(main.sum()));
         assertEquals("Second page must still have exactly 26 rows", 26, main.pageEnd(1) - main.pageStart(1));
         assertEquals("Third page must have exactly 37 rows", 37, main.pageEnd(2) - main.pageStart(2));
