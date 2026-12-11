@@ -75,3 +75,6 @@ Version 4.7: keeps page 1 CPVC-UPVC at 22 products and page 2 Pvc-cpvc-upvc at 2
 
 
 Version 4.8: keeps the first three catalogs at 22, 26 and 37 products; replaces the old fourth-page catalog with the user's exact 30-item UPVC list and names page 4 `upvc`. The previous fourth-page descriptions, quantities and amounts are discarded, not archived. The fifth page and its entered values are moved from the old row offset to the new offset after the 30 UPVC rows. Page-local serial numbers restart at 1 on every page. The new memo has exactly 137 product rows (22 + 26 + 37 + 30 + 22). Migration tests cover saved memos from layout versions 7, 8, 9 and 10; Android emulator tests are now required to pass before publishing the APK.
+
+
+Version 4.9: keeps the first four product pages unchanged (22 + 26 + 37 + 30 rows) and replaces the fifth page with the user's exact 30 plumbing products. Page 5 is named `প্লাম্বিং হিসাব`. All previous fifth-page descriptions, quantities and amounts are discarded, not archived. The first four pages and their existing data remain intact. The memo contains exactly 145 active product rows (22 + 26 + 37 + 30 + 30). Page 5 numbering restarts at 1. Migration tests cover version 11 and older saved memo layouts.
