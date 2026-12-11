@@ -25,8 +25,11 @@ jobs:
       - name: Prepare licensed Kalpurush font
         run: bash scripts/prepare-font.sh
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
-      - name: Verify font bundled in APK
-        run: unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/fonts/kalpurush.ttf'
+      - name: Verify font and product photos bundled in APK
+        run: |
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/fonts/kalpurush.ttf'
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/images/toilet.webp'
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/images/water-pump.webp'
       - uses: actions/upload-artifact@v4
         with:
           name: Ali-Mia-Cash-Memo-APK
@@ -37,5 +40,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v3.3-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.3 Responsive (test APK)" --notes "Responsive Android layout for small and large phone screens, tablets and resizable windows. Five pages with 23, 32, 27, 44 and 22 fixed products (148 total). Product columns adapt to available screen width; horizontal scrolling remains available on extra-narrow screens. Supports Android 6.0 (API 23) and newer. Only quantity and amount are editable. PNG exports completed rows from all five pages with continuous serials. Debug-signed APK; physical device testing required." --latest
+          TAG="png-v3.4-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.4 Product Photos (test APK)" --notes "Includes the supplied white-and-gold toilet and blue water-pump motor photos in every exported PNG memo. Both complete images are drawn with aspect-preserving contain-fit; the original award badge, totals, Kalpurush text, five product pages and responsive layout are retained. Supports Android 6.0 (API 23) and newer. Debug-signed APK; physical device testing required." --latest

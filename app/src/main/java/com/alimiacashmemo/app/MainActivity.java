@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
     static final String[] FOURTH_PAGE_PRODUCTS={"mk ১গ্যাং সুইচ","mk ২গেং সুইচ","mk৩গেং সুইচ","mk৪গংসুইচ","mk ডিমার","mk৩ pinসকেট","mk৬pinসকেট","mk ১০সকেট","mk acসকেট","mkবেল পোষ","mk ডিপি সুইচ","wifi সকেট","ডিস সকেট","mk ফ্লোসছ বোড","Hp৬ ampr mcb সার্কিট বেকার","Hp৭ ampr mcb সার্কিট বেকার","Hp10ampr mcb সার্কিট বেকার","Hp12 ampr mcb সার্কিট বেকার","Hp16 ampr mcb সার্কিট বেকার","Hp20 ampr mcb সার্কিট বেকার","32ampr RRCB","40ampr RRCB","63ampr RRCB","Dp32 ampr mcb সার্কিট বেকার","Dp40ampr mcb সার্কিট বেকার","Dp 63ampr mcb সার্কিট বেকার","বাটাম ফোল্ডার","সিলিংক লুস","কলিং বেল","৬x১২এবোনাট বোড","৭x৭এবোনাট বোড","৫x৫এবোনাট বোড","৩/৪ স্ক্রপ","১\" স্ক্রপ","১১/২\"স্ক্রপ","১১/৪স্ক্রপ","২\"স্ক্রপ","২.৫স্ক্রপ","রয়েল প্লাগ","রয়েল প্লাক","১২ what প্যানেল লাইট","১৫whatপ্যানেল লাইট","৪০what টিউবলাইট","৩x৩স্পটলাইট"};
     static final String[] FIFTH_PAGE_PRODUCTS={"১.১তার লাল","১.১তার কালো","১.৩তার কালো","১.৩তার লাল","১.৫তার হলুদ","১.৫ তার লাল","১.৫তার সবুজ সিঙ্গেল কভার","২.০তার লাল","২.০তার কালো","২.০তার হলুদ","২.৫তার লাল","২.৫তার কালো","৩.০তার লাল","৩.০কালো","লাল কসটিপ","কসটিপ কালো","কসটিপ হলুদ","কসটিপ সাদা","কসটিপ সবুজ","wifi তার","ডিস তার","১৬নাম্বার গুনা"};
     Typeface kalpurush, kalpurushBold;
+    Bitmap toiletArtwork, waterPumpArtwork;
     JSONObject memo; LinearLayout root, rows; TextView total, due, status; int currentPage=0; EditText firstEmptyDescription;
     File pendingPng; boolean loading=false, storageBlocked=false, pristineDraft=false;
     String num(BigDecimal x){ return x.stripTrailingZeros().toPlainString(); }
@@ -145,7 +146,7 @@ public class MainActivity extends Activity {
     String id(){return memo.optString("id");}
     JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",6);put(m,"catalogVersion",5);put(m,"page",0);return m;}
     boolean save(){if(storageBlocked||memo==null)return false;pristineDraft=false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();if(status!=null)status.setText("✓ তথ্য সংরক্ষিত");return true;}catch(Exception e){if(out!=null)file.failWrite(out);if(status!=null)status.setText("সেভ হয়নি — আবার চেষ্টা করুন");return false;}}
-    @Override public void onCreate(Bundle state){super.onCreate(state);kalpurush=Typeface.createFromAsset(getAssets(),"fonts/kalpurush.ttf");kalpurushBold=Typeface.create(kalpurush,Typeface.BOLD);String active=getPreferences(MODE_PRIVATE).getString("active","");if(active.matches("[a-f0-9-]{36}")){try{memo=read(memoFile(active));if(items()==null)throw new IOException("Missing rows");}catch(Exception e){storageBlocked=true;new AlertDialog.Builder(this).setTitle("মেমো পড়া যায়নি").setMessage("পুরোনো তথ্য সুরক্ষিত রাখতে নতুন করে লেখা বন্ধ রাখা হয়েছে। অ্যাপের ডেটা মুছবেন না।").setPositiveButton("বন্ধ করুন",(d,w)->finish()).setCancelable(false).show();return;}}else {memo=fresh();pristineDraft=true;}if(state!=null){String pending=state.getString("pendingPng");if(pending!=null)pendingPng=new File(pending);}show();saveDraftIfNeeded();}
+    @Override public void onCreate(Bundle state){super.onCreate(state);kalpurush=Typeface.createFromAsset(getAssets(),"fonts/kalpurush.ttf");kalpurushBold=Typeface.create(kalpurush,Typeface.BOLD);toiletArtwork=loadArtwork("images/toilet.webp");waterPumpArtwork=loadArtwork("images/water-pump.webp");String active=getPreferences(MODE_PRIVATE).getString("active","");if(active.matches("[a-f0-9-]{36}")){try{memo=read(memoFile(active));if(items()==null)throw new IOException("Missing rows");}catch(Exception e){storageBlocked=true;new AlertDialog.Builder(this).setTitle("মেমো পড়া যায়নি").setMessage("পুরোনো তথ্য সুরক্ষিত রাখতে নতুন করে লেখা বন্ধ রাখা হয়েছে। অ্যাপের ডেটা মুছবেন না।").setPositiveButton("বন্ধ করুন",(d,w)->finish()).setCancelable(false).show();return;}}else {memo=fresh();pristineDraft=true;}if(state!=null){String pending=state.getString("pendingPng");if(pending!=null)pendingPng=new File(pending);}show();saveDraftIfNeeded();}
     @Override protected void onPause(){super.onPause();if(!loading&&memo!=null&&!storageBlocked)saveDraftIfNeeded();}
     @Override protected void onSaveInstanceState(Bundle state){super.onSaveInstanceState(state);if(pendingPng!=null)state.putString("pendingPng",pendingPng.getAbsolutePath());}
     void applyFont(View view){
@@ -508,13 +509,35 @@ public class MainActivity extends Activity {
         white.lineTo(1056,425);white.lineTo(0,425);white.close();
         fillPath(c,white,0xfff8fcff);
     }
+    Bitmap loadArtwork(String assetName){
+        try(InputStream in=getAssets().open(assetName)){
+            Bitmap bitmap=BitmapFactory.decodeStream(in);
+            if(bitmap==null)throw new IllegalStateException("Could not decode artwork: "+assetName);
+            return bitmap;
+        }catch(IOException e){throw new IllegalStateException("Missing artwork asset: "+assetName,e);}
+    }
+    void drawContain(Canvas c,Bitmap bitmap,float x,float y,float width,float height){
+        if(bitmap==null)return;
+        float scale=Math.min(width/bitmap.getWidth(),height/bitmap.getHeight());
+        float drawWidth=bitmap.getWidth()*scale,drawHeight=bitmap.getHeight()*scale;
+        Rect source=new Rect(0,0,bitmap.getWidth(),bitmap.getHeight());
+        RectF target=new RectF(x+(width-drawWidth)/2f,y+(height-drawHeight)/2f,
+            x+(width+drawWidth)/2f,y+(height+drawHeight)/2f);
+        Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
+        c.drawBitmap(bitmap,source,target,p);
+    }
     void productArtwork(Canvas c,int y){
-        c.save();c.translate(0,y);oval(c,18,216,393,35,0x16094269);
-        coil(c,83,5,1.45f,0xffcf162b);bulb(c,296,11,1.04f);round(c,33,48,92,131,8,0xffc62127);socket(c,42,56,0.84f);
-        socket(c,146,50,1.12f);panelLight(c,113,139,1.08f);flood(c,229,122,0.99f);breaker(c,322,100,0.9f);
-        coil(c,292,200,0.43f,0xff172b3d);coil(c,292,188,0.43f,0xffefc819);coil(c,292,176,0.43f,0xffd62436);
+        c.save();c.translate(0,y);
+        // Keep the entire supplied photo visible and preserve the original award badge.
+        oval(c,24,215,405,27,0x16094269);
+        round(c,14,10,205,207,15,Color.WHITE);
+        border(c,14,10,205,207,15,0xffd5e0e8);
+        round(c,224,10,205,207,15,0xfff0f5fa);
+        border(c,224,10,205,207,15,0xffd5e0e8);
+        drawContain(c,toiletArtwork,18,14,197,199);
+        drawContain(c,waterPumpArtwork,228,14,197,199);
         Path ribbon=new Path();ribbon.moveTo(460,151);ribbon.lineTo(447,220);ribbon.lineTo(478,207);ribbon.lineTo(490,238);ribbon.lineTo(509,173);ribbon.lineTo(528,237);ribbon.lineTo(542,209);ribbon.lineTo(568,219);ribbon.lineTo(546,151);ribbon.close();fillPath(c,ribbon,0xffc31928);
-        Path seal=new Path();for(int i=0;i<40;i++){double a=-Math.PI/2+i*Math.PI/20;float r=i%2==0?78:68;float x=505+(float)Math.cos(a)*r, yy=101+(float)Math.sin(a)*r;if(i==0)seal.moveTo(x,yy);else seal.lineTo(x,yy);}seal.close();fillPath(c,seal,0xffffca20);oval(c,441,37,128,128,0xff062c69);bolt(c,480,62,1.15f,0xffffd832);c.restore();
+        Path seal=new Path();for(int i=0;i<40;i++){double a=-Math.PI/2+i*Math.PI/20;float rr=i%2==0?78:68;float x=505+(float)Math.cos(a)*rr, yy=101+(float)Math.sin(a)*rr;if(i==0)seal.moveTo(x,yy);else seal.lineTo(x,yy);}seal.close();fillPath(c,seal,0xffffca20);oval(c,441,37,128,128,0xff062c69);bolt(c,480,62,1.15f,0xffffd832);c.restore();
     }
     void footerArtwork(Canvas c,int y){
         c.save();c.translate(0,y);
