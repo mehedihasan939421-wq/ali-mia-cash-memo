@@ -83,7 +83,7 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         }
         assertEquals("Fifth page serial must restart at 1", 1, main.serialForIndex(115));
         assertEquals("Fifth page last serial must be 30", 30, main.serialForIndex(144));
-        assertEquals("Old fourth/fifth page amounts must not enter totals", expectedTotal == 200 ? "200" : "0", main.num(main.sum()));
+        assertEquals("Only preserved first-four-page amounts should remain in totals", String.valueOf(expectedTotal), main.num(main.sum()));
         assertFalse("Old fifth-page data must not be archived", main.memo.has("retiredFifthPageRows"));
         if (keepSecondPage) {
             assertEquals("Earlier second-page amount must be preserved", "200", main.items().getJSONObject(22).optString("amount"));
@@ -129,7 +129,7 @@ public class StartupSmokeTest extends InstrumentationTestCase {
     public void testVersion11MigrationReplacesOldFifthPage() throws Exception {
         MainActivity main = launchMain();
         JSONArray oldRows = legacyRows(137, "old-v11");
-        verifyOldFourthAndFifthPagesWereReplaced(main, oldRows, 11, 11, 85, 115, 200, true);
+        verifyOldFourthAndFifthPagesWereReplaced(main, oldRows, 11, 11, 85, 115, 1000, true);
         main.finish();
     }
 
