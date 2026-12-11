@@ -43,7 +43,7 @@ jobs:
           assert data[20] & 0x10, "Motor transparency/alpha channel is missing"
           print(f"Verified transparent motor asset: {width}x{height}")
           PY
-      - run: gradle --no-daemon :app:assembleDebug :app:lintDebug
+      - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/fonts/kalpurush.ttf'
