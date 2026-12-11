@@ -93,19 +93,6 @@ public class MainActivity extends Activity {
             put(row,"description",SECOND_PAGE_PRODUCTS[i]);
         }
     }
-    void archiveLegacySecondPage(JSONArray oldRows,int start,int count){
-        if(memo.has("retiredSecondPageRows"))return;
-        JSONArray retired=new JSONArray();
-        boolean used=false;
-        for(int i=0;i<count;i++){
-            JSONObject row=oldRows.optJSONObject(start+i);
-            if(row==null)row=item();
-            retired.put(row);
-            if(hasEnteredValues(row))used=true;
-        }
-        // Keep the full old page only if it contained user-entered quantities or amounts.
-        if(used)put(memo,"retiredSecondPageRows",retired);
-    }
     boolean isSelectedProduct(JSONObject row){
         return row!=null&&!row.optString("quantity").trim().isEmpty()&&!row.optString("amount").trim().isEmpty();
     }
@@ -148,7 +135,6 @@ public class MainActivity extends Activity {
             // Original 10 + 10 + 10 layout: retire the old editable second page.
             JSONArray migrated=emptyRows();
             copyRows(a,migrated,0,0,PAGE_SIZE);
-            archiveLegacySecondPage(a,PAGE_SIZE,PAGE_SIZE);
             copyRows(a,migrated,2*PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else if(layoutVersion<3){
@@ -156,7 +142,6 @@ public class MainActivity extends Activity {
             JSONArray migrated=emptyRows();
             copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
             archiveLegacyFirstPageExtra(a);
-            archiveLegacySecondPage(a,23,PAGE_SIZE);
             copyRows(a,migrated,23+PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else if(layoutVersion<7){
@@ -164,7 +149,6 @@ public class MainActivity extends Activity {
             JSONArray migrated=emptyRows();
             copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
             archiveLegacyFirstPageExtra(a);
-            archiveLegacySecondPage(a,23,32);
             copyRows(a,migrated,23+32,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,THIRD_PAGE_SIZE);
             copyRows(a,migrated,23+32+THIRD_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
             copyRows(a,migrated,23+32+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
@@ -173,16 +157,23 @@ public class MainActivity extends Activity {
             // Previous 22 + 32 + 27 + 44 + 22 layout; replace the second page with 26 new products.
             JSONArray migrated=emptyRows();
             copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
-            archiveLegacySecondPage(a,FIRST_PAGE_SIZE,32);
             copyRows(a,migrated,FIRST_PAGE_SIZE+32,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,THIRD_PAGE_SIZE);
             copyRows(a,migrated,FIRST_PAGE_SIZE+32+THIRD_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
             copyRows(a,migrated,FIRST_PAGE_SIZE+32+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
+            a=migrated;put(memo,"items",a);
+        }else if(layoutVersion<9){
+            // Previous 22 + 26 + 27 + 44 + 22 layout: clear the old second page completely.
+            JSONArray migrated=emptyRows();
+            copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
+            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,THIRD_PAGE_SIZE);
+            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
+            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else{
             while(a.length()<totalItemCount())a.put(item());
             while(a.length()>totalItemCount())a.remove(a.length()-1);
         }
-        put(memo,"pageLayoutVersion",8);
+        put(memo,"pageLayoutVersion",9);
         int catalogVersion=memo.optInt("catalogVersion",0);
         if(catalogVersion<1)seedFirstPageCatalog(a);
         if(catalogVersion<2)seedSecondPageCatalog(a);
@@ -190,7 +181,7 @@ public class MainActivity extends Activity {
         if(catalogVersion<4)seedFourthPageCatalog(a);
         if(catalogVersion<5)seedFifthPageCatalog(a);
         if(catalogVersion<7)seedFirstPageCatalog(a);
-        if(catalogVersion<8)seedSecondPageCatalog(a);
+        if(catalogVersion<9)seedSecondPageCatalog(a);
         put(memo,"catalogVersion",8);
         currentPage=Math.max(0,Math.min(memo.optInt("page",0),pageCount()-1));
     }
@@ -199,7 +190,7 @@ public class MainActivity extends Activity {
     File memoFile(String id){return new File(dir(),id+".json");}
     JSONObject read(File f)throws Exception {return new JSONObject(new String(new AtomicFile(f).readFully(),java.nio.charset.StandardCharsets.UTF_8));}
     String id(){return memo.optString("id");}
-    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",8);put(m,"catalogVersion",8);put(m,"page",0);return m;}
+    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",9);put(m,"catalogVersion",9);put(m,"page",0);return m;}
     boolean save(){if(storageBlocked||memo==null)return false;pristineDraft=false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();if(status!=null)status.setText("✓ তথ্য সংরক্ষিত");return true;}catch(Exception e){if(out!=null)file.failWrite(out);if(status!=null)status.setText("সেভ হয়নি — আবার চেষ্টা করুন");return false;}}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
