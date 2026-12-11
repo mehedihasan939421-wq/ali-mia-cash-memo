@@ -42,7 +42,7 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         activity.finish();
     }
 
-    public void testV7MemoMigratesSecondPageWithoutLosingOldRows() throws Exception {
+    public void testV7MemoDropsOldSecondPageAndKeepsLaterPages() throws Exception {
         Intent intent = new Intent(getInstrumentation().getTargetContext(), MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = getInstrumentation().startActivitySync(intent);
@@ -70,10 +70,7 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         main.ensurePageRows();
 
         assertEquals("Migrated memo must have exactly 141 active rows", 141, main.items().length());
-        assertEquals("Old second-page entries must be archived", 32, main.memo.optJSONArray("retiredSecondPageRows").length());
-        assertEquals("Archived second-page data must retain its old description", "old-second-page-first-product", main.memo.optJSONArray("retiredSecondPageRows").getJSONObject(0).optString("description"));
-        assertEquals("Archived second-page data must retain its entered quantity", "3", main.memo.optJSONArray("retiredSecondPageRows").getJSONObject(0).optString("quantity"));
-        assertEquals("Archived second-page data must retain its entered amount", "999", main.memo.optJSONArray("retiredSecondPageRows").getJSONObject(0).optString("amount"));
+        assertFalse("Old second-page data must not be archived", main.memo.has("retiredSecondPageRows"));
         assertEquals("New second-page row 1 must use the requested catalog", MainActivity.SECOND_PAGE_PRODUCTS[0], main.items().getJSONObject(22).optString("description"));
         assertEquals("New second-page row 1 must not inherit old quantities", "", main.items().getJSONObject(22).optString("quantity"));
         assertEquals("New second-page row 1 must not inherit old amounts", "", main.items().getJSONObject(22).optString("amount"));
@@ -82,6 +79,45 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         assertEquals("Fifth page must shift to the new row 120", "legacy-row-125", main.items().getJSONObject(119).optString("description"));
         assertEquals("Archived old second-page totals must not be included in the new memo", "0", main.num(main.sum()));
         assertEquals("Second page must still have exactly 26 rows", 26, main.pageEnd(1) - main.pageStart(1));
+        activity.finish();
+    }
+
+    public void testV8MemoStartsWithCleanSecondPageAndKeepsOtherPages() throws Exception {
+        Intent intent = new Intent(getInstrumentation().getTargetContext(), MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Activity activity = getInstrumentation().startActivitySync(intent);
+        getInstrumentation().waitForIdleSync();
+        MainActivity main = (MainActivity) activity;
+
+        JSONArray oldRows = new JSONArray();
+        for (int i = 0; i < 141; i++) {
+            JSONObject row = new JSONObject();
+            row.put("description", "old-v8-row-" + i);
+            row.put("quantity", "");
+            row.put("amount", "");
+            oldRows.put(row);
+        }
+        JSONObject oldSecondPageFirst = oldRows.getJSONObject(22);
+        oldSecondPageFirst.put("description", "old-v8-second-page-product");
+        oldSecondPageFirst.put("quantity", "7");
+        oldSecondPageFirst.put("amount", "500");
+        JSONObject oldMemo = new JSONObject();
+        oldMemo.put("items", oldRows);
+        oldMemo.put("pageLayoutVersion", 8);
+        oldMemo.put("catalogVersion", 8);
+        oldMemo.put("page", 1);
+        main.memo = oldMemo;
+        main.ensurePageRows();
+
+        assertEquals("Migrated v8 memo must have exactly 141 active rows", 141, main.items().length());
+        assertFalse("Old second-page data must not be archived", main.memo.has("retiredSecondPageRows"));
+        assertEquals("Second page row 1 must use the new catalog", MainActivity.SECOND_PAGE_PRODUCTS[0], main.items().getJSONObject(22).optString("description"));
+        assertEquals("Second page row 1 quantity must be empty", "", main.items().getJSONObject(22).optString("quantity"));
+        assertEquals("Second page row 1 amount must be empty", "", main.items().getJSONObject(22).optString("amount"));
+        assertEquals("Third page data must remain in place", "old-v8-row-48", main.items().getJSONObject(48).optString("description"));
+        assertEquals("Fourth page data must remain in place", "old-v8-row-75", main.items().getJSONObject(75).optString("description"));
+        assertEquals("Fifth page data must remain in place", "old-v8-row-119", main.items().getJSONObject(119).optString("description"));
+        assertEquals("Discarded old second-page amount must not enter totals", "0", main.num(main.sum()));
         activity.finish();
     }
 }
