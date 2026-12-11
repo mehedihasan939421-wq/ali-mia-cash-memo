@@ -32,6 +32,15 @@ jobs:
           for part in 01 02 03 04 05 06; do
             unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "assets/images/water-pump-part-$part.b64"
           done
+      - name: Run launcher startup and bundled-image smoke test on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
           name: Ali-Mia-Cash-Memo-APK
@@ -42,5 +51,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v3.6-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.6 Clear Motor Photo (test APK)" --notes "Replaces the low-resolution water-pump artwork in exported PNG memos with the supplied high-resolution transparent blue 1.0 HP motor image. The image is bundled locally and decoded offline; transparent pixels are preserved and the full motor is drawn with aspect-preserving contain-fit without cropping, photo panels or shadows. The toilet image, five product pages, Kalpurush font, calculations, autosave, responsive layout and award badge are retained. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical device testing required." --latest
+          TAG="png-v3.7-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.7 Startup Fix (test APK)" --notes "Fixes startup resilience: missing or damaged font/image assets no longer force-close the app, the previously bundled motor WebP is used as a fallback, and an unreadable old memo is preserved while a new memo opens. Adds an Android emulator launch test that checks the activity and bundled product images before publishing. Retains the five product pages, calculations, autosave, responsive layout and PNG export. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical device testing is still required." --latest
