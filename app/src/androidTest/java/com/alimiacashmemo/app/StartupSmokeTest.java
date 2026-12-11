@@ -2,17 +2,22 @@ package com.alimiacashmemo.app;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.test.InstrumentationTestCase;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import static org.junit.Assert.*;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-public class StartupSmokeTest extends InstrumentationTestCase {
+@RunWith(AndroidJUnit4.class)
+public class StartupSmokeTest {
     private MainActivity launchMain() throws Exception {
-        Intent intent = new Intent(getInstrumentation().getTargetContext(), MainActivity.class);
+        Intent intent = new Intent(InstrumentationRegistry.getInstrumentation().getTargetContext(), MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        Activity activity = getInstrumentation().startActivitySync(intent);
+        Activity activity = InstrumentationRegistry.getInstrumentation().startActivitySync(intent);
         assertNotNull("MainActivity did not launch", activity);
-        getInstrumentation().waitForIdleSync();
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         MainActivity main = (MainActivity) activity;
         assertFalse("MainActivity fell back to the startup-error screen", main.startupUiFailed);
         assertNotNull("Main screen was not created", main.root);
@@ -112,6 +117,7 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         }
     }
 
+    @Test
     public void testLauncherStartsAndAllEightCatalogsHaveExactRows() throws Exception {
         MainActivity main = launchMain();
         assertNotNull("Toilet product image did not decode", main.toiletArtwork);
@@ -134,9 +140,10 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         assertCatalogAt(main, MainActivity.SEVENTH_PAGE_PRODUCTS, 183, "Page 7");
         assertCatalogAt(main, MainActivity.EIGHTH_PAGE_PRODUCTS, 205, "Page 8");
         assertFalse("MainActivity is unexpectedly finishing", main.isFinishing());
-        main.finish();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 
+    @Test
     public void testVersion14MigrationPreservesAllSevenPagesAndAddsElectric3Page() throws Exception {
         MainActivity main = launchMain();
         JSONArray oldRows = legacyRows(205, "saved-v14");
@@ -169,9 +176,10 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         assertEquals("Electric quantity must be preserved", "1", main.items().getJSONObject(145).optString("quantity"));
         assertEquals("Electric amount must be preserved", "60", main.items().getJSONObject(145).optString("amount"));
         assertCatalogAt(main, MainActivity.EIGHTH_PAGE_PRODUCTS, 205, "Electric 3");
-        main.finish();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 
+    @Test
     public void testVersion13MigrationPreservesAllSixPagesAndAddsElectric2Page() throws Exception {
         MainActivity main = launchMain();
         JSONArray oldRows = legacyRows(183, "saved-v13");
@@ -202,9 +210,10 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         assertCatalogAt(main, MainActivity.SEVENTH_PAGE_PRODUCTS, 183, "Electric 2");
         assertCatalogAt(main, MainActivity.EIGHTH_PAGE_PRODUCTS, 205, "Electric 3");
         assertEquals("Only preserved saved data contributes to total", "210", main.num(main.sum()));
-        main.finish();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 
+    @Test
     public void testVersion12MigrationPreservesFivePagesAndAddsBothElectricPages() throws Exception {
         MainActivity main = launchMain();
         JSONArray oldRows = legacyRows(145, "saved-v12");
@@ -239,41 +248,46 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         assertCatalogAt(main, MainActivity.EIGHTH_PAGE_PRODUCTS, 205, "Electric 3");
         assertEquals("Only preserved saved data contributes to total", "100",
                 main.num(main.sum()));
-        main.finish();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 
+    @Test
     public void testVersion11MigrationReplacesOldFifthPageAndAddsBothElectricPages() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsEighthPage(main, legacyRows(137, "old-v11"),
                 11, 11, 85, 115, 1000, true);
-        main.finish();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 
+    @Test
     public void testVersion10MigrationAddsEighthPage() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsEighthPage(main, legacyRows(151, "old-v10"),
                 10, 10, 85, 129, 200, true);
-        main.finish();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 
+    @Test
     public void testVersion9MigrationAddsEighthPage() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsEighthPage(main, legacyRows(141, "old-v9"),
                 9, 9, 75, 119, 200, true);
-        main.finish();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 
+    @Test
     public void testVersion8MigrationAddsEighthPage() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsEighthPage(main, legacyRows(141, "old-v8"),
                 8, 8, 75, 119, 0, false);
-        main.finish();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 
+    @Test
     public void testVersion7MigrationAddsEighthPage() throws Exception {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsEighthPage(main, legacyRows(147, "old-v7"),
                 7, 7, 81, 125, 0, false);
-        main.finish();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 }
