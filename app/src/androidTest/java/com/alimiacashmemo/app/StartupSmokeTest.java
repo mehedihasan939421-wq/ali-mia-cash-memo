@@ -74,7 +74,6 @@ public class StartupSmokeTest extends InstrumentationTestCase {
             assertEquals("UPVC row amount must be empty " + (i + 1), "", row.optString("amount"));
         }
         JSONObject fifthFirst = main.items().getJSONObject(115);
-        assertEquals("Old fourth-page description must not move to UPVC", MainActivity.FOURTH_PAGE_PRODUCTS[0], fifthFirst.optString("description"));
         assertEquals("Fifth-page data must retain its old description", "old-fifth-page-product", fifthFirst.optString("description"));
         assertEquals("Fifth-page quantity must be preserved", "3", fifthFirst.optString("quantity"));
         assertEquals("Fifth-page amount must be preserved", "300", fifthFirst.optString("amount"));
