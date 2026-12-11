@@ -66,3 +66,6 @@ Version 4.4: the CPVC-UPVC first page contains exactly 22 rows for its 22 preset
 
 
 Version 4.5: keeps the first page CPVC-UPVC at exactly 22 products and replaces the second-page preset catalog with the user's 26 supplied products. The second page is named Pvc-cpvc-upvc and contains exactly 26 rows. The total active catalog now has 141 rows (22 + 26 + 27 + 44 + 22). On migration from earlier layouts, old second-page rows and their entered values are archived inside the memo rather than being relabeled as different products or counted in the new totals. The third, fourth and fifth pages are shifted to their new row offsets without losing data. Emulator tests verify both plumbing catalogs, page labels, row counts, migration, and bundled product images.
+
+
+Version 4.6: keeps CPVC-UPVC at 22 products and replaces the second page with the user's 26 supplied products under the name Pvc-cpvc-upvc. The previous second-page entries, including quantities and amounts, are discarded and are not archived. The new second page starts with empty quantity and amount fields. Existing third, fourth and fifth page product and entered data are retained. Emulator tests cover exact row counts and migration from both earlier 23+32+27+44+22 and 22+26+27+44+22 layouts.
