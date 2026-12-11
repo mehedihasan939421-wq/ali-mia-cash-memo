@@ -45,7 +45,7 @@ public class MainActivity extends Activity {
     void replaceItem(int index,JSONObject replacement){try{items().put(index,replacement);}catch(JSONException e){throw new IllegalStateException(e);}}
     int totalItemCount(){return FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE+SIXTH_PAGE_SIZE+SEVENTH_PAGE_SIZE+EIGHTH_PAGE_SIZE;}
     int pageStart(int page){if(page<=0)return 0;if(page==1)return FIRST_PAGE_SIZE;if(page==2)return FIRST_PAGE_SIZE+SECOND_PAGE_SIZE;if(page==3)return FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE;if(page==4)return FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE;if(page==5)return FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE;if(page==6)return FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE+SIXTH_PAGE_SIZE;return FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE+SIXTH_PAGE_SIZE+SEVENTH_PAGE_SIZE;}
-    int pageCapacity(int page){return page==0?FIRST_PAGE_SIZE:(page==1?SECOND_PAGE_SIZE:(page==2?THIRD_PAGE_SIZE:(page==3?FOURTH_PAGE_SIZE:(page==4?FIFTH_PAGE_SIZE:(page==5?SIXTH_PAGE_SIZE:(page==6?SEVENTH_PAGE_SIZE:EIGHTH_PAGE_SIZE)))))));}
+    int pageCapacity(int page){if(page==0)return FIRST_PAGE_SIZE;if(page==1)return SECOND_PAGE_SIZE;if(page==2)return THIRD_PAGE_SIZE;if(page==3)return FOURTH_PAGE_SIZE;if(page==4)return FIFTH_PAGE_SIZE;if(page==5)return SIXTH_PAGE_SIZE;if(page==6)return SEVENTH_PAGE_SIZE;return EIGHTH_PAGE_SIZE;}
     int pageEnd(int page){return Math.min(items().length(),pageStart(page)+pageCapacity(page));}
     int serialForIndex(int index){
         if(index<FIRST_PAGE_SIZE)return index+1;
