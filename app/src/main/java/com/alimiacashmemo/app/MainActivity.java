@@ -19,7 +19,7 @@ import java.util.*;
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
-    static final int SAVE_PNG=41, PAGE_SIZE=10, FIRST_PAGE_SIZE=23, SECOND_PAGE_SIZE=32, THIRD_PAGE_SIZE=27, FOURTH_PAGE_SIZE=44, FIFTH_PAGE_SIZE=22, PAGE_COUNT=5;
+    static final int SAVE_PNG=41, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=32, THIRD_PAGE_SIZE=27, FOURTH_PAGE_SIZE=44, FIFTH_PAGE_SIZE=22, PAGE_COUNT=5;
     static final String[] FIRST_PAGE_PRODUCTS={"১১/৪ পাইপ","১১/৪ এলবো","১১/৪ টি","১১/৪ সকেট","১১/৪ নিপেল","১১/৪ ইউনিয়ন","১১/৪ ৪৫ডিগ্রি এলবো","১১/৪ টাংকি ফিটিং","১১/৪ বল বাল্প","১১/৪ femel সকেট","১১/৪ mel সকেট","১১/৪×১\" টি","১১/৪×১\" সকেট","১১/৪×১\" এলবো","১১/৪ কেলাম","১১/৪ স্ক্রপ","রয়েল প্লাক","১০০০লিটার টাংকি 3 লেয়ার","৫০০লিটার টাংকি ৩লেয়ার","১১/৪ বোনফ্লাক","ঘ্যেটেপ","cpvc ২০০গাম"};
     // Previous catalog names are used only to migrate unused rows safely.
     static final String[] LEGACY_FIRST_PAGE_PRODUCTS={"Pvc.cpvc","1\" পাইপ","১\" এলবো","১\" টি","১\" নিপেল","১\" সকেট","১\"ইউনিয়ন","১\" mel সকেট","১\" femelসকেট","১ ৩/৪mel সকেট","১x১/২ টি","১x ১/২ এলবো","১x১/২ সকেট","১/২\"বন প্লাগ","১\"বন প্লাগ","১\" কেপ","১\"বল বালপ","১/২বল বালপ","৩/৪বল বালপ","১\"কনসেলপস্টপ কল","৩/৪কনসেল  পস্টপ কল","২৫mmক্লিপ","৫\". ডিস"};
@@ -61,13 +61,28 @@ public class MainActivity extends Activity {
             // Update unused preset rows, but never change a description attached to entered quantities or amounts.
             if(!hasEnteredValues(row)&&(existing.isEmpty()||oldPreset))put(row,"description",FIRST_PAGE_PRODUCTS[i]);
         }
-        // Keep the 23rd slot available for a custom product; clear the retired preset only when unused.
-        int extraIndex=FIRST_PAGE_SIZE-1;
-        JSONObject extra=a.optJSONObject(extraIndex);
-        if(extra==null){extra=item();arrayPut(a,extraIndex,extra);}
-        String oldExtra=extra.optString("description").trim();
-        boolean retiredPreset=extraIndex<LEGACY_FIRST_PAGE_PRODUCTS.length&&oldExtra.equals(LEGACY_FIRST_PAGE_PRODUCTS[extraIndex]);
-        if(!hasEnteredValues(extra)&&(oldExtra.isEmpty()||retiredPreset))put(extra,"description","");
+    }
+    void copyRows(JSONArray source,JSONArray destination,int oldStart,int newStart,int count){
+        for(int i=0;i<count;i++){
+            int oldIndex=oldStart+i;
+            JSONObject row=source.optJSONObject(oldIndex);
+            if(row!=null)arrayPut(destination,newStart+i,row);
+        }
+    }
+    void archiveLegacyFirstPageExtra(JSONArray oldRows){
+        JSONObject extra=oldRows.optJSONObject(22);
+        if(extra==null)return;
+        String description=extra.optString("description").trim();
+        boolean oldPreset=description.equals(LEGACY_FIRST_PAGE_PRODUCTS[22]);
+        // Keep any previously used/custom 23rd-row data in the saved memo, but not as an active product row.
+        if(hasEnteredValues(extra)||(!description.isEmpty()&&!oldPreset)){
+            if(!memo.has("retiredFirstPageExtra"))put(memo,"retiredFirstPageExtra",extra);
+        }
+    }
+    JSONArray emptyRows(){
+        JSONArray result=new JSONArray();
+        for(int i=0;i<totalItemCount();i++)result.put(item());
+        return result;
     }
     void seedSecondPageCatalog(JSONArray a){
         for(int i=0;i<SECOND_PAGE_PRODUCTS.length;i++){
@@ -116,41 +131,40 @@ public class MainActivity extends Activity {
         if(a==null){a=new JSONArray();put(memo,"items",a);}
         int layoutVersion=memo.optInt("pageLayoutVersion",1);
         if(layoutVersion<2){
-            // Migrate the original 10 + 10 + 10 page layout into 23 + 32 + 10.
-            JSONArray migrated=new JSONArray();
-            for(int i=0;i<totalItemCount();i++)migrated.put(item());
-            for(int i=0;i<PAGE_SIZE;i++){
-                if(i<a.length()&&a.optJSONObject(i)!=null)arrayPut(migrated,i,a.optJSONObject(i));
-                int oldPage2=PAGE_SIZE+i;
-                if(oldPage2<a.length()&&a.optJSONObject(oldPage2)!=null)arrayPut(migrated,FIRST_PAGE_SIZE+i,a.optJSONObject(oldPage2));
-                int oldPage3=2*PAGE_SIZE+i;
-                if(oldPage3<a.length()&&a.optJSONObject(oldPage3)!=null)arrayPut(migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+i,a.optJSONObject(oldPage3));
-            }
+            // Original 10 + 10 + 10 pages.
+            JSONArray migrated=emptyRows();
+            copyRows(a,migrated,0,0,PAGE_SIZE);
+            copyRows(a,migrated,PAGE_SIZE,FIRST_PAGE_SIZE,PAGE_SIZE);
+            copyRows(a,migrated,2*PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else if(layoutVersion<3){
-            // Expand the previous 23 + 10 + 10 layout while keeping all entered values.
-            JSONArray migrated=new JSONArray();
-            for(int i=0;i<totalItemCount();i++)migrated.put(item());
-            for(int i=0;i<FIRST_PAGE_SIZE;i++){
-                if(i<a.length()&&a.optJSONObject(i)!=null)arrayPut(migrated,i,a.optJSONObject(i));
-            }
-            for(int i=0;i<PAGE_SIZE;i++){
-                int oldPage2=FIRST_PAGE_SIZE+i;
-                if(oldPage2<a.length()&&a.optJSONObject(oldPage2)!=null)arrayPut(migrated,oldPage2,a.optJSONObject(oldPage2));
-                int oldPage3=FIRST_PAGE_SIZE+PAGE_SIZE+i;
-                if(oldPage3<a.length()&&a.optJSONObject(oldPage3)!=null)arrayPut(migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+i,a.optJSONObject(oldPage3));
-            }
+            // Previous 23 + 10 + 10 layout; remove the extra first-page row and shift later pages.
+            JSONArray migrated=emptyRows();
+            copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
+            archiveLegacyFirstPageExtra(a);
+            copyRows(a,migrated,23,FIRST_PAGE_SIZE,PAGE_SIZE);
+            copyRows(a,migrated,23+PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,PAGE_SIZE);
+            a=migrated;put(memo,"items",a);
+        }else if(layoutVersion<7){
+            // Previous 23 + 32 + 27 + 44 + 22 layout; each new page now has exactly its product count.
+            JSONArray migrated=emptyRows();
+            copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
+            archiveLegacyFirstPageExtra(a);
+            copyRows(a,migrated,23,FIRST_PAGE_SIZE,SECOND_PAGE_SIZE);
+            copyRows(a,migrated,23+SECOND_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,THIRD_PAGE_SIZE);
+            copyRows(a,migrated,23+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
+            copyRows(a,migrated,23+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else while(a.length()<totalItemCount())a.put(item());
-        put(memo,"pageLayoutVersion",6);
+        put(memo,"pageLayoutVersion",7);
         int catalogVersion=memo.optInt("catalogVersion",0);
         if(catalogVersion<1)seedFirstPageCatalog(a);
         if(catalogVersion<2)seedSecondPageCatalog(a);
         if(catalogVersion<3)seedThirdPageCatalog(a);
         if(catalogVersion<4)seedFourthPageCatalog(a);
         if(catalogVersion<5)seedFifthPageCatalog(a);
-        if(catalogVersion<6)seedFirstPageCatalog(a);
-        put(memo,"catalogVersion",6);
+        if(catalogVersion<7)seedFirstPageCatalog(a);
+        put(memo,"catalogVersion",7);
         currentPage=Math.max(0,Math.min(memo.optInt("page",0),pageCount()-1));
     }
     int pageCount(){return PAGE_COUNT;}
@@ -158,7 +172,7 @@ public class MainActivity extends Activity {
     File memoFile(String id){return new File(dir(),id+".json");}
     JSONObject read(File f)throws Exception {return new JSONObject(new String(new AtomicFile(f).readFully(),java.nio.charset.StandardCharsets.UTF_8));}
     String id(){return memo.optString("id");}
-    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",6);put(m,"catalogVersion",6);put(m,"page",0);return m;}
+    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",7);put(m,"catalogVersion",7);put(m,"page",0);return m;}
     boolean save(){if(storageBlocked||memo==null)return false;pristineDraft=false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();if(status!=null)status.setText("✓ তথ্য সংরক্ষিত");return true;}catch(Exception e){if(out!=null)file.failWrite(out);if(status!=null)status.setText("সেভ হয়নি — আবার চেষ্টা করুন");return false;}}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -371,7 +385,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onNothingSelected(AdapterView<?> parent){}
         });
-        String hintText=currentPage==0?"CPVC-UPVC পাতায় ২২টি নির্ধারিত পণ্য • শেষ ঘরে অতিরিক্ত পণ্যের নাম লিখতে পারবেন":(currentPage==1?"দ্বিতীয় পাতায় ৩২টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"তৃতীয় পাতায় ২৭টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"চতুর্থ পাতায় ৪৪টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":"পঞ্চম পাতায় ২২টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন")));
+        String hintText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য • অতিরিক্ত ঘর নেই":(currentPage==1?"দ্বিতীয় পাতায় ৩২টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"তৃতীয় পাতায় ২৭টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"চতুর্থ পাতায় ৪৪টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":"পঞ্চম পাতায় ২২টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন")));
         TextView pageHint=label(hintText,11,0xff667873);
         pageHint.setGravity(Gravity.END);
         rows.addView(pageHint);
@@ -405,8 +419,7 @@ public class MainActivity extends Activity {
             int fill=(i-start)%2==0?Color.WHITE:0xffeaf4f1;
             LinearLayout row=horizontal();
             row.addView(tableCell(bold(bn(String.valueOf(i-start+1)),smallScreen()?13:14,INK),serialWidth,fill,rowHeight));
-            boolean editableDescription=!fixedPage||(currentPage==0&&index==FIRST_PAGE_SIZE-1);
-            if(!editableDescription){
+            if(fixedPage){
                 TextView description=label(o.optString("description"),smallScreen()?13:14,INK);
                 description.setGravity(Gravity.CENTER);
                 description.setPadding(dp(4),dp(4),dp(4),dp(4));
@@ -438,7 +451,7 @@ public class MainActivity extends Activity {
         horizontal.addView(table,new HorizontalScrollView.LayoutParams(-2,-2));
         rows.addView(horizontal,new LinearLayout.LayoutParams(-1,-2));
         if(fixedPage){
-            String noteText=currentPage==0?"CPVC-UPVC পাতায় ২২টি নির্ধারিত পণ্য; শেষ সারিটি অতিরিক্ত পণ্যের জন্য":(currentPage==1?"দ্বিতীয় পাতার ৩২টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"তৃতীয় পাতার ২৭টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"চতুর্থ পাতার ৪৪টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":"পঞ্চম পাতার ২২টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন")));
+            String noteText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য; কোনো অতিরিক্ত ঘর নেই":(currentPage==1?"দ্বিতীয় পাতার ৩২টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"তৃতীয় পাতার ২৭টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"চতুর্থ পাতার ৪৪টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":"পঞ্চম পাতার ২২টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন")));
             TextView note=label(noteText,12,TEAL);
             note.setGravity(Gravity.CENTER);note.setPadding(0,dp(8),0,dp(2));rows.addView(note);
         }else{
