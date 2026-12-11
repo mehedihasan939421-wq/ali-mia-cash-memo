@@ -136,7 +136,7 @@ public class StartupSmokeTest extends InstrumentationTestCase {
     public void testVersion8MigrationDeletesOldFourthPageAndMovesFifthPage() throws Exception {
         MainActivity main = launchMain();
         JSONArray oldRows = legacyRows(141, "old-v8");
-        verifyFourthPageWasReplacedAndFifthWasKept(main, oldRows, 8, 8, 75, 119, 500, true);
+        verifyFourthPageWasReplacedAndFifthWasKept(main, oldRows, 8, 8, 75, 119, 300, false);
         main.finish();
     }
 
