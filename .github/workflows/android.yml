@@ -29,7 +29,9 @@ jobs:
         run: |
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/fonts/kalpurush.ttf'
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/images/toilet.webp'
-          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/images/water-pump.webp'
+          for part in 01 02 03 04 05 06; do
+            unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "assets/images/water-pump-part-$part.b64"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: Ali-Mia-Cash-Memo-APK
@@ -41,4 +43,4 @@ jobs:
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
           TAG="png-v3.5-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.5 Transparent Product Images (test APK)" --notes "Removes the product-photo panels, borders and ground shadow from exported PNG memos. The transparent toilet and water-pump cutouts are drawn directly on the memo canvas with aspect-preserving contain-fit, no photo background, no image-card shadow and no cropping. The five product pages, Kalpurush font, calculations, autosave, responsive layout and award badge are retained. Supports Android 6.0 (API 23) and newer. Debug-signed APK; physical device testing required." --latest
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.6 Clear Motor Photo (test APK)" --notes "Replaces the low-resolution water-pump artwork in exported PNG memos with the supplied high-resolution transparent blue 1.0 HP motor image. The image is bundled locally and decoded offline; transparent pixels are preserved and the full motor is drawn with aspect-preserving contain-fit without cropping, photo panels or shadows. The toilet image, five product pages, Kalpurush font, calculations, autosave, responsive layout and award badge are retained. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical device testing required." --latest
