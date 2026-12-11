@@ -60,7 +60,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.15
+          name: Ali-Mia-Cash-Memo-APK-4.16
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -68,5 +68,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v4.15-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.15 — HD PNG Export" --notes "Version 4.15 improves long-list PNG clarity. The memo is rendered from anti-aliased Kalpurush StaticLayout text and vector table lines at up to 3x resolution (3168px wide for typical long lists), with an adaptive memory cap for very long lists. It never downsamples below the original 1056px layout. PNG remains lossless. The output bitmap uses an opaque RGB canvas to keep memory bounded. All eight catalogs and saved data remain unchanged. Instrumentation test sources verify a 56-row long-list PNG is created at 3x width with a high-resolution height and bounded dimensions. Build, lint and APK signature checks must pass. Hosted Android emulator runtime tests are not available in this runner; install on a physical Android device to confirm runtime behavior. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
+          TAG="pdf-v4.16-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.16 — PDF Share Button" --notes "Version 4.16 replaces the second action button (HD PNG Save) with PDF Share. The PDF contains the complete current memo artwork, customer and shop details, selected product rows, quantities, amounts, totals and footer artwork, rendered from the same anti-aliased high-resolution memo bitmap and embedded losslessly in a PDF. Very long memos are split into safe-height PDF pages. The first Save button remains unchanged. The third HD PNG Share button and PNG export implementation remain unchanged. The custom content provider now serves both PNG and PDF MIME types with read-only URI grants. Instrumentation tests verify the PDF signature, content-provider MIME type and shared file access, plus the existing eight-page catalogs and PNG resolution. Build, lint and APK signature checks must pass. Hosted Android emulator runtime tests are unavailable in this runner; install on a physical Android device to confirm runtime behavior. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest

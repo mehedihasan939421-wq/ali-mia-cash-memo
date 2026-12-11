@@ -9,10 +9,10 @@ public class MemoProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
     private File resolve(Uri uri) {
         String name = uri.getLastPathSegment();
-        if (uri.getPathSegments().size()!=1 || name==null || !name.matches("memo-[a-zA-Z0-9-]+\\.png")) throw new IllegalArgumentException("Invalid PNG path");
+        if (uri.getPathSegments().size()!=1 || name==null || !name.matches("memo-[a-zA-Z0-9-]+\\.(png|pdf)")) throw new IllegalArgumentException("Invalid PNG path");
         return new File(new File(getContext().getCacheDir(), "memos"), name);
     }
-    @Override public String getType(Uri uri) { return "image/png"; }
+    @Override public String getType(Uri uri) { String name=uri.getLastPathSegment(); return name!=null&&name.endsWith(".pdf")?"application/pdf":"image/png"; }
     @Override public ParcelFileDescriptor openFile(Uri uri,String mode) throws FileNotFoundException {
         if (!"r".equals(mode)) throw new SecurityException("Read only");
         return ParcelFileDescriptor.open(resolve(uri), ParcelFileDescriptor.MODE_READ_ONLY);

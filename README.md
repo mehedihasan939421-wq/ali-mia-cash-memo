@@ -96,3 +96,6 @@ Version 4.14: adds page 8 named `ইলেকট্রিক মাল-৩`, wit
 
 
 Version 4.15: long-list PNG export now renders anti-aliased Kalpurush text and vector table lines at up to 3x resolution (3168px wide for typical long lists), with an adaptive memory cap for very long lists. It never downsamples below the original 1056px layout. The PNG is lossless; an opaque RGB bitmap keeps memory use bounded. Adds an instrumentation test for 56-row HD PNG dimensions. Existing eight pages and memo data are unchanged.
+
+
+Version 4.16: replaces the second action button `HD PNG সেভ` with `PDF শেয়ার`. The PDF contains the complete memo artwork and all selected product rows, quantities, amounts, totals and footer artwork, using the same high-resolution memo rendering embedded in a PDF. Very long memos are split into safe-height pages. The first `সেভ করুন` action is unchanged, and the third `HD PNG শেয়ার` action remains unchanged. The content provider now supports read-only PNG and PDF sharing with the correct MIME types. Adds an instrumentation test for PDF signature and content-provider access.

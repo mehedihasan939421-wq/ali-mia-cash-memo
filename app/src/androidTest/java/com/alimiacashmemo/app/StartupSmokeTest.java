@@ -2,7 +2,8 @@ package com.alimiacashmemo.app;
 
 import android.app.Activity;
 import android.graphics.BitmapFactory;
-import java.io.File;
+import java.io.*;
+import android.net.Uri;
 import android.content.Intent;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -290,6 +291,37 @@ public class StartupSmokeTest {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsEighthPage(main, legacyRows(147, "old-v7"),
                 7, 7, 81, 125, 0, false);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
+    }
+
+    @Test
+    public void testPdfExportCreatesShareablePdfAndProviderReportsMimeType() throws Exception {
+        MainActivity main = launchMain();
+        main.memo = main.fresh();
+        JSONArray rows = main.items();
+        for (int i = 0; i < 56; i++) {
+            JSONObject row = rows.getJSONObject(i);
+            row.put("quantity", "1");
+            row.put("amount", "10");
+        }
+
+        File pdf = main.makePdf();
+        assertTrue("PDF file must be created", pdf.isFile() && pdf.length() > 1000);
+        byte[] signature = new byte[5];
+        try (FileInputStream input = new FileInputStream(pdf)) {
+            assertEquals("PDF header must contain five bytes", 5, input.read(signature));
+        }
+        assertEquals("Generated file must have a PDF signature", "%PDF-",
+                new String(signature, "US-ASCII"));
+
+        Uri uri = Uri.parse("content://com.alimiacashmemo.ap2.png/" + pdf.getName());
+        assertEquals("MemoProvider must report PDF MIME type", "application/pdf",
+                main.getContentResolver().getType(uri));
+        try (InputStream shared = main.getContentResolver().openInputStream(uri)) {
+            assertNotNull("PDF content provider must open the shared file", shared);
+            assertEquals("Shared PDF must start with %", '%', shared.read());
+        }
+        assertTrue("Temporary PDF must be removable after verification", pdf.delete());
         InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 

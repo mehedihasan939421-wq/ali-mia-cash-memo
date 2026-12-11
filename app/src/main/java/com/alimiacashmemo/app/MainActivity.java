@@ -3,6 +3,7 @@ import android.app.*;
 import android.os.*;
 import android.content.*;
 import android.graphics.*;
+import android.graphics.pdf.PdfDocument;
 
 import android.net.Uri;
 import android.text.*;
@@ -399,7 +400,7 @@ public class MainActivity extends Activity {
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();
-        LinearLayout sums=section();sums.addView(label("পরিমাণ ও টাকা দুটো ঘর পূরণ করা পণ্যই মোট হিসাবে ও PNG-তে আসবে।",12,TEAL));total=bold("",17,INK);sums.addView(total);field(sums,"জমা টাকা","paid",decimal,18);due=bold("",20,TEAL);sums.addView(due);status=label("",12,TEAL);sums.addView(status);LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"HD PNG সেভ",()->export(false));button(actions,"HD PNG শেয়ার",()->export(true));loading=false;refreshTotals();root.requestFocus();}
+        LinearLayout sums=section();sums.addView(label("পরিমাণ ও টাকা দুটো ঘর পূরণ করা পণ্যই মোট হিসাবে, PDF ও PNG-তে আসবে।",12,TEAL));total=bold("",17,INK);sums.addView(total);field(sums,"জমা টাকা","paid",decimal,18);due=bold("",20,TEAL);sums.addView(due);status=label("",12,TEAL);sums.addView(status);LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"PDF শেয়ার",()->sharePdf());button(actions,"HD PNG শেয়ার",()->export(true));loading=false;refreshTotals();root.requestFocus();}
     android.graphics.drawable.GradientDrawable cellBackground(int fill){
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);d.setCornerRadius(0);d.setStroke(dp(1),0xff9aafa8);return d;
@@ -788,7 +789,7 @@ public class MainActivity extends Activity {
         }while(size>=30f);
         draw(c,title,x,y+(h-title.getHeight())/2f);
     }
-    File makePng()throws Exception{
+    Bitmap makeMemoBitmap()throws Exception{
         final int W=1056, navy=0xff062866, blue=0xff0b4b9d, gold=0xffffd221, black=0xff101820, white=Color.WHITE;
         final int[] xs={21,121,561,776,1036};
         final int padX=12,padY=9;
@@ -886,9 +887,63 @@ public class MainActivity extends Activity {
             }
             rect(c,837,sy,2,198,navy);border(c,591,sy,445,198,17,navy);
             footerArtwork(c,footer+265);
+            return bmp;
+        }catch(Exception e){bmp.recycle();throw e;}
+    }
+    File makePng()throws Exception{
+        Bitmap bmp=makeMemoBitmap();
+        try{
             File d=new File(getCacheDir(),"memos");d.mkdirs();File f=new File(d,"memo-"+id()+"-"+UUID.randomUUID()+".png");
-            try(FileOutputStream out=new FileOutputStream(f)){if(!bmp.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encoding failed");}return f;
+            try(FileOutputStream out=new FileOutputStream(f)){if(!bmp.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encoding failed");}
+            return f;
         }finally{bmp.recycle();}
+    }
+    File makePdf()throws Exception{
+        Bitmap bmp=makeMemoBitmap();
+        PdfDocument pdf=new PdfDocument();
+        try{
+            final int pageWidth=595,maxPageHeight=14000;
+            final float pointsPerPixel=pageWidth/(float)bmp.getWidth();
+            final int fullPageHeight=Math.max(1,Math.round(bmp.getHeight()*pointsPerPixel));
+            Paint pdfPaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
+            if(fullPageHeight<=maxPageHeight){
+                PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(pageWidth,fullPageHeight,1).create();
+                PdfDocument.Page page=pdf.startPage(info);
+                Canvas canvas=page.getCanvas();canvas.drawColor(Color.WHITE);
+                canvas.drawBitmap(bmp,null,new Rect(0,0,pageWidth,fullPageHeight),pdfPaint);
+                pdf.finishPage(page);
+            }else{
+                int sourcePageHeight=Math.max(1,(int)(maxPageHeight/pointsPerPixel));
+                int top=0,pageNumber=1;
+                while(top<bmp.getHeight()){
+                    int bottom=Math.min(bmp.getHeight(),top+sourcePageHeight);
+                    int pageHeight=Math.max(1,Math.round((bottom-top)*pointsPerPixel));
+                    PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(pageWidth,pageHeight,pageNumber++).create();
+                    PdfDocument.Page page=pdf.startPage(info);
+                    Canvas canvas=page.getCanvas();canvas.drawColor(Color.WHITE);
+                    Rect source=new Rect(0,top,bmp.getWidth(),bottom);
+                    Rect destination=new Rect(0,0,pageWidth,pageHeight);
+                    canvas.drawBitmap(bmp,source,destination,pdfPaint);
+                    pdf.finishPage(page);
+                    top=bottom;
+                }
+            }
+            File d=new File(getCacheDir(),"memos");d.mkdirs();File f=new File(d,"memo-"+id()+"-"+UUID.randomUUID()+".pdf");
+            try(FileOutputStream out=new FileOutputStream(f)){pdf.writeTo(out);}
+            return f;
+        }finally{pdf.close();bmp.recycle();}
+    }
+    void sharePdf(){
+        if(!validTotals()){toast("টাকার ঘরগুলো সংশোধন করুন");return;}
+        if(!save()){toast("সেভ হয়নি; PDF তৈরি বন্ধ");return;}
+        try{
+            File f=makePdf();
+            Uri u=Uri.parse("content://com.alimiacashmemo.ap2.png/"+f.getName());
+            Intent i=new Intent(Intent.ACTION_SEND);i.setType("application/pdf");
+            i.putExtra(Intent.EXTRA_STREAM,u);i.setClipData(ClipData.newRawUri("PDF",u));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i,"PDF শেয়ার"));
+        }catch(Exception e){Log.e("CashMemo","PDF export/share failed",e);toast("PDF তৈরি বা শেয়ার করা যায়নি। আবার চেষ্টা করুন।");}
     }
     void export(boolean share){if(!validTotals()){toast("টাকার ঘরগুলো সংশোধন করুন");return;}if(!save()){toast("সেভ হয়নি; PNG তৈরি বন্ধ");return;}try{File f=makePng();if(share){Uri u=Uri.parse("content://com.alimiacashmemo.ap2.png/"+f.getName());Intent i=new Intent(Intent.ACTION_SEND);i.setType("image/png");i.putExtra(Intent.EXTRA_STREAM,u);i.setClipData(ClipData.newRawUri("PNG",u));i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);startActivity(Intent.createChooser(i,"মেমো শেয়ার"));}else{if(Build.VERSION.SDK_INT>=29){saveGallery(f);return;}pendingPng=f;Intent i=new Intent(Intent.ACTION_CREATE_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("image/png");i.putExtra(Intent.EXTRA_TITLE,"Cash-Memo-"+id().substring(0,8)+".png");startActivityForResult(i,SAVE_PNG);}}catch(Exception e){toast("PNG তৈরি করা যায়নি। মেমোর দৈর্ঘ্য বা ফোনের স্টোরেজ পরীক্ষা করুন।");}}
     @android.annotation.TargetApi(29)
