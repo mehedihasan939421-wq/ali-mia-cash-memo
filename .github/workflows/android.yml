@@ -40,5 +40,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v3.4-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.4 Product Photos (test APK)" --notes "Includes the supplied white-and-gold toilet and blue water-pump motor photos in every exported PNG memo. Both complete images are drawn with aspect-preserving contain-fit; the original award badge, totals, Kalpurush text, five product pages and responsive layout are retained. Supports Android 6.0 (API 23) and newer. Debug-signed APK; physical device testing required." --latest
+          TAG="png-v3.5-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 3.5 Transparent Product Images (test APK)" --notes "Removes the product-photo panels, borders and ground shadow from exported PNG memos. The transparent toilet and water-pump cutouts are drawn directly on the memo canvas with aspect-preserving contain-fit, no photo background, no image-card shadow and no cropping. The five product pages, Kalpurush font, calculations, autosave, responsive layout and award badge are retained. Supports Android 6.0 (API 23) and newer. Debug-signed APK; physical device testing required." --latest

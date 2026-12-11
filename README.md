@@ -49,3 +49,6 @@ Version 3.3: responsive home screen for small and large Android phone displays, 
 
 
 Version 3.4: replaces the old lower-left vector product illustrations in exported PNG memos with the two supplied transparent product photos (white-and-gold toilet and blue water-pump motor). Both are bundled in app assets and drawn with aspect-preserving contain-fit, so neither image is cropped. The original award badge, memo totals, table, Kalpurush font and blue-gold border remain in place. No photo picker or network access is required.
+
+
+Version 3.5: removes the two product-photo backing cards, borders and the oval ground shadow from exported PNG memos. The toilet and water-pump cutouts are drawn directly on the memo canvas with transparent pixels preserved and contain-fit scaling, so neither is cropped. The five product pages, page/catalog data, Kalpurush font, memo calculations, autosave, responsive layout, totals and award badge remain unchanged. The whole PNG page keeps its normal light memo background; only the product-photo backgrounds and shadows are removed.

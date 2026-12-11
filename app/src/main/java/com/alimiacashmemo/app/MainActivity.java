@@ -528,14 +528,10 @@ public class MainActivity extends Activity {
     }
     void productArtwork(Canvas c,int y){
         c.save();c.translate(0,y);
-        // Keep the entire supplied photo visible and preserve the original award badge.
-        oval(c,24,215,405,27,0x16094269);
-        round(c,14,10,205,207,15,Color.WHITE);
-        border(c,14,10,205,207,15,0xffd5e0e8);
-        round(c,224,10,205,207,15,0xfff0f5fa);
-        border(c,224,10,205,207,15,0xffd5e0e8);
-        drawContain(c,toiletArtwork,18,14,197,199);
-        drawContain(c,waterPumpArtwork,228,14,197,199);
+        // Transparent product cutouts are drawn directly on the memo canvas.
+        // No image panels, borders, background fills, or ground/drop shadows.
+        drawContain(c,toiletArtwork,14,8,205,207);
+        drawContain(c,waterPumpArtwork,224,8,205,207);
         Path ribbon=new Path();ribbon.moveTo(460,151);ribbon.lineTo(447,220);ribbon.lineTo(478,207);ribbon.lineTo(490,238);ribbon.lineTo(509,173);ribbon.lineTo(528,237);ribbon.lineTo(542,209);ribbon.lineTo(568,219);ribbon.lineTo(546,151);ribbon.close();fillPath(c,ribbon,0xffc31928);
         Path seal=new Path();for(int i=0;i<40;i++){double a=-Math.PI/2+i*Math.PI/20;float rr=i%2==0?78:68;float x=505+(float)Math.cos(a)*rr, yy=101+(float)Math.sin(a)*rr;if(i==0)seal.moveTo(x,yy);else seal.lineTo(x,yy);}seal.close();fillPath(c,seal,0xffffca20);oval(c,441,37,128,128,0xff062c69);bolt(c,480,62,1.15f,0xffffd832);c.restore();
     }
