@@ -57,3 +57,6 @@ Version 3.6: replaces the low-resolution blue water-pump illustration in exporte
 
 
 Version 4.2: replaces the 320x213 motor image with a clearer 384x256 optimized transparent WebP prepared from the user's supplied 1536x1024 water-pump photo. The alpha channel is preserved and the existing contain-fit drawing keeps the full motor uncropped, without a photo background or shadow. CI decodes the embedded image and verifies its minimum dimensions and transparency before building and publishing the APK. The app's memo data, product catalog, calculations, autosave, responsive layout, toilet image and PNG export remain unchanged.
+
+
+Version 4.3: replaces the first page's old PVC/CPVC catalog with the user's 22 supplied CPVC-UPVC product names and labels the first page CPVC-UPVC. The final 23rd row is a blank, editable custom-product slot. During catalog migration, unused old preset rows are updated, while descriptions with entered quantities or amounts are preserved so existing memo history is not silently relabeled. The other four pages, totals, autosave, PNG export, Kalpurush font and product artwork remain unchanged. The clearer 384x256 transparent water-pump WebP is retained.
