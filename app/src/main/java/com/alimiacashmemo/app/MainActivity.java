@@ -19,12 +19,12 @@ import java.util.*;
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
-    static final int SAVE_PNG=41, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=27, FOURTH_PAGE_SIZE=44, FIFTH_PAGE_SIZE=22, PAGE_COUNT=5;
+    static final int SAVE_PNG=41, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=44, FIFTH_PAGE_SIZE=22, PAGE_COUNT=5;
     static final String[] FIRST_PAGE_PRODUCTS={"১১/৪ পাইপ","১১/৪ এলবো","১১/৪ টি","১১/৪ সকেট","১১/৪ নিপেল","১১/৪ ইউনিয়ন","১১/৪ ৪৫ডিগ্রি এলবো","১১/৪ টাংকি ফিটিং","১১/৪ বল বাল্প","১১/৪ femel সকেট","১১/৪ mel সকেট","১১/৪×১\" টি","১১/৪×১\" সকেট","১১/৪×১\" এলবো","১১/৪ কেলাম","১১/৪ স্ক্রপ","রয়েল প্লাক","১০০০লিটার টাংকি 3 লেয়ার","৫০০লিটার টাংকি ৩লেয়ার","১১/৪ বোনফ্লাক","ঘ্যেটেপ","cpvc ২০০গাম"};
     // Previous catalog names are used only to migrate unused rows safely.
     static final String[] LEGACY_FIRST_PAGE_PRODUCTS={"Pvc.cpvc","1\" পাইপ","১\" এলবো","১\" টি","১\" নিপেল","১\" সকেট","১\"ইউনিয়ন","১\" mel সকেট","১\" femelসকেট","১ ৩/৪mel সকেট","১x১/২ টি","১x ১/২ এলবো","১x১/২ সকেট","১/২\"বন প্লাগ","১\"বন প্লাগ","১\" কেপ","১\"বল বালপ","১/২বল বালপ","৩/৪বল বালপ","১\"কনসেলপস্টপ কল","৩/৪কনসেল  পস্টপ কল","২৫mmক্লিপ","৫\". ডিস"};
     static final String[] SECOND_PAGE_PRODUCTS={"১\" পাইপ","১\" এলবো","১\" টি","১\" নিপেল","১\" সকেট","১\" ইউনিয়ন","১\" mel সকেট","১\" femelসকেট","১ ৩/৪mel সকেট","১x১/২ টি","১x ১/২ এলবো","১x১/২ সকেট","১/২\"বন প্লাগ","১\"বন প্লাগ","১\" কেপ","১x৩/৪ সকেট","১\"বল বালপ","১/২বল বালপ","৩/৪বল বালপ","১\"কনসেলপস্টপ কল","৩/৪কনসেল  পস্টপ কল","২৫mmক্লিপ","৫\". ডিস","cpvc ১০০.গাম","cpvc  ২৫০mগাম","থ্যেটেপ"};
-    static final String[] THIRD_PAGE_PRODUCTS={"upvc","৪\"পাইপ","৪\" এলবো","৪\" টি","৪\"অফ সাইট","৪\"সকেট","৪\"লং টাপ","৪\"শর্ট টাপ","৪\"কাউয়াল","৪\" কেলাম","১১/২ স্ক্রুপ","রয়েল প্লাগ","৪\"ব্যাক ডোর টি","৪\"right সাইট ডোর টি","৪\"rape  সাইট ডোর টি","৪\" Y টি","৪\"+টি","৪\"সাইট ডোরএলবো","৪\" ব্যাক ডোর এলবো","৪\"ইন ক্যাপ","৪\"বন কেপ","৪\"x11/2 বুশ","৪\"x৩ বুস","১২০miliগাম","২৫০mili গাম","৫০০miliগাম","লো কমট"};
+    static final String[] THIRD_PAGE_PRODUCTS=["৩/৪ কয়েল পাইপ","৩\"/৪ পাইপ","৩\"/৪ এলবো","৩\"/৪ টি","৩\"/৪ নিপেল","৩\"/৪ ইউনিয়ন","৩\"/৪ সকেট","৩\"/৪ জি আই সকেট","১১/২x  ৩/৪জালাই টি","২\" x১\" জ্বালাইটি","১\" সকেট","৩/৪x১/২ টি","৩/৪x১/২এলবো","৩/৪x১/২সকেট","৩/৪ বোন ব্লাক","১/২বল বাল্প","৩/৪বল বাল্প","১\"বল বাল্প","১/২নিপেন","১/২শর্ট পিস","৩/৪চেকবাল্প","৩/৪ওপেন চেকবাল্প","১\"ওপেন চেক বাল্প","১\"চেকবাল্প","৩/৪ হোস কেলাম","৩/৪ কেলাম","১ কেলাম","১\"স্ক্রপ","১১/৪ স্ক্রুপ","রয়েল প্লাগ","১ hp মোটর","৩/৪ হোস পাইপ","থ্যেরটেপ","১/২ বনফ্লক","১x৩/৪ টি","১x৩/৪ এলবো","১x৩/৪ সকেট"];
     static final String[] FOURTH_PAGE_PRODUCTS={"mk ১গ্যাং সুইচ","mk ২গেং সুইচ","mk৩গেং সুইচ","mk৪গংসুইচ","mk ডিমার","mk৩ pinসকেট","mk৬pinসকেট","mk ১০সকেট","mk acসকেট","mkবেল পোষ","mk ডিপি সুইচ","wifi সকেট","ডিস সকেট","mk ফ্লোসছ বোড","Hp৬ ampr mcb সার্কিট বেকার","Hp৭ ampr mcb সার্কিট বেকার","Hp10ampr mcb সার্কিট বেকার","Hp12 ampr mcb সার্কিট বেকার","Hp16 ampr mcb সার্কিট বেকার","Hp20 ampr mcb সার্কিট বেকার","32ampr RRCB","40ampr RRCB","63ampr RRCB","Dp32 ampr mcb সার্কিট বেকার","Dp40ampr mcb সার্কিট বেকার","Dp 63ampr mcb সার্কিট বেকার","বাটাম ফোল্ডার","সিলিংক লুস","কলিং বেল","৬x১২এবোনাট বোড","৭x৭এবোনাট বোড","৫x৫এবোনাট বোড","৩/৪ স্ক্রপ","১\" স্ক্রপ","১১/২\"স্ক্রপ","১১/৪স্ক্রপ","২\"স্ক্রপ","২.৫স্ক্রপ","রয়েল প্লাগ","রয়েল প্লাক","১২ what প্যানেল লাইট","১৫whatপ্যানেল লাইট","৪০what টিউবলাইট","৩x৩স্পটলাইট"};
     static final String[] FIFTH_PAGE_PRODUCTS={"১.১তার লাল","১.১তার কালো","১.৩তার কালো","১.৩তার লাল","১.৫তার হলুদ","১.৫ তার লাল","১.৫তার সবুজ সিঙ্গেল কভার","২.০তার লাল","২.০তার কালো","২.০তার হলুদ","২.৫তার লাল","২.৫তার কালো","৩.০তার লাল","৩.০কালো","লাল কসটিপ","কসটিপ কালো","কসটিপ হলুদ","কসটিপ সাদা","কসটিপ সবুজ","wifi তার","ডিস তার","১৬নাম্বার গুনা"};
     Typeface kalpurush, kalpurushBold;
@@ -128,54 +128,57 @@ public class MainActivity extends Activity {
         }
     }
     void ensurePageRows(){
-        // Do not retain any archived second-page data from an earlier build.
+        // The user requested replacement, not archiving, of old second/third-page rows.
         memo.remove("retiredSecondPageRows");
+        memo.remove("retiredThirdPageRows");
         JSONArray a=items();
         if(a==null){a=new JSONArray();put(memo,"items",a);}
         int layoutVersion=memo.optInt("pageLayoutVersion",1);
         if(layoutVersion<2){
-            // Original 10 + 10 + 10 layout: retire the old editable second page.
+            // Original 10 + 10 + 10 layout: keep the original first-page entries only.
             JSONArray migrated=emptyRows();
             copyRows(a,migrated,0,0,PAGE_SIZE);
-            copyRows(a,migrated,2*PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else if(layoutVersion<3){
-            // Previous 23 + 10 + 10 layout.
+            // Previous 23 + 10 + 10 layout: keep the first page; old later catalogs are replaced.
             JSONArray migrated=emptyRows();
             copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
             archiveLegacyFirstPageExtra(a);
-            copyRows(a,migrated,23+PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else if(layoutVersion<7){
-            // Previous 23 + 32 + 27 + 44 + 22 layout.
+            // Previous 23 + 32 + 27 + 44 + 22 layout: replace old second/third pages.
             JSONArray migrated=emptyRows();
             copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
             archiveLegacyFirstPageExtra(a);
-            copyRows(a,migrated,23+32,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,THIRD_PAGE_SIZE);
-            copyRows(a,migrated,23+32+THIRD_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
-            copyRows(a,migrated,23+32+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
+            copyRows(a,migrated,23+32+27,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
+            copyRows(a,migrated,23+32+27+44,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else if(layoutVersion<8){
-            // Previous 22 + 32 + 27 + 44 + 22 layout; replace the second page with 26 new products.
+            // Previous 22 + 32 + 27 + 44 + 22 layout: replace old second/third pages.
             JSONArray migrated=emptyRows();
             copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
-            copyRows(a,migrated,FIRST_PAGE_SIZE+32,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,THIRD_PAGE_SIZE);
-            copyRows(a,migrated,FIRST_PAGE_SIZE+32+THIRD_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
-            copyRows(a,migrated,FIRST_PAGE_SIZE+32+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
+            copyRows(a,migrated,FIRST_PAGE_SIZE+32+27,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
+            copyRows(a,migrated,FIRST_PAGE_SIZE+32+27+44,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else if(layoutVersion<9){
-            // Previous 22 + 26 + 27 + 44 + 22 layout: clear the old second page completely.
+            // Previous 22 + 26 + 27 + 44 + 22 layout: replace old second/third pages.
             JSONArray migrated=emptyRows();
             copyRows(a,migrated,0,0,FIRST_PAGE_SIZE);
-            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE,THIRD_PAGE_SIZE);
-            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
-            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
+            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+27,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
+            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+27+44,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
+            a=migrated;put(memo,"items",a);
+        }else if(layoutVersion<10){
+            // Version 9 had 22 + 26 + 27 + 44 + 22 rows. Discard old third-page data only.
+            JSONArray migrated=emptyRows();
+            copyRows(a,migrated,0,0,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE);
+            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+27,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE,FOURTH_PAGE_SIZE);
+            copyRows(a,migrated,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+27+44,FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE,FIFTH_PAGE_SIZE);
             a=migrated;put(memo,"items",a);
         }else{
             while(a.length()<totalItemCount())a.put(item());
             while(a.length()>totalItemCount())a.remove(a.length()-1);
         }
-        put(memo,"pageLayoutVersion",9);
+        put(memo,"pageLayoutVersion",10);
         int catalogVersion=memo.optInt("catalogVersion",0);
         if(catalogVersion<1)seedFirstPageCatalog(a);
         if(catalogVersion<2)seedSecondPageCatalog(a);
@@ -184,7 +187,8 @@ public class MainActivity extends Activity {
         if(catalogVersion<5)seedFifthPageCatalog(a);
         if(catalogVersion<7)seedFirstPageCatalog(a);
         if(catalogVersion<9)seedSecondPageCatalog(a);
-        put(memo,"catalogVersion",8);
+        if(catalogVersion<10)seedThirdPageCatalog(a);
+        put(memo,"catalogVersion",10);
         currentPage=Math.max(0,Math.min(memo.optInt("page",0),pageCount()-1));
     }
     int pageCount(){return PAGE_COUNT;}
@@ -192,7 +196,7 @@ public class MainActivity extends Activity {
     File memoFile(String id){return new File(dir(),id+".json");}
     JSONObject read(File f)throws Exception {return new JSONObject(new String(new AtomicFile(f).readFully(),java.nio.charset.StandardCharsets.UTF_8));}
     String id(){return memo.optString("id");}
-    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",9);put(m,"catalogVersion",9);put(m,"page",0);return m;}
+    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",10);put(m,"catalogVersion",10);put(m,"page",0);return m;}
     boolean save(){if(storageBlocked||memo==null)return false;pristineDraft=false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();if(status!=null)status.setText("✓ তথ্য সংরক্ষিত");return true;}catch(Exception e){if(out!=null)file.failWrite(out);if(status!=null)status.setText("সেভ হয়নি — আবার চেষ্টা করুন");return false;}}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -363,7 +367,7 @@ public class MainActivity extends Activity {
         if(dropdown)t.setBackgroundColor(position%2==0?Color.WHITE:0xffeaf4f1);
         return t;
     }
-    String pageName(int page){return page==0?"CPVC-UPVC":(page==1?"Pvc-cpvc-upvc":"পৃষ্ঠা "+bn(String.valueOf(page+1)));}
+    String pageName(int page){return page==0?"CPVC-UPVC":(page==1?"Pvc-cpvc-upvc":(page==2?"pvc-cpvc-upvc":"পৃষ্ঠা "+bn(String.valueOf(page+1))));}
     void addPageSelector(int pages){
         rows.addView(label("পৃষ্ঠা নির্বাচন করুন",13,TEAL));
         ArrayList<String> pageNames=new ArrayList<>();
@@ -405,7 +409,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onNothingSelected(AdapterView<?> parent){}
         });
-        String hintText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য • অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"তৃতীয় পাতায় ২৭টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"চতুর্থ পাতায় ৪৪টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":"পঞ্চম পাতায় ২২টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন")));
+        String hintText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য • অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"চতুর্থ পাতায় ৪৪টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন":"পঞ্চম পাতায় ২২টি নির্ধারিত পণ্য • শুধু পরিমাণ ও টাকা লিখুন")));
         TextView pageHint=label(hintText,11,0xff667873);
         pageHint.setGravity(Gravity.END);
         rows.addView(pageHint);
@@ -471,7 +475,7 @@ public class MainActivity extends Activity {
         horizontal.addView(table,new HorizontalScrollView.LayoutParams(-2,-2));
         rows.addView(horizontal,new LinearLayout.LayoutParams(-1,-2));
         if(fixedPage){
-            String noteText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য; কোনো অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"তৃতীয় পাতার ২৭টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"চতুর্থ পাতার ৪৪টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":"পঞ্চম পাতার ২২টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন")));
+            String noteText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য; কোনো অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"চতুর্থ পাতার ৪৪টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":"পঞ্চম পাতার ২২টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন")));
             TextView note=label(noteText,12,TEAL);
             note.setGravity(Gravity.CENTER);note.setPadding(0,dp(8),0,dp(2));rows.addView(note);
         }else{
