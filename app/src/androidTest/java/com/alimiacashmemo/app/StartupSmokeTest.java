@@ -105,6 +105,7 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         oldMemo.put("items", oldRows);
         oldMemo.put("pageLayoutVersion", 8);
         oldMemo.put("catalogVersion", 8);
+        oldMemo.put("retiredSecondPageRows", new JSONArray().put(oldSecondPageFirst));
         oldMemo.put("page", 1);
         main.memo = oldMemo;
         main.ensurePageRows();
