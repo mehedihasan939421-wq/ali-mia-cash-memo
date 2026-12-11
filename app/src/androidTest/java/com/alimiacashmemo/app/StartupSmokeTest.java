@@ -7,7 +7,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class StartupSmokeTest extends InstrumentationTestCase {
-    public void testLauncherStartsAndProductImagesDecode() throws Exception {
+    public void testLauncherStartsAndBothPlumbingCatalogsDecode() throws Exception {
         Intent intent = new Intent(getInstrumentation().getTargetContext(), MainActivity.class);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         Activity activity = getInstrumentation().startActivitySync(intent);
@@ -18,49 +18,70 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         assertNotNull("Main screen was not created", main.root);
         assertNotNull("Toilet product image did not decode", main.toiletArtwork);
         assertNotNull("Motor product image did not decode, including fallback", main.waterPumpArtwork);
+
         assertEquals("First page must be named CPVC-UPVC", "CPVC-UPVC", main.pageName(0));
-        assertEquals("The CPVC-UPVC catalog must contain exactly 22 products", 22, MainActivity.FIRST_PAGE_PRODUCTS.length);
-        assertEquals("The first page capacity must match the product count", 22, MainActivity.FIRST_PAGE_SIZE);
-        assertEquals("The new memo must contain exactly the 147 catalog rows", 147, main.items().length());
-        assertEquals("The CPVC-UPVC page must display exactly 22 rows", 22, main.pageEnd(0) - main.pageStart(0));
+        assertEquals("Second page must be named Pvc-cpvc-upvc", "Pvc-cpvc-upvc", main.pageName(1));
+        assertEquals("First page must contain exactly 22 products", 22, MainActivity.FIRST_PAGE_PRODUCTS.length);
+        assertEquals("First page capacity must match its product count", 22, MainActivity.FIRST_PAGE_SIZE);
+        assertEquals("Second page must contain exactly 26 products", 26, MainActivity.SECOND_PAGE_PRODUCTS.length);
+        assertEquals("Second page capacity must match its product count", 26, MainActivity.SECOND_PAGE_SIZE);
+        assertEquals("New memo must contain exactly 141 catalog rows", 141, main.items().length());
+        assertEquals("First page must display exactly 22 rows", 22, main.pageEnd(0) - main.pageStart(0));
+        assertEquals("Second page must start after the first 22 products", 22, main.pageStart(1));
+        assertEquals("Second page must display exactly 26 rows", 26, main.pageEnd(1) - main.pageStart(1));
+        assertEquals("Third page must display exactly 27 rows", 27, main.pageEnd(2) - main.pageStart(2));
+        assertEquals("Fourth page must display exactly 44 rows", 44, main.pageEnd(3) - main.pageStart(3));
+        assertEquals("Fifth page must display exactly 22 rows", 22, main.pageEnd(4) - main.pageStart(4));
         for (int i = 0; i < MainActivity.FIRST_PAGE_PRODUCTS.length; i++) {
             assertEquals("First-page product row " + (i + 1), MainActivity.FIRST_PAGE_PRODUCTS[i], main.items().optJSONObject(i).optString("description"));
         }
-        assertEquals("Second page must start immediately after the 22 first-page products", 22, main.pageStart(1));
-        assertEquals("Second page must have exactly its 32 products", MainActivity.SECOND_PAGE_PRODUCTS.length, main.pageEnd(1) - main.pageStart(1));
-        assertEquals("Third page must have exactly its 27 products", MainActivity.THIRD_PAGE_PRODUCTS.length, main.pageEnd(2) - main.pageStart(2));
-        assertEquals("Fourth page must have exactly its 44 products", MainActivity.FOURTH_PAGE_PRODUCTS.length, main.pageEnd(3) - main.pageStart(3));
-        assertEquals("Fifth page must have exactly its 22 products", MainActivity.FIFTH_PAGE_PRODUCTS.length, main.pageEnd(4) - main.pageStart(4));
+        for (int i = 0; i < MainActivity.SECOND_PAGE_PRODUCTS.length; i++) {
+            assertEquals("Second-page product row " + (i + 1), MainActivity.SECOND_PAGE_PRODUCTS[i], main.items().optJSONObject(MainActivity.FIRST_PAGE_SIZE + i).optString("description"));
+        }
+        assertFalse("MainActivity is unexpectedly finishing", activity.isFinishing());
+        activity.finish();
+    }
+
+    public void testV7MemoMigratesSecondPageWithoutLosingOldRows() throws Exception {
+        Intent intent = new Intent(getInstrumentation().getTargetContext(), MainActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Activity activity = getInstrumentation().startActivitySync(intent);
+        getInstrumentation().waitForIdleSync();
+        MainActivity main = (MainActivity) activity;
 
         JSONArray legacyRows = new JSONArray();
-        for (int i = 0; i < 148; i++) {
+        for (int i = 0; i < 147; i++) {
             JSONObject row = new JSONObject();
             row.put("description", "legacy-row-" + i);
             row.put("quantity", "");
             row.put("amount", "");
             legacyRows.put(row);
         }
-        JSONObject legacyExtra = legacyRows.getJSONObject(22);
-        legacyExtra.put("description", "পুরোনো কাস্টম পণ্য");
-        legacyExtra.put("quantity", "3");
-        legacyExtra.put("amount", "999");
+        JSONObject oldSecondPageFirst = legacyRows.getJSONObject(22);
+        oldSecondPageFirst.put("description", "old-second-page-first-product");
+        oldSecondPageFirst.put("quantity", "3");
+        oldSecondPageFirst.put("amount", "999");
         JSONObject oldMemo = new JSONObject();
         oldMemo.put("items", legacyRows);
-        oldMemo.put("pageLayoutVersion", 6);
-        oldMemo.put("catalogVersion", 6);
-        oldMemo.put("page", 0);
+        oldMemo.put("pageLayoutVersion", 7);
+        oldMemo.put("catalogVersion", 7);
+        oldMemo.put("page", 1);
         main.memo = oldMemo;
         main.ensurePageRows();
 
-        assertEquals("Migrated memo must have no extra active product row", 147, main.items().length());
-        assertEquals("The old second page must shift to the new row 23", "legacy-row-23", main.items().getJSONObject(22).optString("description"));
-        assertEquals("The old third page must shift without losing rows", "legacy-row-55", main.items().getJSONObject(54).optString("description"));
-        assertEquals("The old fourth page must shift without losing rows", "legacy-row-82", main.items().getJSONObject(81).optString("description"));
-        assertEquals("The old fifth page must shift without losing rows", "legacy-row-126", main.items().getJSONObject(125).optString("description"));
-        assertEquals("Previously entered 23rd-row data must remain archived", "পুরোনো কাস্টম পণ্য", main.memo.optJSONObject("retiredFirstPageExtra").optString("description"));
-        assertEquals("Archived extra-row data must not become an active bill row", "0", main.num(main.sum()));
-        assertEquals("Migrated first page must still have exactly 22 rows", 22, main.pageEnd(0) - main.pageStart(0));
-        assertFalse("MainActivity is unexpectedly finishing", activity.isFinishing());
+        assertEquals("Migrated memo must have exactly 141 active rows", 141, main.items().length());
+        assertEquals("Old second-page entries must be archived", 32, main.memo.optJSONArray("retiredSecondPageRows").length());
+        assertEquals("Archived second-page data must retain its old description", "old-second-page-first-product", main.memo.optJSONArray("retiredSecondPageRows").getJSONObject(0).optString("description"));
+        assertEquals("Archived second-page data must retain its entered quantity", "3", main.memo.optJSONArray("retiredSecondPageRows").getJSONObject(0).optString("quantity"));
+        assertEquals("Archived second-page data must retain its entered amount", "999", main.memo.optJSONArray("retiredSecondPageRows").getJSONObject(0).optString("amount"));
+        assertEquals("New second-page row 1 must use the requested catalog", MainActivity.SECOND_PAGE_PRODUCTS[0], main.items().getJSONObject(22).optString("description"));
+        assertEquals("New second-page row 1 must not inherit old quantities", "", main.items().getJSONObject(22).optString("quantity"));
+        assertEquals("New second-page row 1 must not inherit old amounts", "", main.items().getJSONObject(22).optString("amount"));
+        assertEquals("Third page must shift to the new row 49", "legacy-row-54", main.items().getJSONObject(48).optString("description"));
+        assertEquals("Fourth page must shift to the new row 76", "legacy-row-81", main.items().getJSONObject(75).optString("description"));
+        assertEquals("Fifth page must shift to the new row 120", "legacy-row-125", main.items().getJSONObject(119).optString("description"));
+        assertEquals("Archived old second-page totals must not be included in the new memo", "0", main.num(main.sum()));
+        assertEquals("Second page must still have exactly 26 rows", 26, main.pageEnd(1) - main.pageStart(1));
         activity.finish();
     }
 }
