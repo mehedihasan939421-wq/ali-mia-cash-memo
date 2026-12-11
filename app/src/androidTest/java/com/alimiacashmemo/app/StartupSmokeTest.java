@@ -27,6 +27,10 @@ public class StartupSmokeTest extends InstrumentationTestCase {
             assertEquals("First-page product row " + (i + 1), MainActivity.FIRST_PAGE_PRODUCTS[i], main.items().optJSONObject(i).optString("description"));
         }
         assertEquals("Second page must start immediately after the 22 first-page products", 22, main.pageStart(1));
+        assertEquals("Second page must have exactly its 32 products", MainActivity.SECOND_PAGE_PRODUCTS.length, main.pageEnd(1) - main.pageStart(1));
+        assertEquals("Third page must have exactly its 27 products", MainActivity.THIRD_PAGE_PRODUCTS.length, main.pageEnd(2) - main.pageStart(2));
+        assertEquals("Fourth page must have exactly its 44 products", MainActivity.FOURTH_PAGE_PRODUCTS.length, main.pageEnd(3) - main.pageStart(3));
+        assertEquals("Fifth page must have exactly its 22 products", MainActivity.FIFTH_PAGE_PRODUCTS.length, main.pageEnd(4) - main.pageStart(4));
 
         JSONArray legacyRows = new JSONArray();
         for (int i = 0; i < 148; i++) {
