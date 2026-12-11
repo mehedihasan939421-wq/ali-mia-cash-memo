@@ -68,7 +68,7 @@ jobs:
           script: gradle --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.3
+          name: Ali-Mia-Cash-Memo-APK-4.4
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -76,5 +76,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v4.3-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.3 — CPVC-UPVC Catalog" --notes "Version 4.3 replaces the first-page preset catalog with the user's 22 CPVC-UPVC products and names the first page CPVC-UPVC. The 23rd row remains available for an optional custom product; existing entered historical row data is preserved. The other four product pages, memo calculations, autosave, responsive layout, Kalpurush font, toilet artwork and PNG export remain. Retains the clearer 384x256 transparent WebP motor image and CI image validation. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
+          TAG="png-v4.4-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.4 — Exact Product Rows" --notes "Version 4.4 sets the CPVC-UPVC first page to exactly 22 rows for the 22 supplied products; no extra or blank 23rd row is displayed. The other four pages also retain exact product-count capacities. Existing 23rd-row data from older saved memos is archived in the memo file while the old pages are shifted safely, and it is not counted as an active bill row. Adds emulator migration checks for all five pages, exact row counts and bundled images. Preserves autosave, totals, PNG export, responsive layout, Kalpurush font and product artwork. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
