@@ -2,6 +2,6 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.alimiacashmemo.app'
  compileSdk 35
- defaultConfig { applicationId 'com.alimiacashmemo.app'; minSdk 23; targetSdk 34; versionCode 26; versionName '3.5' }
+ defaultConfig { applicationId 'com.alimiacashmemo.app'; minSdk 23; targetSdk 34; versionCode 27; versionName '3.6' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
