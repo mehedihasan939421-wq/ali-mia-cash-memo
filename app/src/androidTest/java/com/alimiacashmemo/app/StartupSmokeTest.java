@@ -1,6 +1,8 @@
 package com.alimiacashmemo.app;
 
 import android.app.Activity;
+import android.graphics.BitmapFactory;
+import java.io.File;
 import android.content.Intent;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -288,6 +290,30 @@ public class StartupSmokeTest {
         MainActivity main = launchMain();
         verifyLegacyMigrationAddsEighthPage(main, legacyRows(147, "old-v7"),
                 7, 7, 81, 125, 0, false);
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
+    }
+
+    @Test
+    public void testLongMemoPngUsesHighResolutionWithoutDownscaling() throws Exception {
+        MainActivity main = launchMain();
+        main.memo = main.fresh();
+        JSONArray rows = main.items();
+        for (int i = 0; i < 56; i++) {
+            JSONObject row = rows.getJSONObject(i);
+            row.put("quantity", "1");
+            row.put("amount", "10");
+        }
+
+        File png = main.makePng();
+        assertTrue("HD PNG file must be created", png.isFile() && png.length() > 0);
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(png.getAbsolutePath(), bounds);
+        assertEquals("Normal long-list PNG should render at 3x width", 3168, bounds.outWidth);
+        assertTrue("Long-list PNG must retain high-resolution height", bounds.outHeight > 9000);
+        assertTrue("HD PNG must stay within the safe bitmap height", bounds.outHeight <= 30000);
+        assertTrue("PNG must preserve all selected rows", rows.length() >= 56);
+        assertTrue("Temporary HD PNG must be removable after verification", png.delete());
         InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 }

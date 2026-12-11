@@ -93,3 +93,6 @@ Version 4.13 corrects the seven-page migration test assertion and explicitly che
 
 
 Version 4.14: adds page 8 named `ইলেকট্রিক মাল-৩`, with the exact 46 products supplied by the user. It uses the same memo table design and has one row per product, with quantity and amount initially blank. Version 14 to 15 migration preserves all seven previous pages and saved entries. The memo contains exactly 251 active product rows (22 + 26 + 37 + 30 + 30 + 38 + 22 + 46). Page 8 numbering restarts at 1.
+
+
+Version 4.15: long-list PNG export now renders anti-aliased Kalpurush text and vector table lines at up to 3x resolution (3168px wide for typical long lists), with an adaptive memory cap for very long lists. It never downsamples below the original 1056px layout. The PNG is lossless; an opaque RGB bitmap keeps memory use bounded. Adds an instrumentation test for 56-row HD PNG dimensions. Existing eight pages and memo data are unchanged.

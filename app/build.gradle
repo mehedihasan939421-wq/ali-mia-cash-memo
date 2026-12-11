@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
  namespace 'com.alimiacashmemo.app'
  compileSdk 35
- defaultConfig { applicationId 'com.alimiacashmemo.ap2'; minSdk 23; targetSdk 34; versionCode 42; versionName '4.14'; testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner' }
+ defaultConfig { applicationId 'com.alimiacashmemo.ap2'; minSdk 23; targetSdk 34; versionCode 43; versionName '4.15'; testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner' }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 

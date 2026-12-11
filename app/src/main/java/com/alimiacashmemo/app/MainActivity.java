@@ -399,7 +399,7 @@ public class MainActivity extends Activity {
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();
-        LinearLayout sums=section();sums.addView(label("পরিমাণ ও টাকা দুটো ঘর পূরণ করা পণ্যই মোট হিসাবে ও PNG-তে আসবে।",12,TEAL));total=bold("",17,INK);sums.addView(total);field(sums,"জমা টাকা","paid",decimal,18);due=bold("",20,TEAL);sums.addView(due);status=label("",12,TEAL);sums.addView(status);LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"PNG সেভ",()->export(false));button(actions,"PNG শেয়ার",()->export(true));loading=false;refreshTotals();root.requestFocus();}
+        LinearLayout sums=section();sums.addView(label("পরিমাণ ও টাকা দুটো ঘর পূরণ করা পণ্যই মোট হিসাবে ও PNG-তে আসবে।",12,TEAL));total=bold("",17,INK);sums.addView(total);field(sums,"জমা টাকা","paid",decimal,18);due=bold("",20,TEAL);sums.addView(due);status=label("",12,TEAL);sums.addView(status);LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"HD PNG সেভ",()->export(false));button(actions,"HD PNG শেয়ার",()->export(true));loading=false;refreshTotals();root.requestFocus();}
     android.graphics.drawable.GradientDrawable cellBackground(int fill){
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
         d.setColor(fill);d.setCornerRadius(0);d.setStroke(dp(1),0xff9aafa8);return d;
@@ -820,8 +820,13 @@ public class MainActivity extends Activity {
         }
         final int footer=tableBottom+12, height=footer+353;
         if(height>24000){throw new IOException("Image too long");}
-        float scale=Math.min(1f,Math.min(12000f/height,(float)Math.sqrt(12000000d/(W*(double)height))));
-        Bitmap bmp=Bitmap.createBitmap(Math.round(W*scale),Math.round(height*scale),Bitmap.Config.ARGB_8888);
+        // Render the complete memo from vector text/layout at up to 3x resolution.
+        // Keep a bounded bitmap size for low-memory Android phones, but never shrink below
+        // the original 1056px-wide layout: long lists remain at least native-resolution.
+        float scale=Math.max(1f,Math.min(3f,Math.min(30000f/height,(float)Math.sqrt(50000000d/(W*(double)height)))));
+        int outputWidth=Math.round(W*scale),outputHeight=Math.round(height*scale);
+        Bitmap bmp=Bitmap.createBitmap(outputWidth,outputHeight,Bitmap.Config.RGB_565);
+        bmp.setDensity(Bitmap.DENSITY_NONE);
         try{
             Canvas c=new Canvas(bmp);c.drawColor(0xfff8fcff);c.scale(scale,scale);
             headerArtwork(c);
@@ -892,8 +897,8 @@ public class MainActivity extends Activity {
         Uri u=getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
         if(u==null)throw new IOException("Cannot create gallery entry");
         try{try(InputStream in=new FileInputStream(f);OutputStream out=getContentResolver().openOutputStream(u)){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);}
-        values.clear();values.put(android.provider.MediaStore.Images.Media.IS_PENDING,0);if(getContentResolver().update(u,values,null,null)==0)throw new IOException("Cannot publish image");toast("PNG গ্যালারিতে সেভ হয়েছে");
+        values.clear();values.put(android.provider.MediaStore.Images.Media.IS_PENDING,0);if(getContentResolver().update(u,values,null,null)==0)throw new IOException("Cannot publish image");toast("HD PNG গ্যালারিতে সেভ হয়েছে");
         }catch(Exception e){getContentResolver().delete(u,null,null);throw e;}
     }
-    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("PNG সেভ হয়েছে");}catch(Exception e){toast("PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
+    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("HD PNG সেভ হয়েছে");}catch(Exception e){toast("HD PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
 }

@@ -60,7 +60,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.14
+          name: Ali-Mia-Cash-Memo-APK-4.15
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -68,5 +68,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v4.14-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.14 — Eighth Electric Goods Page" --notes "Version 4.14 adds page 8 named ইলেকট্রিক মাল-৩ with the exact 46 electrical switch, socket, MCB/RCCB, board, screw and lighting products supplied by the user, in the same memo table design. Each product has one row with blank quantity and amount cells; page numbering restarts at 1. Pages 1-7 and their saved data remain intact. The memo contains exactly 251 product rows (22 + 26 + 37 + 30 + 30 + 38 + 22 + 46). Tests verify all eight page names, exact catalog rows and page-local serial numbering, plus version 14 to 15 migration preserving all seven existing pages and saved values. Build, lint and APK signature checks must pass. Instrumentation test sources compile successfully. Hosted Android emulator runtime tests were not run in this build; install on a physical Android device to confirm runtime behavior. Preserves autosave, totals, PNG export, responsive layout, Kalpurush font and product artwork. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
+          TAG="png-v4.15-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.15 — HD PNG Export" --notes "Version 4.15 improves long-list PNG clarity. The memo is rendered from anti-aliased Kalpurush StaticLayout text and vector table lines at up to 3x resolution (3168px wide for typical long lists), with an adaptive memory cap for very long lists. It never downsamples below the original 1056px layout. PNG remains lossless. The output bitmap uses an opaque RGB canvas to keep memory bounded. All eight catalogs and saved data remain unchanged. Instrumentation test sources verify a 56-row long-list PNG is created at 3x width with a high-resolution height and bounded dimensions. Build, lint and APK signature checks must pass. Hosted Android emulator runtime tests are not available in this runner; install on a physical Android device to confirm runtime behavior. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
