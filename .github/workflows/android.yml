@@ -56,7 +56,7 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
-      - name: Run launcher startup, exact plumbing fifth-page replacement and all five catalog migration tests on Android emulator
+      - name: Run launcher startup, exact electric sixth-page addition and all six catalog migration tests on Android emulator
         id: emulator-tests
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
@@ -70,7 +70,7 @@ jobs:
           script: gradle --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.9
+          name: Ali-Mia-Cash-Memo-APK-4.10
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -79,5 +79,5 @@ jobs:
           EMULATOR_TEST_OUTCOME: ${{ steps.emulator-tests.outcome }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v4.9-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.9 — New Fifth-Page Plumbing Catalog" --notes "Version 4.9 keeps the first four catalogs unchanged: CPVC-UPVC (22 products), Pvc-cpvc-upvc (26), pvc-cpvc-upvc (37), and upvc (30). Replaces all old fifth-page product descriptions, quantities and amounts with the exact 30 plumbing products supplied by the user; page 5 is named প্লাম্বিং হিসাব. Old fifth-page entries are discarded and not archived. Pages 1-4 and their existing data remain in place. The memo contains exactly 145 product rows (22 + 26 + 37 + 30 + 30). Emulator tests cover all five catalogs, exact row counts, page-local serial numbering, replacement of old fifth-page data, and migration from earlier memo layouts. Build, lint and APK signature checks must pass. Android emulator tests are attempted; outcome: ${EMULATOR_TEST_OUTCOME}. If the hosted emulator service is unavailable, the APK is published as a test build and runtime verification remains outstanding. Preserves autosave, totals, PNG export, responsive layout, Kalpurush font and product artwork. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
+          TAG="png-v4.10-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.10 — Sixth Page Electric Catalog" --notes "Version 4.10 adds page 6 named ইলেকট্রিক মাল with the exact 38 electrical products supplied by the user. Page 6 uses the same existing memo table design, with one product row per item and blank quantity/amount cells. Pages 1-5 and their current saved data remain unchanged. The previous 5 pages contain 22 + 26 + 37 + 30 + 30 products; page 6 contains 38 products, for exactly 183 active product rows. Existing version 4.9 memos migrate by preserving all five pages and appending the new sixth page. Tests cover all six exact catalogs, row counts, page-local serial numbering, version 12 data preservation, and older memo migrations. Build, lint and APK signature checks must pass. Android emulator tests are attempted; outcome: ${EMULATOR_TEST_OUTCOME}. If the hosted emulator service is unavailable, the APK is published as a test build and runtime verification remains outstanding. Preserves autosave, totals, PNG export, responsive layout, Kalpurush font and product artwork. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest

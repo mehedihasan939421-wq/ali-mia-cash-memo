@@ -38,7 +38,38 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         row.put("amount", amount);
     }
 
-    private void verifyOldFourthAndFifthPagesWereReplaced(
+    private void assertSixPageStructure(MainActivity main) throws Exception {
+        assertEquals("There must be six pages", 6, main.pageCount());
+        assertEquals("Page 1 name", "CPVC-UPVC", main.pageName(0));
+        assertEquals("Page 2 name", "Pvc-cpvc-upvc", main.pageName(1));
+        assertEquals("Page 3 name", "pvc-cpvc-upvc", main.pageName(2));
+        assertEquals("Page 4 name", "upvc", main.pageName(3));
+        assertEquals("Page 5 name", "প্লাম্বিং হিসাব", main.pageName(4));
+        assertEquals("Page 6 name", "ইলেকট্রিক মাল", main.pageName(5));
+        assertEquals("Memo must contain exactly 183 rows", 183, main.items().length());
+        int[] starts = {0, 22, 48, 85, 115, 145};
+        int[] counts = {22, 26, 37, 30, 30, 38};
+        for (int page = 0; page < 6; page++) {
+            assertEquals("Page " + (page + 1) + " start", starts[page], main.pageStart(page));
+            assertEquals("Page " + (page + 1) + " row count", counts[page],
+                    main.pageEnd(page) - main.pageStart(page));
+            assertEquals("Page " + (page + 1) + " first serial", 1,
+                    main.serialForIndex(starts[page]));
+            assertEquals("Page " + (page + 1) + " last serial", counts[page],
+                    main.serialForIndex(starts[page] + counts[page] - 1));
+        }
+    }
+
+    private void assertCatalogAt(MainActivity main, String[] products, int start, String pageLabel) throws Exception {
+        for (int i = 0; i < products.length; i++) {
+            JSONObject row = main.items().getJSONObject(start + i);
+            assertEquals(pageLabel + " product " + (i + 1), products[i], row.optString("description"));
+            assertEquals(pageLabel + " quantity must be blank " + (i + 1), "", row.optString("quantity"));
+            assertEquals(pageLabel + " amount must be blank " + (i + 1), "", row.optString("amount"));
+        }
+    }
+
+    private void verifyLegacyMigrationAddsSixthPage(
             MainActivity main, JSONArray oldRows, int layoutVersion, int catalogVersion,
             int oldFourthStart, int oldFifthStart, int expectedTotal, boolean keepSecondPage
     ) throws Exception {
@@ -51,113 +82,115 @@ public class StartupSmokeTest extends InstrumentationTestCase {
         oldMemo.put("items", oldRows);
         oldMemo.put("pageLayoutVersion", layoutVersion);
         oldMemo.put("catalogVersion", catalogVersion);
-        oldMemo.put("page", 3);
+        oldMemo.put("page", 5);
         main.memo = oldMemo;
 
         main.ensurePageRows();
 
-        assertEquals("Migrated memo must have exactly 145 active rows", 145, main.items().length());
-        assertEquals("Fourth page name must be upvc", "upvc", main.pageName(3));
-        assertEquals("Fourth page must start at row 86", 85, main.pageStart(3));
-        assertEquals("Fourth page must contain exactly 30 products", 30, MainActivity.FOURTH_PAGE_PRODUCTS.length);
-        assertEquals("Fourth page capacity must match the 30 products", 30, main.pageEnd(3) - main.pageStart(3));
-        assertEquals("Fifth page must start at row 116", 115, main.pageStart(4));
-        assertEquals("Fifth page name must be Plumbing হিসাব", "প্লাম্বিং হিসাব", main.pageName(4));
-        assertEquals("Fifth page must contain exactly 30 rows", 30, MainActivity.FIFTH_PAGE_PRODUCTS.length);
-        assertEquals("Fifth page capacity must match the 30 products", 30, main.pageEnd(4) - main.pageStart(4));
-        assertEquals("Fourth page serial must restart at 1", 1, main.serialForIndex(85));
-        assertEquals("Fourth page last serial must be 30", 30, main.serialForIndex(114));
-        assertEquals("Fifth page serial must restart at 1", 1, main.serialForIndex(115));
-
-        for (int i = 0; i < MainActivity.FOURTH_PAGE_PRODUCTS.length; i++) {
-            JSONObject row = main.items().getJSONObject(85 + i);
-            assertEquals("UPVC product row " + (i + 1), MainActivity.FOURTH_PAGE_PRODUCTS[i], row.optString("description"));
-            assertEquals("UPVC row quantity must be empty " + (i + 1), "", row.optString("quantity"));
-            assertEquals("UPVC row amount must be empty " + (i + 1), "", row.optString("amount"));
-        }
-        for (int i = 0; i < MainActivity.FIFTH_PAGE_PRODUCTS.length; i++) {
-            JSONObject row = main.items().getJSONObject(115 + i);
-            assertEquals("Plumbing product row " + (i + 1), MainActivity.FIFTH_PAGE_PRODUCTS[i], row.optString("description"));
-            assertEquals("Plumbing row quantity must be empty " + (i + 1), "", row.optString("quantity"));
-            assertEquals("Plumbing row amount must be empty " + (i + 1), "", row.optString("amount"));
-        }
-        assertEquals("Fifth page serial must restart at 1", 1, main.serialForIndex(115));
-        assertEquals("Fifth page last serial must be 30", 30, main.serialForIndex(144));
-        assertEquals("Only preserved first-four-page amounts should remain in totals", String.valueOf(expectedTotal), main.num(main.sum()));
-        assertFalse("Old fifth-page data must not be archived", main.memo.has("retiredFifthPageRows"));
+        assertSixPageStructure(main);
+        assertCatalogAt(main, MainActivity.FIFTH_PAGE_PRODUCTS, 115, "Plumbing");
+        assertCatalogAt(main, MainActivity.SIXTH_PAGE_PRODUCTS, 145, "Electric");
+        assertEquals("Old fifth-page data must not be archived", false,
+                main.memo.has("retiredFifthPageRows"));
+        assertEquals("Only rows retained by the migration may contribute to totals",
+                String.valueOf(expectedTotal), main.num(main.sum()));
         if (keepSecondPage) {
-            assertEquals("Earlier second-page amount must be preserved", "200", main.items().getJSONObject(22).optString("amount"));
+            assertEquals("Earlier second-page amount must be preserved", "200",
+                    main.items().getJSONObject(22).optString("amount"));
         } else {
-            assertEquals("Replaced second-page amount must be cleared", "", main.items().getJSONObject(22).optString("amount"));
+            assertEquals("Discarded second-page amount must not remain", "",
+                    main.items().getJSONObject(22).optString("amount"));
         }
     }
 
-    public void testLauncherStartsAndAllFiveCatalogsHaveExactRows() throws Exception {
+    public void testLauncherStartsAndAllSixCatalogsHaveExactRows() throws Exception {
         MainActivity main = launchMain();
         assertNotNull("Toilet product image did not decode", main.toiletArtwork);
         assertNotNull("Motor product image did not decode, including fallback", main.waterPumpArtwork);
-        assertEquals("Page 1 name", "CPVC-UPVC", main.pageName(0));
-        assertEquals("Page 2 name", "Pvc-cpvc-upvc", main.pageName(1));
-        assertEquals("Page 3 name", "pvc-cpvc-upvc", main.pageName(2));
-        assertEquals("Page 4 name", "upvc", main.pageName(3));
-        assertEquals("Page 5 name", "প্লাম্বিং হিসাব", main.pageName(4));
+        assertSixPageStructure(main);
         assertEquals("Page 1 product count", 22, MainActivity.FIRST_PAGE_PRODUCTS.length);
         assertEquals("Page 2 product count", 26, MainActivity.SECOND_PAGE_PRODUCTS.length);
         assertEquals("Page 3 product count", 37, MainActivity.THIRD_PAGE_PRODUCTS.length);
         assertEquals("Page 4 product count", 30, MainActivity.FOURTH_PAGE_PRODUCTS.length);
         assertEquals("Page 5 product count", 30, MainActivity.FIFTH_PAGE_PRODUCTS.length);
-        assertEquals("Memo must contain exactly 145 product rows", 145, main.items().length());
-        int[] starts = {0, 22, 48, 85, 115};
-        int[] counts = {22, 26, 37, 30, 30};
-        String[][] products = {
-            MainActivity.FIRST_PAGE_PRODUCTS, MainActivity.SECOND_PAGE_PRODUCTS,
-            MainActivity.THIRD_PAGE_PRODUCTS, MainActivity.FOURTH_PAGE_PRODUCTS,
-            MainActivity.FIFTH_PAGE_PRODUCTS
-        };
-        for (int page = 0; page < products.length; page++) {
-            assertEquals("Page " + (page + 1) + " start", starts[page], main.pageStart(page));
-            assertEquals("Page " + (page + 1) + " row count", counts[page], main.pageEnd(page) - main.pageStart(page));
-            for (int i = 0; i < products[page].length; i++) {
-                assertEquals("Page " + (page + 1) + " product " + (i + 1),
-                        products[page][i], main.items().getJSONObject(starts[page] + i).optString("description"));
-            }
-        }
+        assertEquals("Page 6 product count", 38, MainActivity.SIXTH_PAGE_PRODUCTS.length);
+        assertCatalogAt(main, MainActivity.FIRST_PAGE_PRODUCTS, 0, "Page 1");
+        assertCatalogAt(main, MainActivity.SECOND_PAGE_PRODUCTS, 22, "Page 2");
+        assertCatalogAt(main, MainActivity.THIRD_PAGE_PRODUCTS, 48, "Page 3");
+        assertCatalogAt(main, MainActivity.FOURTH_PAGE_PRODUCTS, 85, "Page 4");
+        assertCatalogAt(main, MainActivity.FIFTH_PAGE_PRODUCTS, 115, "Page 5");
+        assertCatalogAt(main, MainActivity.SIXTH_PAGE_PRODUCTS, 145, "Page 6");
         assertFalse("MainActivity is unexpectedly finishing", main.isFinishing());
         main.finish();
     }
 
-    public void testVersion11MigrationReplacesOldFifthPage() throws Exception {
+    public void testVersion12MigrationPreservesFivePagesAndAddsElectricPage() throws Exception {
         MainActivity main = launchMain();
-        JSONArray oldRows = legacyRows(137, "old-v11");
-        verifyOldFourthAndFifthPagesWereReplaced(main, oldRows, 11, 11, 85, 115, 1000, true);
+        JSONArray oldRows = legacyRows(145, "saved-v12");
+        setEntry(oldRows, 0, "saved-first-page-item", "1", "10");
+        setEntry(oldRows, 22, "saved-second-page-item", "2", "20");
+        setEntry(oldRows, 85, "saved-upvc-item", "3", "30");
+        setEntry(oldRows, 115, "saved-plumbing-item", "4", "40");
+        JSONObject oldMemo = new JSONObject();
+        oldMemo.put("items", oldRows);
+        oldMemo.put("pageLayoutVersion", 12);
+        oldMemo.put("catalogVersion", 12);
+        oldMemo.put("page", 4);
+        main.memo = oldMemo;
+
+        main.ensurePageRows();
+
+        assertSixPageStructure(main);
+        assertEquals("First page data must be preserved", "saved-first-page-item",
+                main.items().getJSONObject(0).optString("description"));
+        assertEquals("Second page data must be preserved", "saved-second-page-item",
+                main.items().getJSONObject(22).optString("description"));
+        assertEquals("UPVC page data must be preserved", "saved-upvc-item",
+                main.items().getJSONObject(85).optString("description"));
+        assertEquals("Plumbing page data must be preserved", "saved-plumbing-item",
+                main.items().getJSONObject(115).optString("description"));
+        assertEquals("Plumbing quantity must be preserved", "4",
+                main.items().getJSONObject(115).optString("quantity"));
+        assertEquals("Plumbing amount must be preserved", "40",
+                main.items().getJSONObject(115).optString("amount"));
+        assertCatalogAt(main, MainActivity.SIXTH_PAGE_PRODUCTS, 145, "Electric");
+        assertEquals("Only preserved saved data contributes to total", "100",
+                main.num(main.sum()));
         main.finish();
     }
 
-    public void testVersion10MigrationDeletesOldFourthPageAndMovesFifthPage() throws Exception {
+    public void testVersion11MigrationReplacesOldFifthPageAndAddsElectricPage() throws Exception {
         MainActivity main = launchMain();
-        JSONArray oldRows = legacyRows(151, "old-v10");
-        verifyFourthPageWasReplacedAndFifthWasKept(main, oldRows, 10, 10, 85, 129, 500, true);
+        verifyLegacyMigrationAddsSixthPage(main, legacyRows(137, "old-v11"),
+                11, 11, 85, 115, 1000, true);
         main.finish();
     }
 
-    public void testVersion9MigrationDeletesOldFourthPageAndMovesFifthPage() throws Exception {
+    public void testVersion10MigrationAddsSixthPage() throws Exception {
         MainActivity main = launchMain();
-        JSONArray oldRows = legacyRows(141, "old-v9");
-        verifyFourthPageWasReplacedAndFifthWasKept(main, oldRows, 9, 9, 75, 119, 500, true);
+        verifyLegacyMigrationAddsSixthPage(main, legacyRows(151, "old-v10"),
+                10, 10, 85, 129, 200, true);
         main.finish();
     }
 
-    public void testVersion8MigrationDeletesOldFourthPageAndMovesFifthPage() throws Exception {
+    public void testVersion9MigrationAddsSixthPage() throws Exception {
         MainActivity main = launchMain();
-        JSONArray oldRows = legacyRows(141, "old-v8");
-        verifyFourthPageWasReplacedAndFifthWasKept(main, oldRows, 8, 8, 75, 119, 300, false);
+        verifyLegacyMigrationAddsSixthPage(main, legacyRows(141, "old-v9"),
+                9, 9, 75, 119, 200, true);
         main.finish();
     }
 
-    public void testVersion7MigrationDeletesOldFourthPageAndMovesFifthPage() throws Exception {
+    public void testVersion8MigrationAddsSixthPage() throws Exception {
         MainActivity main = launchMain();
-        JSONArray oldRows = legacyRows(147, "old-v7");
-        verifyFourthPageWasReplacedAndFifthWasKept(main, oldRows, 7, 7, 81, 125, 300, false);
+        verifyLegacyMigrationAddsSixthPage(main, legacyRows(141, "old-v8"),
+                8, 8, 75, 119, 0, false);
+        main.finish();
+    }
+
+    public void testVersion7MigrationAddsSixthPage() throws Exception {
+        MainActivity main = launchMain();
+        verifyLegacyMigrationAddsSixthPage(main, legacyRows(147, "old-v7"),
+                7, 7, 81, 125, 0, false);
         main.finish();
     }
 }

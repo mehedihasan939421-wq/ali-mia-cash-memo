@@ -19,7 +19,7 @@ import java.util.*;
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
-    static final int SAVE_PNG=41, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=30, FIFTH_PAGE_SIZE=30, PAGE_COUNT=5;
+    static final int SAVE_PNG=41, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=30, FIFTH_PAGE_SIZE=30, SIXTH_PAGE_SIZE=38, PAGE_COUNT=6;
     static final String[] FIRST_PAGE_PRODUCTS={"১১/৪ পাইপ","১১/৪ এলবো","১১/৪ টি","১১/৪ সকেট","১১/৪ নিপেল","১১/৪ ইউনিয়ন","১১/৪ ৪৫ডিগ্রি এলবো","১১/৪ টাংকি ফিটিং","১১/৪ বল বাল্প","১১/৪ femel সকেট","১১/৪ mel সকেট","১১/৪×১\" টি","১১/৪×১\" সকেট","১১/৪×১\" এলবো","১১/৪ কেলাম","১১/৪ স্ক্রপ","রয়েল প্লাক","১০০০লিটার টাংকি 3 লেয়ার","৫০০লিটার টাংকি ৩লেয়ার","১১/৪ বোনফ্লাক","ঘ্যেটেপ","cpvc ২০০গাম"};
     // Previous catalog names are used only to migrate unused rows safely.
     static final String[] LEGACY_FIRST_PAGE_PRODUCTS={"Pvc.cpvc","1\" পাইপ","১\" এলবো","১\" টি","১\" নিপেল","১\" সকেট","১\"ইউনিয়ন","১\" mel সকেট","১\" femelসকেট","১ ৩/৪mel সকেট","১x১/২ টি","১x ১/২ এলবো","১x১/২ সকেট","১/২\"বন প্লাগ","১\"বন প্লাগ","১\" কেপ","১\"বল বালপ","১/২বল বালপ","৩/৪বল বালপ","১\"কনসেলপস্টপ কল","৩/৪কনসেল  পস্টপ কল","২৫mmক্লিপ","৫\". ডিস"};
@@ -27,6 +27,7 @@ public class MainActivity extends Activity {
     static final String[] THIRD_PAGE_PRODUCTS={"৩/৪ কয়েল পাইপ","৩\"/৪ পাইপ","৩\"/৪ এলবো","৩\"/৪ টি","৩\"/৪ নিপেল","৩\"/৪ ইউনিয়ন","৩\"/৪ সকেট","৩\"/৪ জি আই সকেট","১১/২x  ৩/৪জালাই টি","২\" x১\" জ্বালাইটি","১\" সকেট","৩/৪x১/২ টি","৩/৪x১/২এলবো","৩/৪x১/২সকেট","৩/৪ বোন ব্লাক","১/২বল বাল্প","৩/৪বল বাল্প","১\"বল বাল্প","১/২নিপেন","১/২শর্ট পিস","৩/৪চেকবাল্প","৩/৪ওপেন চেকবাল্প","১\"ওপেন চেক বাল্প","১\"চেকবাল্প","৩/৪ হোস কেলাম","৩/৪ কেলাম","১ কেলাম","১\"স্ক্রপ","১১/৪ স্ক্রুপ","রয়েল প্লাগ","১ hp মোটর","৩/৪ হোস পাইপ","থ্যেরটেপ","১/২ বনফ্লক","১x৩/৪ টি","১x৩/৪ এলবো","১x৩/৪ সকেট"};
     static final String[] FOURTH_PAGE_PRODUCTS={"৪\"পাইপ","৪\" এলবো","৪\" টি","৪\"অফ সাইট","৪\"সকেট","৪\"লং টাপ","৪\"শর্ট টাপ","৪\"কাউয়াল","৪\" কেলাম","১১/২ স্ক্রুপ","রয়েল প্লাগ","৪\"ব্যাক ডোর টি","৪\"right সাইট ডোর টি","৪\"rape  সাইট ডোর টি","৪\" Y টি","৪\"+টি","৪\"সাইট ডোরএলবো","৪\" ব্যাক ডোর এলবো","৪\"ইন ক্যাপ","৪\"বন কেপ","৪\"x11/2 বুশ","৪\"x৩ বুস","১২০miliগাম","২৫০mili গাম","৫০০miliগাম","লো কমট","৪০.mm পাইপ","৪০ mmএলোব","৪০mm টি","৪০.mm ৪৫ডিগ্রি এলবো"};
     static final String[] FIFTH_PAGE_PRODUCTS={"বিপ কল","এগেল ইস্টপ কল","বিপ এগেল টুইন কল","পুসাওয়ার","হেন সাওয়ার","জরনা","লোডাওন","কনার স্লেপ","টাওয়ারের","রিন টাওয়ারের","সাবান দানি","টিস্যু বক্স","লিকুইড বোক্স","লেত পাইপ","গরম পানি লেত পাইপ","লুকিং গ্লাস","স্লেপ","গ্লাস ক্লি","১১/৪ ওয়েস্টার","১১/৪ম্যাজিক পাইপ","১১/৪ওয়েস্টার অটো","বেসিনের রয়েল বোর্ড","কোরিয়ান পুন্টি","১১/২ওয়েস্টার","১১/২ম্যাজিক","বেসিন পিলার কল","বেসিন","হাই কোমট জেট প্লাস","ক্যাবিনেট বেসিন","ওয়াল হ্যাঙ্গিং কমট"};
+    static final String[] SIXTH_PAGE_PRODUCTS={"৩/৪ কয়েল পাইপ","৩/৪পাইপ","৩/৪ শর্ট ব্যান","৩/৪ লং ব্যান","৩/৪ সকেট","৩/৪ সার্কুলার বক্স ডাবল","৩/৪ সার্কুলার বক্স সিঙ্গেল","৩/৪ দোরপাইপ","ফ্যান বক্স","১৫০mmকেবল টাই","২০০কেবল টাই","২৫০mm কেবল টাই","৩০mmকেবল টাই","২\"মার্কিন টেপ","কসটিপ","ফ্লেক্সি ব্লেট","৫\"ডিস","সুপার গোলপ বড়","৬×৯ডিবি বক্স","১০×১৬ডিবি বক্স","৮×১২ডিবি বক্স","১৬×২০ডিবি বক্স এসডিবি","১/২\"দোরপাইপ","১/২\"পাইপ","১/২\"এলবো","১/২\"টি","১/২ সকেট","১৪mm কিলিপ","১৬ mmকিলিপ","২০mmকিলিপ","২৫mmকিলিপ","৩০mmকিলিপ","mk ১গেং স্টিল তলা","mk ২ গেংস্টিল তলা","mk৩ গেং স্টিল তলা","mk ৪ গেং স্টিল তলা","৫x১০ স্টিল বোড","৭x১২ স্টিল বোড"};
     Typeface kalpurush, kalpurushBold;
     Bitmap toiletArtwork, waterPumpArtwork;
     JSONObject memo; LinearLayout root, rows; TextView total, due, status; int currentPage=0; EditText firstEmptyDescription;
@@ -40,16 +41,17 @@ public class MainActivity extends Activity {
     JSONArray items(){return memo.optJSONArray("items");}
     JSONObject item(){JSONObject o=new JSONObject();put(o,"description","");put(o,"quantity","");put(o,"amount","");return o;}
     void replaceItem(int index,JSONObject replacement){try{items().put(index,replacement);}catch(JSONException e){throw new IllegalStateException(e);}}
-    int totalItemCount(){return FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE;}
-    int pageStart(int page){return page<=0?0:(page==1?FIRST_PAGE_SIZE:(page==2?FIRST_PAGE_SIZE+SECOND_PAGE_SIZE:(page==3?FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE:FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE)));}
-    int pageCapacity(int page){return page==0?FIRST_PAGE_SIZE:(page==1?SECOND_PAGE_SIZE:(page==2?THIRD_PAGE_SIZE:(page==3?FOURTH_PAGE_SIZE:FIFTH_PAGE_SIZE)));}
+    int totalItemCount(){return FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE+SIXTH_PAGE_SIZE;}
+    int pageStart(int page){return page<=0?0:(page==1?FIRST_PAGE_SIZE:(page==2?FIRST_PAGE_SIZE+SECOND_PAGE_SIZE:(page==3?FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE:(page==4?FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE:FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE))));}
+    int pageCapacity(int page){return page==0?FIRST_PAGE_SIZE:(page==1?SECOND_PAGE_SIZE:(page==2?THIRD_PAGE_SIZE:(page==3?FOURTH_PAGE_SIZE:(page==4?FIFTH_PAGE_SIZE:SIXTH_PAGE_SIZE))));}
     int pageEnd(int page){return Math.min(items().length(),pageStart(page)+pageCapacity(page));}
     int serialForIndex(int index){
         if(index<FIRST_PAGE_SIZE)return index+1;
         if(index<FIRST_PAGE_SIZE+SECOND_PAGE_SIZE)return index-FIRST_PAGE_SIZE+1;
         if(index<FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE)return index-FIRST_PAGE_SIZE-SECOND_PAGE_SIZE+1;
         if(index<FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE)return index-FIRST_PAGE_SIZE-SECOND_PAGE_SIZE-THIRD_PAGE_SIZE+1;
-        return index-FIRST_PAGE_SIZE-SECOND_PAGE_SIZE-THIRD_PAGE_SIZE-FOURTH_PAGE_SIZE+1;
+        if(index<FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE)return index-FIRST_PAGE_SIZE-SECOND_PAGE_SIZE-THIRD_PAGE_SIZE-FOURTH_PAGE_SIZE+1;
+        return index-FIRST_PAGE_SIZE-SECOND_PAGE_SIZE-THIRD_PAGE_SIZE-FOURTH_PAGE_SIZE-FIFTH_PAGE_SIZE+1;
     }
     void arrayPut(JSONArray a,int index,JSONObject value){try{a.put(index,value);}catch(JSONException e){throw new IllegalStateException(e);}}
     void seedFirstPageCatalog(JSONArray a){
@@ -127,6 +129,15 @@ public class MainActivity extends Activity {
                 put(row,"description",FIFTH_PAGE_PRODUCTS[i]);
         }
     }
+    void seedSixthPageCatalog(JSONArray a){
+        for(int i=0;i<SIXTH_PAGE_PRODUCTS.length;i++){
+            int index=FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE+i;
+            JSONObject row=a.optJSONObject(index);
+            if(row==null){row=item();arrayPut(a,index,row);}
+            if(row.optString("description").trim().isEmpty()&&!hasEnteredValues(row))
+                put(row,"description",SIXTH_PAGE_PRODUCTS[i]);
+        }
+    }
     void ensurePageRows(){
         // The user requested replacement, not archiving, of old second, third and fourth-page rows.
         memo.remove("retiredSecondPageRows");
@@ -190,7 +201,14 @@ public class MainActivity extends Activity {
             copyRows(a,migrated,0,0,retainedRows);
             a=migrated;put(memo,"items",a);
         }
-        put(memo,"pageLayoutVersion",12);
+        if(layoutVersion<13){
+            // Version 13 adds a clean sixth page while preserving all five existing current catalogs.
+            JSONArray migrated=emptyRows();
+            int retainedRows=FIRST_PAGE_SIZE+SECOND_PAGE_SIZE+THIRD_PAGE_SIZE+FOURTH_PAGE_SIZE+FIFTH_PAGE_SIZE;
+            copyRows(a,migrated,0,0,retainedRows);
+            a=migrated;put(memo,"items",a);
+        }
+        put(memo,"pageLayoutVersion",13);
         int catalogVersion=memo.optInt("catalogVersion",0);
         if(catalogVersion<1)seedFirstPageCatalog(a);
         if(catalogVersion<2)seedSecondPageCatalog(a);
@@ -201,7 +219,8 @@ public class MainActivity extends Activity {
         if(catalogVersion<10)seedThirdPageCatalog(a);
         if(catalogVersion<11)seedFourthPageCatalog(a);
         if(catalogVersion<12)seedFifthPageCatalog(a);
-        put(memo,"catalogVersion",12);
+        if(catalogVersion<13)seedSixthPageCatalog(a);
+        put(memo,"catalogVersion",13);
         currentPage=Math.max(0,Math.min(memo.optInt("page",0),pageCount()-1));
     }
     int pageCount(){return PAGE_COUNT;}
@@ -209,7 +228,7 @@ public class MainActivity extends Activity {
     File memoFile(String id){return new File(dir(),id+".json");}
     JSONObject read(File f)throws Exception {return new JSONObject(new String(new AtomicFile(f).readFully(),java.nio.charset.StandardCharsets.UTF_8));}
     String id(){return memo.optString("id");}
-    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",12);put(m,"catalogVersion",12);put(m,"page",0);return m;}
+    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);seedSixthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",13);put(m,"catalogVersion",13);put(m,"page",0);return m;}
     boolean save(){if(storageBlocked||memo==null)return false;pristineDraft=false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();if(status!=null)status.setText("✓ তথ্য সংরক্ষিত");return true;}catch(Exception e){if(out!=null)file.failWrite(out);if(status!=null)status.setText("সেভ হয়নি — আবার চেষ্টা করুন");return false;}}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -380,7 +399,7 @@ public class MainActivity extends Activity {
         if(dropdown)t.setBackgroundColor(position%2==0?Color.WHITE:0xffeaf4f1);
         return t;
     }
-    String pageName(int page){return page==0?"CPVC-UPVC":(page==1?"Pvc-cpvc-upvc":(page==2?"pvc-cpvc-upvc":(page==3?"upvc":(page==4?"প্লাম্বিং হিসাব":"পৃষ্ঠা "+bn(String.valueOf(page+1))))));}
+    String pageName(int page){return page==0?"CPVC-UPVC":(page==1?"Pvc-cpvc-upvc":(page==2?"pvc-cpvc-upvc":(page==3?"upvc":(page==4?"প্লাম্বিং হিসাব":(page==5?"ইলেকট্রিক মাল":"পৃষ্ঠা "+bn(String.valueOf(page+1)))))));}
     void addPageSelector(int pages){
         rows.addView(label("পৃষ্ঠা নির্বাচন করুন",13,TEAL));
         ArrayList<String> pageNames=new ArrayList<>();
@@ -488,7 +507,7 @@ public class MainActivity extends Activity {
         horizontal.addView(table,new HorizontalScrollView.LayoutParams(-2,-2));
         rows.addView(horizontal,new LinearLayout.LayoutParams(-1,-2));
         if(fixedPage){
-            String noteText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য; কোনো অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"upvc পাতায় ঠিক ৩০টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":"প্লাম্বিং হিসাব পাতায় ঠিক ৩০টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন")));
+            String noteText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য; কোনো অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"upvc পাতায় ঠিক ৩০টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==4?"প্লাম্বিং হিসাব পাতায় ঠিক ৩০টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":"ইলেকট্রিক মাল পাতায় ঠিক ৩৮টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন"))));
             TextView note=label(noteText,12,TEAL);
             note.setGravity(Gravity.CENTER);note.setPadding(0,dp(8),0,dp(2));rows.addView(note);
         }else{

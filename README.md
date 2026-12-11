@@ -78,3 +78,6 @@ Version 4.8: keeps the first three catalogs at 22, 26 and 37 products; replaces 
 
 
 Version 4.9: keeps the first four product pages unchanged (22 + 26 + 37 + 30 rows) and replaces the fifth page with the user's exact 30 plumbing products. Page 5 is named `প্লাম্বিং হিসাব`. All previous fifth-page descriptions, quantities and amounts are discarded, not archived. The first four pages and their existing data remain intact. The memo contains exactly 145 active product rows (22 + 26 + 37 + 30 + 30). Page 5 numbering restarts at 1. Migration tests cover version 11 and older saved memo layouts.
+
+
+Version 4.10: adds page 6 named `ইলেকট্রিক মাল`, using the same memo table design and the exact 38 products supplied by the user. The quantity and amount cells start blank. The previous five pages and their saved data are preserved during version 12 to 13 migration. The memo contains exactly 183 active rows (22 + 26 + 37 + 30 + 30 + 38). Page 6 numbering restarts at 1.
