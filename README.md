@@ -84,3 +84,6 @@ Version 4.10: adds page 6 named `ইলেকট্রিক মাল`, using t
 
 
 Version 4.11 fixes the six-page selector by opening a full selection dialog, ensuring all six page names including `ইলেকট্রিক মাল` are visible and selectable without relying on a clipped dropdown popup. All six catalogs and saved data remain intact (183 product rows total).
+
+
+Version 4.12: adds page 7 named `ইলেকট্রিক মাল-২`, using the same memo table design and the exact 22 products supplied by the user. Quantity and amount cells start blank. The previous six pages and their saved data are preserved during version 13 to 14 migration. The memo contains exactly 205 active product rows (22 + 26 + 37 + 30 + 30 + 38 + 22). Page 7 numbering restarts at 1.

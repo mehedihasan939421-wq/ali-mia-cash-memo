@@ -56,7 +56,7 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
-      - name: Run launcher startup, six-page selector dialog and all six catalog migration tests on Android emulator
+      - name: Run launcher startup, seven-page selector dialog and all seven catalog migration tests on Android emulator
         id: emulator-tests
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
@@ -70,7 +70,7 @@ jobs:
           script: gradle --no-daemon :app:connectedDebugAndroidTest
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.11
+          name: Ali-Mia-Cash-Memo-APK-4.12
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -79,5 +79,5 @@ jobs:
           EMULATOR_TEST_OUTCOME: ${{ steps.emulator-tests.outcome }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="png-v4.11-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.11 — Six-Page Selector Fix" --notes "Version 4.11 fixes the page selector: it now opens a full selection dialog instead of a clipped dropdown popup, so all six page names can be seen and selected without trying to scroll a popup. The sixth page is named ইলেকট্রিক মাল and contains the exact 38 user-supplied products. The memo still contains exactly 183 rows across six pages (22 + 26 + 37 + 30 + 30 + 38). All existing first-five-page data and the electric-page data are preserved during upgrade. Tests verify the page selector list contains all six names and the sixth entry is ইলেকট্রিক মাল, as well as all catalog counts and migrations. Build, lint and APK signature checks must pass. Android emulator tests are attempted; outcome: ${EMULATOR_TEST_OUTCOME}. If hosted emulator service is unavailable, the APK is published as a test build and runtime verification remains outstanding. Preserves autosave, totals, PNG export, responsive layout, Kalpurush font and product artwork. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
+          TAG="png-v4.12-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.12 — Seventh Electric Goods Page" --notes "Version 4.12 adds page 7 named ইলেকট্রিক মাল-২ with the exact 22 electrical wire and tape products supplied by the user. It uses the same memo table design, with exactly one row per product and blank quantity/amount cells. Pages 1-6 and their saved data remain intact. The memo contains exactly 205 product rows (22 + 26 + 37 + 30 + 30 + 38 + 22). Page 7 numbering restarts at 1. Tests verify all seven page names, exact product catalogs and row counts, page-local serial numbering, migration from version 13 preserving all six existing pages, and earlier saved memo migrations. Build, lint and APK signature checks must pass. Android emulator tests are attempted; outcome: ${EMULATOR_TEST_OUTCOME}. If hosted emulator service is unavailable, the APK is published as a test build and runtime verification remains outstanding. Preserves autosave, totals, PNG export, responsive layout, Kalpurush font and product artwork. Supports Android 6.0 (API 23) and newer. Debug-signed test APK; physical-device installation should still be confirmed." --latest
