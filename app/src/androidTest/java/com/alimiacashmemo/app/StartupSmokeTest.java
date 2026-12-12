@@ -337,6 +337,7 @@ public class StartupSmokeTest {
         int pageUnits = (int) Math.floor(842 / (595f / render.width));
         java.util.ArrayList<int[]> ranges = main.planPdfPages(render, pageUnits);
         assertEquals("PDF page planner must omit repeated headers on continuation pages", 2, ranges.size());
+
         assertEquals("First page must start at selected row zero", 0, ranges.get(0)[0]);
         assertEquals("Second page must continue at the exact next selected row",
                 ranges.get(0)[1], ranges.get(1)[0]);

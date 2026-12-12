@@ -111,3 +111,6 @@ Version 4.19: PDF Share is a plain A4 portrait document with white background, b
 
 
 Version 4.20: The PDF shop name, memo details, customer information and table column headings appear on the first page only. Continuation pages start directly with product rows and do not repeat the header or column headings. Product serial numbers continue sequentially across every PDF page; totals appear on the last page. The PDF remains a plain white A4 portrait document with black vector text and a simple table, without raster images or artwork. Existing HD PNG rendering, artwork and HD PNG Share are unchanged. Instrumentation verifies 48 product rows across two A4 portrait pages, continuous serial values 1, 23 and 48 across the page break, vector font resources and zero embedded raster images in the PDF.
+
+
+Version 4.21: Updated the first-page PDF header. Removed the centered "ক্যাশ মেমো" heading, moved the date to the right-hand position aligned with the customer mobile row, and increased the shop title size and bold weight. The PDF remains plain white A4 portrait with black vector text and a simple table. Continuation pages do not repeat the shop/customer header or table heading; product serials remain continuous; totals appear on the last page. HD PNG artwork and sharing are unchanged.

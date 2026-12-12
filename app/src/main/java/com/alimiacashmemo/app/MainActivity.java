@@ -940,9 +940,8 @@ public class MainActivity extends Activity {
 
         // Only the first PDF page carries the shop/customer details and table headings.
         if(firstPage){
-            fit(c,SHOP,54,black,24,22,1008,66,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,SHOP,68,black,24,16,1008,80,true,Layout.Alignment.ALIGN_CENTER);
             c.drawLine(24,104,1032,104,rule);
-            fit(c,"ক্যাশ মেমো",34,black,24,112,1008,48,true,Layout.Alignment.ALIGN_CENTER);
 
             fit(c,"ঠিকানা : "+memo.optString("address"),23,black,35,174,500,42,false,Layout.Alignment.ALIGN_NORMAL);
             fit(c,"মোবাইল : "+memo.optString("shopPhone"),23,black,548,174,480,42,false,Layout.Alignment.ALIGN_NORMAL);
@@ -950,7 +949,7 @@ public class MainActivity extends Activity {
             fit(c,"মেমো নং : "+id().substring(0,8).toUpperCase(Locale.US),
                 23,black,35,226,500,42,false,Layout.Alignment.ALIGN_NORMAL);
             fit(c,"তারিখ : "+bn(memo.optString("date")),
-                23,black,548,226,480,42,false,Layout.Alignment.ALIGN_NORMAL);
+                23,black,548,330,480,42,false,Layout.Alignment.ALIGN_NORMAL);
 
             fit(c,"ক্রেতার নাম : "+memo.optString("customer"),
                 25,black,35,282,993,42,false,Layout.Alignment.ALIGN_NORMAL);
