@@ -60,7 +60,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.25
+          name: Ali-Mia-Cash-Memo-APK-4.26
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -68,5 +68,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="pdf-v4.25-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.25 — Full-Width Shop Title and PDF Subtitle" --notes "Version 4.25: The PDF shop title is larger (92px source size), bold, centered and fitted across the full page width without clipping. Directly below it, the exact requested subtitle reads: অভিজ্ঞ মিস্ত্রি দ্বারা ইলেকট্রিক এবং প্লাম্বার কাজ করানো হয়. The subtitle is centered, black and medium size (30px). The header divider is moved below the subtitle while the information section and table retain clear spacing. Customer mobile stays on the left below customer name; shop phone and date stay on the right. PDF table typography remains larger and bold with measured row heights. A4 portrait, 9 mm margins, vector text/table, continuous serial numbering and header-free continuation pages remain. HD PNG design, artwork, text and sharing are unchanged. Instrumentation checks exact subtitle wording, font sizing, centered width, header spacing, PDF table, 48-row pagination, vector fonts, zero raster images and 9 mm margins. Build, lint, test-source compilation and APK signature checks must pass. Physical-device visual/share verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
+          TAG="pdf-v4.26-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.26 — Correct Due, Refund and No-Deposit Totals" --notes "Version 4.26: Payment summary logic is corrected consistently in the app, PDF and HD PNG. When the deposit field is blank, the deposit value stays blank and the final row reads মোট টাকার পরিমাণ with the full bill total. When bill total exceeds the entered deposit, the final row reads মোট বাকি টাকার পরিমাণ and shows total minus deposit. When deposit exceeds bill total, it reads মোট টাকা (ফেরত) and shows deposit minus total. When equal, it reads মোট বাকি টাকার পরিমাণ and shows zero. An explicitly entered zero is treated as a deposit value, so the full bill remains due. Existing PDF title/subtitle, large vector table text, A4 portrait, 9 mm margins, continuous serial numbering and header-free continuation pages remain. HD PNG layout/artwork remain unchanged; only the total labels/values follow the new logic. Instrumentation tests cover blank deposit, due, refund, exact payment and explicit zero. Build, lint, test-source compilation and APK signature checks must pass. Physical-device visual/share verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest

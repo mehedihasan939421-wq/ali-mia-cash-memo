@@ -295,6 +295,50 @@ public class StartupSmokeTest {
     }
 
     @Test
+    public void testPaymentSummaryHandlesMissingDepositBalanceRefundAndExactPayment() throws Exception {
+        MainActivity main = launchMain();
+        main.memo = main.fresh();
+        JSONObject first = main.items().getJSONObject(0);
+        first.put("quantity", "1");
+        first.put("amount", "78");
+
+        main.memo.put("paid", "");
+        assertEquals("No deposit must show the total amount, not a balance",
+                "মোট টাকার পরিমাণ", main.summaryLabel());
+        assertEquals("No deposit must show the full total amount",
+                "78", main.num(main.summaryValue()));
+        assertEquals("Blank deposit must stay visually blank",
+                "", main.paidDisplay());
+        assertEquals("No-deposit summary UI text",
+                "মোট টাকার পরিমাণ: ৳ ৭৮", main.balance());
+
+        main.memo.put("paid", "50");
+        assertEquals("Lower deposit must show remaining balance",
+                "মোট বাকি টাকার পরিমাণ", main.summaryLabel());
+        assertEquals("Remaining balance must be total minus deposit",
+                "28", main.num(main.summaryValue()));
+
+        main.memo.put("paid", "100");
+        assertEquals("Higher deposit must show refund",
+                "মোট টাকা (ফেরত)", main.summaryLabel());
+        assertEquals("Refund must be deposit minus total",
+                "22", main.num(main.summaryValue()));
+
+        main.memo.put("paid", "78");
+        assertEquals("Exact payment must show zero balance",
+                "মোট বাকি টাকার পরিমাণ", main.summaryLabel());
+        assertEquals("Exact payment difference must be zero",
+                "0", main.num(main.summaryValue()));
+
+        main.memo.put("paid", "0");
+        assertEquals("Explicit zero deposit is a entered deposit and leaves the full amount due",
+                "মোট বাকি টাকার পরিমাণ", main.summaryLabel());
+        assertEquals("Explicit zero deposit leaves full balance",
+                "78", main.num(main.summaryValue()));
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
+    }
+
+    @Test
     public void testPdfExportCreatesShareablePdfAndProviderReportsMimeType() throws Exception {
         MainActivity main = launchMain();
         main.memo = main.fresh();

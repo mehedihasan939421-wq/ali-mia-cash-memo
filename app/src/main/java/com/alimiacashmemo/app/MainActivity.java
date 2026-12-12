@@ -580,7 +580,20 @@ public class MainActivity extends Activity {
         }
     }    BigDecimal sum(){BigDecimal s=BigDecimal.ZERO;for(int i=0;i<items().length();i++){JSONObject row=items().optJSONObject(i);if(isSelectedProduct(row))s=s.add(amount(row.optString("amount")));}return s;}
     BigDecimal paid(){return amount(memo.optString("paid"));}
-    String balance(){BigDecimal d=sum().subtract(paid());return d.signum()<0?"ফেরত টাকা: ৳ "+bn(num(d.abs())):"মোট বাকি টাকা: ৳ "+bn(num(d));}
+    boolean hasPaidAmount(){return !memo.optString("paid","").trim().isEmpty();}
+    String summaryLabel(){
+        if(!hasPaidAmount())return "মোট টাকার পরিমাণ";
+        int comparison=sum().compareTo(paid());
+        if(comparison>0)return "মোট বাকি টাকার পরিমাণ";
+        if(comparison<0)return "মোট টাকা (ফেরত)";
+        return "মোট বাকি টাকার পরিমাণ";
+    }
+    BigDecimal summaryValue(){
+        if(!hasPaidAmount())return sum();
+        return sum().subtract(paid()).abs();
+    }
+    String paidDisplay(){return hasPaidAmount()?bn(num(paid())):"";}
+    String balance(){return summaryLabel()+": ৳ "+bn(num(summaryValue()));}
     boolean validTotals(){if(!validMoney(memo.optString("paid")))return false;for(int i=0;i<items().length();i++){JSONObject row=items().optJSONObject(i);if(isSelectedProduct(row)&&!validMoney(row.optString("amount")))return false;}return true;}
     void refreshTotals(){if(total!=null)total.setText(validTotals()?"টাকার পরিমাণ: ৳ "+bn(num(sum())):"টাকার পরিমাণ সংশোধন করুন");if(due!=null)due.setText(validTotals()?balance():"হিসাব অসম্পূর্ণ");}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
@@ -968,9 +981,8 @@ public class MainActivity extends Activity {
         // Product artwork, totals and the decorative footer appear only on the final page.
         if(finalPage){
             productArtwork(c,pageFooter);
-            BigDecimal rest=sum().subtract(paid());
-            String[] names={"টাকার পরিমাণ","জমা টাকা",rest.signum()<0?"মোট টাকা (ফেরত)":"মোট টাকা"};
-            String[] values={bn(num(sum())),bn(num(paid())),bn(num(rest.abs()))};
+            String[] names={"টাকার পরিমাণ","জমা টাকা",summaryLabel()};
+            String[] values={bn(num(sum())),paidDisplay(),bn(num(summaryValue()))};
             int[] fills={navy,0xffd9f2b7,0xffffeda3};
             int sy=pageFooter+8;
             round(c,591,sy,445,198,17,Color.WHITE);
@@ -1060,10 +1072,8 @@ public class MainActivity extends Activity {
         c.restore();
 
         if(finalPage){
-            BigDecimal rest=sum().subtract(paid());
-            String[] labels={"টাকার পরিমাণ =","জমা টাকা =",
-                rest.signum()<0?"মোট টাকা (ফেরত) =":"মোট টাকা ="};
-            String[] values={bn(num(sum())),bn(num(paid())),bn(num(rest.abs()))};
+            String[] labels={"টাকার পরিমাণ =","জমা টাকা =",summaryLabel()+" ="};
+            String[] values={bn(num(sum())),paidDisplay(),bn(num(summaryValue()))};
             int sy=pageTableBottom+18;
             int x0=548,x1=1036,split=820,rowHeight=50;
             Paint totalsGrid=paint(black);
