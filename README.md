@@ -136,3 +136,5 @@ Version 4.27: The launcher icon now uses the exact user-approved electric/plumbi
 Version 4.28: Android app launcher label is ইলেকট্রিক হিসাব. The icon, package ID, memo data format, PDF/PNG shop title and existing features are unchanged.
 
 Version 4.29: Manual JSON backup and restore through Android Storage Access Framework. Choose Google Drive in the document picker if installed/signed in. Backup contains saved memo records (including customer contact data, unencrypted); keep it private. Restore validates the file before writing, merges new memo IDs, and skips existing IDs without overwrite. Exported PDF and PNG files are not included. No automatic cloud sync. Device/provider testing required.
+
+Version 4.30: Direct Drive Upload via Google Identity Services and Drive API, subject to Google Cloud OAuth setup. See [Drive setup](docs/google-drive-setup.md). Mobile backup and restore remain available.

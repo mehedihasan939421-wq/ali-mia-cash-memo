@@ -70,7 +70,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.29
+          name: Ali-Mia-Cash-Memo-APK-4.30
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -78,5 +78,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="backup-v4.29-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.29 — Drive Backup and Restore" --notes "Version 4.29: Manual JSON backup and non-destructive restore using the Android system document picker. Select Google Drive if available on the phone; no automatic cloud sync or direct Google account access. Restoring skips existing memo IDs and reports counts. Backup includes saved memo records, not exported PNG/PDF files. Existing app label, icon, PDF and PNG features remain unchanged. Instrumentation test sources cover backup validation and non-overwriting merge; device and Drive provider tests remain required. Debug-signed test APK." --latest
+          TAG="backup-v4.30-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.30 — Direct Drive Upload" --notes "Version 4.30: Direct user-authorized Google Drive API upload with server file ID, byte size and checksum verification. Google Cloud OAuth Android client and Drive API must be configured for the APK signing certificate before direct upload works. Mobile JSON backup and non-destructive restore remain available. No automatic background sync. Device OAuth and live upload tests remain required. Debug-signed test APK." --latest
