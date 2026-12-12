@@ -954,7 +954,7 @@ public class MainActivity extends Activity {
             fit(c,"ক্রেতার নাম : "+memo.optString("customer"),
                 25,black,35,282,993,42,false,Layout.Alignment.ALIGN_NORMAL);
             fit(c,"মোবাইল নং : "+memo.optString("phone"),
-                25,black,35,330,993,42,false,Layout.Alignment.ALIGN_NORMAL);
+                25,black,35,330,500,42,false,Layout.Alignment.ALIGN_NORMAL);
             c.drawLine(24,389,1032,389,rule);
         }
 
