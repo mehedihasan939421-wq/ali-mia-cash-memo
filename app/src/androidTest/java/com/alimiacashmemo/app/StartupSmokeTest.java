@@ -121,6 +121,20 @@ public class StartupSmokeTest {
     }
 
     @Test
+    public void testCustomElectricPlumbingLauncherIconIsConfiguredAndLoads() throws Exception {
+        android.content.Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        android.content.pm.ApplicationInfo appInfo = context.getApplicationInfo();
+        assertNotEquals("Application launcher icon must be configured", 0, appInfo.icon);
+        assertNotNull("Launcher icon drawable must load", context.getPackageManager().getApplicationIcon(appInfo));
+        assertTrue("Adaptive launcher icon resource must exist",
+                context.getResources().getIdentifier("ic_launcher", "mipmap", context.getPackageName()) != 0);
+        assertTrue("Round launcher icon resource must exist",
+                context.getResources().getIdentifier("ic_launcher_round", "mipmap", context.getPackageName()) != 0);
+        assertTrue("Vector foreground artwork must exist",
+                context.getResources().getIdentifier("ic_launcher_foreground", "drawable", context.getPackageName()) != 0);
+    }
+
+    @Test
     public void testLauncherStartsAndAllEightCatalogsHaveExactRows() throws Exception {
         MainActivity main = launchMain();
         assertNotNull("Toilet product image did not decode", main.toiletArtwork);

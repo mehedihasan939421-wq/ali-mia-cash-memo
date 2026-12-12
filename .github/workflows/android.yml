@@ -43,6 +43,13 @@ jobs:
           assert data[20] & 0x10, "Motor transparency/alpha channel is missing"
           print(f"Verified transparent motor asset: {width}x{height}")
           PY
+      - name: Verify custom launcher icon source resources
+        run: |
+          test -f app/src/main/res/mipmap-anydpi/ic_launcher.xml
+          test -f app/src/main/res/mipmap-anydpi/ic_launcher_round.xml
+          test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          test -f app/src/main/res/drawable/ic_launcher_foreground.xml
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -60,7 +67,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.26
+          name: Ali-Mia-Cash-Memo-APK-4.27
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -68,5 +75,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="pdf-v4.26-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.26 — Correct Due, Refund and No-Deposit Totals" --notes "Version 4.26: Payment summary logic is corrected consistently in the app, PDF and HD PNG. When the deposit field is blank, the deposit value stays blank and the final row reads মোট টাকার পরিমাণ with the full bill total. When bill total exceeds the entered deposit, the final row reads মোট বাকি টাকার পরিমাণ and shows total minus deposit. When deposit exceeds bill total, it reads মোট টাকা (ফেরত) and shows deposit minus total. When equal, it reads মোট বাকি টাকার পরিমাণ and shows zero. An explicitly entered zero is treated as a deposit value, so the full bill remains due. Existing PDF title/subtitle, large vector table text, A4 portrait, 9 mm margins, continuous serial numbering and header-free continuation pages remain. HD PNG layout/artwork remain unchanged; only the total labels/values follow the new logic. Instrumentation tests cover blank deposit, due, refund, exact payment and explicit zero. Build, lint, test-source compilation and APK signature checks must pass. Physical-device visual/share verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
+          TAG="icon-v4.27-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.27 — Custom Electric and Plumbing Launcher Icon" --notes "Version 4.27: The launcher icon now uses the exact user-approved electric/plumbing artwork: navy rounded-square background, white electrical plug and faucet, yellow lightning bolt and cyan water drop. It is vector-drawn for crisp rendering at every Android launcher density, with a separate adaptive foreground/background for Android 8.0+ and legacy vector launcher resources for older supported Android versions. The icon is set in the application manifest as both standard and round icon. The PDF header, payment summary logic, PDF/vector table, 9 mm margins, HD PNG design and all existing functions are unchanged. Instrumentation checks that the launcher icon resources exist and load. Build, lint, test-source compilation and APK signature checks must pass. Physical-device launcher appearance verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
