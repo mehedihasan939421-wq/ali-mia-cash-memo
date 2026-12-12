@@ -842,11 +842,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    void drawMemoContent(Canvas c,MemoRender r){
-        final int navy=0xff062866,blue=0xff0b4b9d,gold=0xffffd221,black=0xff101820;
+    void drawMemoPage(Canvas c,MemoRender r,int startRow,int endRow,boolean finalPage){
+        final int navy=0xff062866,blue=0xff0b4b9d,black=0xff101820;
         final int[] xs=r.xs;
+        int pageTableBottom=r.tableY+r.headH;
+        for(int i=startRow;i<endRow;i++)pageTableBottom+=r.rowHeights[i];
+        int pageFooter=pageTableBottom+12;
+
+        // Repeat the shop header, memo/date and customer information on every A4 page.
         headerArtwork(c);
-        round(c,202,271,359,51,25,gold);round(c,569,271,285,51,25,gold);
+        round(c,202,271,359,51,25,0xffffd221);round(c,569,271,285,51,25,0xffffd221);
         drawShopTitle(c,Color.WHITE);
         fit(c,"অভিজ্ঞ মিস্ত্রি দ্বারা\nইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।",31,Color.WHITE,210,170,636,91,false,Layout.Alignment.ALIGN_CENTER);
         fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
@@ -861,11 +866,11 @@ public class MainActivity extends Activity {
         fit(c,"ক্রেতার নাম : "+memo.optString("customer"),28,black,42,452,973,41,true,Layout.Alignment.ALIGN_NORMAL);
         fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,494,973,40,false,Layout.Alignment.ALIGN_NORMAL);
 
-        // Text, table fills, borders and grid lines are drawn directly as PDF/vector primitives.
-        round(c,xs[0],r.tableY,xs[4]-xs[0],r.tableBottom-r.tableY,18,Color.WHITE);
+        // Table heading and all row text/lines are drawn as vector PDF content.
+        round(c,xs[0],r.tableY,xs[4]-xs[0],pageTableBottom-r.tableY,18,Color.WHITE);
         c.save();
         Path clip=new Path();
-        clip.addRoundRect(new RectF(xs[0],r.tableY,xs[4],r.tableBottom),18,18,Path.Direction.CW);
+        clip.addRoundRect(new RectF(xs[0],r.tableY,xs[4],pageTableBottom),18,18,Path.Direction.CW);
         c.clipPath(clip);
         gradient(c,xs[0],r.tableY,xs[4]-xs[0],r.headH,blue,navy);
         for(int j=0;j<4;j++){
@@ -873,7 +878,7 @@ public class MainActivity extends Activity {
                 r.tableY+(r.headH-r.headerCells[j].getHeight())/2f);
         }
         int y=r.tableY+r.headH;
-        for(int i=0;i<r.count;i++){
+        for(int i=startRow;i<endRow;i++){
             rect(c,xs[0],y,xs[4]-xs[0],r.rowHeights[i],
                 i%2==0?0xfff4faff:0xffa5d3f7);
             for(int j=0;j<4;j++){
@@ -887,31 +892,38 @@ public class MainActivity extends Activity {
         }
         Paint grid=paint(navy);
         grid.setStyle(Paint.Style.STROKE);grid.setStrokeWidth(2f);grid.setStrokeCap(Paint.Cap.BUTT);
-        for(int j=1;j<4;j++)c.drawLine(xs[j],r.tableY,xs[j],r.tableBottom,grid);
+        for(int j=1;j<4;j++)c.drawLine(xs[j],r.tableY,xs[j],pageTableBottom,grid);
         y=r.tableY+r.headH;
-        if(r.count>0)c.drawLine(xs[0],y,xs[4],y,grid);
-        for(int i=0;i<r.count-1;i++){
+        c.drawLine(xs[0],y,xs[4],y,grid);
+        for(int i=startRow;i<endRow-1;i++){
             y+=r.rowHeights[i];
             c.drawLine(xs[0],y,xs[4],y,grid);
         }
         c.restore();
-        border(c,xs[0],r.tableY,xs[4]-xs[0],r.tableBottom-r.tableY,18,navy);
-        productArtwork(c,r.footer);
+        border(c,xs[0],r.tableY,xs[4]-xs[0],pageTableBottom-r.tableY,18,navy);
 
-        BigDecimal rest=sum().subtract(paid());
-        String[] names={"টাকার পরিমাণ","জমা টাকা",rest.signum()<0?"মোট টাকা (ফেরত)":"মোট টাকা"};
-        String[] values={bn(num(sum())),bn(num(paid())),bn(num(rest.abs()))};
-        int[] fills={navy,0xffd9f2b7,0xffffeda3};
-        int sy=r.footer+8;
-        round(c,591,sy,445,198,17,Color.WHITE);
-        for(int i=0;i<3;i++){
-            rect(c,593,sy+i*66,244,66,fills[i]);
-            fit(c,names[i]+" =",28,i==0?Color.WHITE:black,599,sy+i*66,232,66,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,values[i],29,black,842,sy+i*66,187,66,true,Layout.Alignment.ALIGN_CENTER);
-            if(i>0)rect(c,593,sy+i*66,441,2,navy);
+        // Product artwork, totals and the decorative footer appear only on the final page.
+        if(finalPage){
+            productArtwork(c,pageFooter);
+            BigDecimal rest=sum().subtract(paid());
+            String[] names={"টাকার পরিমাণ","জমা টাকা",rest.signum()<0?"মোট টাকা (ফেরত)":"মোট টাকা"};
+            String[] values={bn(num(sum())),bn(num(paid())),bn(num(rest.abs()))};
+            int[] fills={navy,0xffd9f2b7,0xffffeda3};
+            int sy=pageFooter+8;
+            round(c,591,sy,445,198,17,Color.WHITE);
+            for(int i=0;i<3;i++){
+                rect(c,593,sy+i*66,244,66,fills[i]);
+                fit(c,names[i]+" =",28,i==0?Color.WHITE:black,599,sy+i*66,232,66,true,Layout.Alignment.ALIGN_CENTER);
+                fit(c,values[i],29,black,842,sy+i*66,187,66,true,Layout.Alignment.ALIGN_CENTER);
+                if(i>0)rect(c,593,sy+i*66,441,2,navy);
+            }
+            rect(c,837,sy,2,198,navy);border(c,591,sy,445,198,17,navy);
+            footerArtwork(c,pageFooter+265);
         }
-        rect(c,837,sy,2,198,navy);border(c,591,sy,445,198,17,navy);
-        footerArtwork(c,r.footer+265);
+    }
+
+    void drawMemoContent(Canvas c,MemoRender r){
+        drawMemoPage(c,r,0,r.count,true);
     }
 
     Bitmap makeMemoBitmap()throws Exception{
@@ -942,26 +954,75 @@ public class MainActivity extends Activity {
             return f;
         }finally{bmp.recycle();}
     }
+    ArrayList<int[]> planPdfPages(MemoRender render,int pageUnits)throws IOException{
+        ArrayList<int[]> ranges=new ArrayList<>();
+        int normalCapacity=pageUnits-render.tableY-render.headH;
+        int finalCapacity=normalCapacity-12-353;
+        if(normalCapacity<=0||finalCapacity<0)throw new IOException("A4 page has no room for memo content");
+
+        int totalUnits=0;
+        for(int h:render.rowHeights)totalUnits+=h;
+        int pageCount=1;
+        if(totalUnits>finalCapacity){
+            int extra=totalUnits-finalCapacity;
+            pageCount+=(extra+normalCapacity-1)/normalCapacity;
+        }
+        if(pageCount>100)throw new IOException("Memo requires too many PDF pages");
+
+        int start=0;
+        int remainingUnits=totalUnits;
+        int normalPagesLeft=pageCount-1;
+        while(normalPagesLeft>0){
+            int target=(remainingUnits-finalCapacity+normalPagesLeft-1)/normalPagesLeft;
+            int minimumRequired=remainingUnits-(normalPagesLeft-1)*normalCapacity-finalCapacity;
+            target=Math.max(target,Math.max(0,minimumRequired));
+
+            int used=0,end=start;
+            while(end<render.count&&used<target){
+                int rowHeight=render.rowHeights[end];
+                if(used+rowHeight>normalCapacity)break;
+                used+=rowHeight;
+                end++;
+            }
+            if(end==start)throw new IOException("A product row is taller than an A4 page");
+            remainingUnits-=used;
+            int capacityLeft=(normalPagesLeft-1)*normalCapacity+finalCapacity;
+            if(remainingUnits>capacityLeft)throw new IOException("Could not paginate all product rows safely");
+            ranges.add(new int[]{start,end});
+            start=end;
+            normalPagesLeft--;
+        }
+
+        int finalUsed=0;
+        for(int i=start;i<render.count;i++)finalUsed+=render.rowHeights[i];
+        if(finalUsed>finalCapacity)throw new IOException("Final-page totals would be clipped");
+        ranges.add(new int[]{start,render.count});
+        return ranges;
+    }
+
     File makePdf()throws Exception{
         MemoRender render=new MemoRender();
+        final int pageWidth=595;  // A4 portrait width in PDF points.
+        final int pageHeight=842; // A4 portrait height in PDF points.
+        final float pointsPerUnit=pageWidth/(float)render.width;
+        final int pageUnits=(int)Math.floor(pageHeight/pointsPerUnit);
+        ArrayList<int[]> pageRanges=planPdfPages(render,pageUnits);
+
         PdfDocument pdf=new PdfDocument();
         try{
-            final int pageWidth=595;
-            final float pointsPerUnit=pageWidth/(float)render.width;
-            final int pageHeight=Math.max(1,(int)Math.ceil(render.height*pointsPerUnit));
-            if(pageHeight>14000)throw new IOException("PDF page is too tall");
-            PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(pageWidth,pageHeight,1).create();
-            PdfDocument.Page page=pdf.startPage(info);
-            Canvas canvas=page.getCanvas();
-            canvas.drawColor(0xfff8fcff);
-            canvas.save();
-            canvas.scale(pointsPerUnit,pointsPerUnit);
-            // Do not create or embed a full-page bitmap: Bengali/English text,
-            // table cells, rules, borders, totals and decorative shapes stay vector.
-            // Only the two supplied product photographs remain raster images.
-            drawMemoContent(canvas,render);
-            canvas.restore();
-            pdf.finishPage(page);
+            for(int pageIndex=0;pageIndex<pageRanges.size();pageIndex++){
+                int[] range=pageRanges.get(pageIndex);
+                PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(
+                    pageWidth,pageHeight,pageIndex+1).create();
+                PdfDocument.Page page=pdf.startPage(info);
+                Canvas canvas=page.getCanvas();
+                canvas.drawColor(0xfff8fcff);
+                canvas.save();
+                canvas.scale(pointsPerUnit,pointsPerUnit);
+                drawMemoPage(canvas,render,range[0],range[1],pageIndex==pageRanges.size()-1);
+                canvas.restore();
+                pdf.finishPage(page);
+            }
 
             File d=new File(getCacheDir(),"memos");
             d.mkdirs();

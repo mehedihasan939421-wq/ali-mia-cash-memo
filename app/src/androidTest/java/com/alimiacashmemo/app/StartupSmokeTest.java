@@ -299,7 +299,7 @@ public class StartupSmokeTest {
         MainActivity main = launchMain();
         main.memo = main.fresh();
         JSONArray rows = main.items();
-        for (int i = 0; i < 56; i++) {
+        for (int i = 0; i < 48; i++) {
             JSONObject row = rows.getJSONObject(i);
             row.put("quantity", "1");
             row.put("amount", "10");
@@ -328,6 +328,16 @@ public class StartupSmokeTest {
         while (imageMatcher.find()) embeddedImageCount++;
         assertTrue("PDF must not embed the entire memo as a single raster image",
                 embeddedImageCount <= 4);
+        java.util.regex.Matcher pageMatcher =
+                java.util.regex.Pattern.compile("/Type\\s*/Page\\b").matcher(pdfSource);
+        int pageCount = 0;
+        while (pageMatcher.find()) pageCount++;
+        assertEquals("48 product rows must be split across three A4 pages", 3, pageCount);
+        java.util.regex.Matcher mediaBoxMatcher =
+                java.util.regex.Pattern.compile("/MediaBox\\s*\\[\\s*0\\s+0\\s+595(?:\\.0)?\\s+842(?:\\.0)?\\s*\\]").matcher(pdfSource);
+        int portraitPageCount = 0;
+        while (mediaBoxMatcher.find()) portraitPageCount++;
+        assertEquals("Every PDF page must use A4 portrait dimensions", 3, portraitPageCount);
 
         Uri uri = Uri.parse("content://com.alimiacashmemo.ap2.png/" + pdf.getName());
         assertEquals("MemoProvider must report PDF MIME type", "application/pdf",

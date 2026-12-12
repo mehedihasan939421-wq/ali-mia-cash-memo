@@ -60,7 +60,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.17
+          name: Ali-Mia-Cash-Memo-APK-4.18
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -68,5 +68,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="pdf-v4.17-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.17 — Vector PDF Export" --notes "Version 4.17 draws PDF text, table cells, grid lines, borders, totals and decorative artwork directly to the Android PDF canvas as vector content; it no longer embeds the full memo as a single bitmap. Only the supplied toilet and water-pump product photographs remain raster images. The existing HD PNG renderer and HD PNG Share action remain unchanged. Instrumentation assertions check PDF font resources and prevent a full-page raster export, plus provider MIME type and existing PNG resolution. Build, lint, test-source compilation and APK signature checks must pass. Hosted Android emulator runtime tests are unavailable in this runner; install on a physical Android device to confirm share-sheet behavior and visual output. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
+          TAG="pdf-v4.18-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.18 — A4 Portrait PDF" --notes "Version 4.18 exports A4 portrait PDF pages with automatic product-row pagination. The shop/memo/customer header and table column heading repeat on every page; product rows are never split; product artwork, totals and footer appear only on the final page. Text and table remain vector content. HD PNG rendering and HD PNG Share are unchanged. Instrumentation checks 48 rows across three A4 portrait pages, vector font resources and raster-image limits. Build, lint, test-source compilation and APK signature checks must pass. Physical-device share/visual verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
