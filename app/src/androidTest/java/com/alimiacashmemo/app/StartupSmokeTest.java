@@ -343,18 +343,27 @@ public class StartupSmokeTest {
                 226, MainActivity.PDF_DATE_Y);
         assertEquals("PDF date must use the full right-side layout width",
                 488, MainActivity.PDF_DATE_WIDTH);
-        assertEquals("Customer mobile number must move to the right of customer name",
-                548, MainActivity.PDF_CUSTOMER_PHONE_X);
-        assertEquals("Customer mobile number must share the customer-name row",
-                282, MainActivity.PDF_CUSTOMER_PHONE_Y);
-        assertEquals("Customer mobile number must use the full right-side layout width",
-                488, MainActivity.PDF_CUSTOMER_PHONE_WIDTH);
-        assertEquals("Date and both mobile fields must share one right alignment edge",
+        assertEquals("Customer mobile number must be on the left side",
+                MainActivity.PDF_LEFT_X, MainActivity.PDF_CUSTOMER_PHONE_X);
+        assertTrue("Customer mobile number must appear below the customer name",
+                MainActivity.PDF_CUSTOMER_PHONE_Y > MainActivity.PDF_CUSTOMER_Y);
+        assertEquals("Customer mobile number must use the left-side layout width",
+                MainActivity.PDF_LEFT_WIDTH, MainActivity.PDF_CUSTOMER_PHONE_WIDTH);
+        assertEquals("Date must remain aligned to the far-right edge",
                 MainActivity.PDF_RIGHT_X + MainActivity.PDF_RIGHT_WIDTH,
                 MainActivity.PDF_DATE_X + MainActivity.PDF_DATE_WIDTH);
-        assertEquals("Customer mobile number must share the same right alignment edge",
-                MainActivity.PDF_RIGHT_X + MainActivity.PDF_RIGHT_WIDTH,
-                MainActivity.PDF_CUSTOMER_PHONE_X + MainActivity.PDF_CUSTOMER_PHONE_WIDTH);
+        assertEquals("PDF table header text must be larger",
+                31, MainActivity.PDF_TABLE_HEADER_FONT_SIZE);
+        assertEquals("PDF table body text must be larger and bold",
+                29, MainActivity.PDF_TABLE_BODY_FONT_SIZE);
+        assertEquals("PDF table must retain a readable minimum row height",
+                46, MainActivity.PDF_TABLE_ROW_MIN_HEIGHT);
+        assertNotNull("PDF must use its own table text layouts",
+                render.pdfCells[0][1]);
+        assertTrue("PDF-specific row height must accommodate its larger text",
+                render.pdfRowHeights[0] >= MainActivity.PDF_TABLE_ROW_MIN_HEIGHT);
+        assertNotSame("Larger PDF text must not change HD PNG text layouts",
+                render.cells[0][1], render.pdfCells[0][1]);
         assertEquals("Shop title must use the full PDF canvas width",
                 1056, MainActivity.PDF_TITLE_WIDTH);
         assertTrue("PDF shop title must be bold and large",
@@ -377,6 +386,7 @@ public class StartupSmokeTest {
         assertEquals("Every selected product must appear on the final page range", 48, ranges.get(1)[1]);
         assertEquals("First selected product serial", "১", render.cells[0][0].getText().toString());
         assertEquals("Serial continues after the PDF page break", "২৩", render.cells[22][0].getText().toString());
+        assertEquals("PDF uses the same continuous serial number after a page break", "২৩", render.pdfCells[22][0].getText().toString());
         assertEquals("Last selected product keeps its continuous serial", "৪৮", render.cells[47][0].getText().toString());
         java.util.regex.Matcher mediaBoxMatcher =
                 java.util.regex.Pattern.compile("/MediaBox\\s*\\[\\s*0\\s+0\\s+595(?:\\.0)?\\s+842(?:\\.0)?\\s*\\]").matcher(pdfSource);

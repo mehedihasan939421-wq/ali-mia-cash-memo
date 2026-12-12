@@ -19,16 +19,18 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
-    static final int PDF_FIRST_TABLE_Y=410, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=180;
+    static final int PDF_FIRST_TABLE_Y=410, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=168;
     static final float PDF_MARGIN_MM=9f;
     static final int PDF_TITLE_SIZE=80, PDF_TITLE_X=0, PDF_TITLE_Y=8, PDF_TITLE_WIDTH=1056, PDF_TITLE_HEIGHT=100;
     static final int PDF_INFO_FONT_SIZE=32;
+    static final int PDF_TABLE_HEADER_FONT_SIZE=31, PDF_TABLE_BODY_FONT_SIZE=29;
+    static final int PDF_TABLE_ROW_MIN_HEIGHT=46, PDF_TABLE_PAD_Y=3;
     static final int PDF_LEFT_X=35, PDF_LEFT_WIDTH=500;
     static final int PDF_RIGHT_X=548, PDF_RIGHT_WIDTH=488;
     static final int PDF_ADDRESS_Y=174, PDF_MEMO_Y=226, PDF_CUSTOMER_Y=282, PDF_HEADER_RULE_Y=389;
     static final int PDF_DATE_X=PDF_RIGHT_X, PDF_DATE_Y=PDF_MEMO_Y, PDF_DATE_WIDTH=PDF_RIGHT_WIDTH;
-    static final int PDF_CUSTOMER_PHONE_X=PDF_RIGHT_X, PDF_CUSTOMER_PHONE_Y=PDF_CUSTOMER_Y,
-        PDF_CUSTOMER_PHONE_WIDTH=PDF_RIGHT_WIDTH;
+    static final int PDF_CUSTOMER_PHONE_X=PDF_LEFT_X, PDF_CUSTOMER_PHONE_Y=330,
+        PDF_CUSTOMER_PHONE_WIDTH=PDF_LEFT_WIDTH;
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int SAVE_PNG=42, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=30, FIFTH_PAGE_SIZE=30, SIXTH_PAGE_SIZE=38, SEVENTH_PAGE_SIZE=22, EIGHTH_PAGE_SIZE=46, PAGE_COUNT=8;
     static final String[] FIRST_PAGE_PRODUCTS={"১১/৪ পাইপ","১১/৪ এলবো","১১/৪ টি","১১/৪ সকেট","১১/৪ নিপেল","১১/৪ ইউনিয়ন","১১/৪ ৪৫ডিগ্রি এলবো","১১/৪ টাংকি ফিটিং","১১/৪ বল বাল্প","১১/৪ femel সকেট","১১/৪ mel সকেট","১১/৪×১\" টি","১১/৪×১\" সকেট","১১/৪×১\" এলবো","১১/৪ কেলাম","১১/৪ স্ক্রপ","রয়েল প্লাক","১০০০লিটার টাংকি 3 লেয়ার","৫০০লিটার টাংকি ৩লেয়ার","১১/৪ বোনফ্লাক","ঘ্যেটেপ","cpvc ২০০গাম"};
@@ -835,8 +837,10 @@ public class MainActivity extends Activity {
         final StaticLayout[] headerCells=new StaticLayout[4];
         final StaticLayout[] pdfHeaderCells=new StaticLayout[4];
         final StaticLayout[][] cells;
+        final StaticLayout[][] pdfCells;
         final int[] rowHeights;
-        final int count,headH,tableBottom,footer,height;
+        final int[] pdfRowHeights;
+        final int count,headH,pdfHeadH,tableBottom,footer,height;
 
         MemoRender()throws IOException{
             final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ","টাকা"};
@@ -848,17 +852,24 @@ public class MainActivity extends Activity {
             count=filledRows.size();
             if(count>500)throw new IOException("Too many rows");
             cells=new StaticLayout[count][4];
+            pdfCells=new StaticLayout[count][4];
             rowHeights=new int[count];
+            pdfRowHeights=new int[count];
             int measuredHeadHeight=66;
+            int measuredPdfHeadHeight=66;
             for(int j=0;j<4;j++){
+                int cellWidth=xs[j+1]-xs[j]-2*padX;
                 headerCells[j]=colored(heads[j],27,Color.WHITE,
-                    xs[j+1]-xs[j]-2*padX,true,Layout.Alignment.ALIGN_CENTER);
-                pdfHeaderCells[j]=colored(heads[j],27,Color.BLACK,
-                    xs[j+1]-xs[j]-2*padX,true,Layout.Alignment.ALIGN_CENTER);
+                    cellWidth,true,Layout.Alignment.ALIGN_CENTER);
+                pdfHeaderCells[j]=colored(heads[j],PDF_TABLE_HEADER_FONT_SIZE,Color.BLACK,
+                    cellWidth,true,Layout.Alignment.ALIGN_CENTER);
                 measuredHeadHeight=Math.max(measuredHeadHeight,
                     headerCells[j].getHeight()+2*padY);
+                measuredPdfHeadHeight=Math.max(measuredPdfHeadHeight,
+                    pdfHeaderCells[j].getHeight()+2*PDF_TABLE_PAD_Y);
             }
             headH=measuredHeadHeight;
+            pdfHeadH=measuredPdfHeadHeight;
             int measuredTableBottom=tableY+headH;
             for(int i=0;i<count;i++){
                 JSONObject o=filledRows.get(i);
@@ -868,12 +879,19 @@ public class MainActivity extends Activity {
                 String[] values={bn(String.valueOf(i+1)),desc,qty,
                     raw.trim().isEmpty()?"":bn(num(amount(raw)))};
                 rowHeights[i]=46;
+                pdfRowHeights[i]=PDF_TABLE_ROW_MIN_HEIGHT;
                 for(int j=0;j<4;j++){
-                    // Measure the complete wrapped text; never ellipsize or flatten it.
+                    int cellWidth=xs[j+1]-xs[j]-2*padX;
+                    // The PNG keeps its established typography and spacing.
                     cells[i][j]=colored(values[j],25f,0xff101820,
-                        xs[j+1]-xs[j]-2*padX,false,Layout.Alignment.ALIGN_CENTER);
+                        cellWidth,false,Layout.Alignment.ALIGN_CENTER);
                     rowHeights[i]=Math.max(rowHeights[i],
                         cells[i][j].getHeight()+2*padY);
+                    // PDF uses its own larger, bold vector text layouts.
+                    pdfCells[i][j]=colored(values[j],PDF_TABLE_BODY_FONT_SIZE,Color.BLACK,
+                        cellWidth,true,Layout.Alignment.ALIGN_CENTER);
+                    pdfRowHeights[i]=Math.max(pdfRowHeights[i],
+                        pdfCells[i][j].getHeight()+2*PDF_TABLE_PAD_Y);
                 }
                 measuredTableBottom+=rowHeights[i];
             }
@@ -968,9 +986,9 @@ public class MainActivity extends Activity {
         final int black=Color.BLACK;
         final int[] xs=r.xs;
         final int tableY=firstPage?PDF_FIRST_TABLE_Y:PDF_CONTINUATION_TABLE_Y;
-        final int rowStartY=tableY+(firstPage?r.headH:0);
+        final int rowStartY=tableY+(firstPage?r.pdfHeadH:0);
         int pageTableBottom=rowStartY;
-        for(int i=startRow;i<endRow;i++)pageTableBottom+=r.rowHeights[i];
+        for(int i=startRow;i<endRow;i++)pageTableBottom+=r.pdfRowHeights[i];
 
         Paint rule=paint(black);
         rule.setStyle(Paint.Style.STROKE);
@@ -997,7 +1015,7 @@ public class MainActivity extends Activity {
                 PDF_INFO_FONT_SIZE,black,PDF_LEFT_X,PDF_CUSTOMER_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
             fitSingleLine(c,"মোবাইল নং : "+memo.optString("phone"),
                 PDF_INFO_FONT_SIZE,black,PDF_CUSTOMER_PHONE_X,PDF_CUSTOMER_PHONE_Y,
-                PDF_CUSTOMER_PHONE_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
+                PDF_CUSTOMER_PHONE_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
             c.drawLine(24,PDF_HEADER_RULE_Y,1032,PDF_HEADER_RULE_Y,rule);
         }
 
@@ -1007,19 +1025,19 @@ public class MainActivity extends Activity {
         if(firstPage){
             for(int j=0;j<4;j++){
                 draw(c,r.pdfHeaderCells[j],xs[j]+r.padX,
-                    tableY+(r.headH-r.pdfHeaderCells[j].getHeight())/2f);
+                    tableY+(r.pdfHeadH-r.pdfHeaderCells[j].getHeight())/2f);
             }
         }
         int y=rowStartY;
         for(int i=startRow;i<endRow;i++){
             for(int j=0;j<4;j++){
                 c.save();
-                c.clipRect(xs[j]+2,y+2,xs[j+1]-2,y+r.rowHeights[i]-2);
-                draw(c,r.cells[i][j],xs[j]+r.padX,
-                    y+(r.rowHeights[i]-r.cells[i][j].getHeight())/2f);
+                c.clipRect(xs[j]+2,y+2,xs[j+1]-2,y+r.pdfRowHeights[i]-2);
+                draw(c,r.pdfCells[i][j],xs[j]+r.padX,
+                    y+(r.pdfRowHeights[i]-r.pdfCells[i][j].getHeight())/2f);
                 c.restore();
             }
-            y+=r.rowHeights[i];
+            y+=r.pdfRowHeights[i];
         }
         Paint grid=paint(black);
         grid.setStyle(Paint.Style.STROKE);
@@ -1030,7 +1048,7 @@ public class MainActivity extends Activity {
         if(firstPage)c.drawLine(xs[0],rowStartY,xs[4],rowStartY,grid);
         y=rowStartY;
         for(int i=startRow;i<endRow-1;i++){
-            y+=r.rowHeights[i];
+            y+=r.pdfRowHeights[i];
             c.drawLine(xs[0],y,xs[4],y,grid);
         }
         c.restore();
@@ -1049,9 +1067,9 @@ public class MainActivity extends Activity {
             c.drawLine(split,sy,split,sy+rowHeight*3,totalsGrid);
             for(int i=0;i<3;i++){
                 if(i>0)c.drawLine(x0,sy+i*rowHeight,x1,sy+i*rowHeight,totalsGrid);
-                fit(c,labels[i],24,black,x0+6,sy+i*rowHeight+2,split-x0-12,rowHeight-4,
-                    false,Layout.Alignment.ALIGN_CENTER);
-                fit(c,values[i],25,black,split+6,sy+i*rowHeight+2,x1-split-12,rowHeight-4,
+                fit(c,labels[i],27,black,x0+6,sy+i*rowHeight+2,split-x0-12,rowHeight-4,
+                    true,Layout.Alignment.ALIGN_CENTER);
+                fit(c,values[i],28,black,split+6,sy+i*rowHeight+2,x1-split-12,rowHeight-4,
                     true,Layout.Alignment.ALIGN_CENTER);
             }
         }
@@ -1091,7 +1109,7 @@ public class MainActivity extends Activity {
     }
     ArrayList<int[]> planPdfPages(MemoRender render,int pageUnits)throws IOException{
         ArrayList<int[]> ranges=new ArrayList<>();
-        int firstNormalCapacity=pageUnits-PDF_FIRST_TABLE_Y-render.headH;
+        int firstNormalCapacity=pageUnits-PDF_FIRST_TABLE_Y-render.pdfHeadH;
         int firstFinalCapacity=firstNormalCapacity-PDF_FINAL_EXTRA;
         int continuationNormalCapacity=pageUnits-PDF_CONTINUATION_TABLE_Y;
         int continuationFinalCapacity=continuationNormalCapacity-PDF_FINAL_EXTRA;
@@ -1100,7 +1118,7 @@ public class MainActivity extends Activity {
             throw new IOException("A4 page has no room for memo content");
 
         int totalUnits=0;
-        for(int h:render.rowHeights)totalUnits+=h;
+        for(int h:render.pdfRowHeights)totalUnits+=h;
         if(totalUnits<=firstFinalCapacity){
             ranges.add(new int[]{0,render.count});
             return ranges;
@@ -1111,11 +1129,11 @@ public class MainActivity extends Activity {
         int firstUsed=0;
         // Reserve at least one selected product for the final page when totals do not fit on page one.
         while(start<render.count&&start<render.count-1&&
-              firstUsed+render.rowHeights[start]<=firstNormalCapacity){
-            firstUsed+=render.rowHeights[start];
+              firstUsed+render.pdfRowHeights[start]<=firstNormalCapacity){
+            firstUsed+=render.pdfRowHeights[start];
             start++;
         }
-        if(start==0&&render.count>0&&render.rowHeights[0]>continuationNormalCapacity)
+        if(start==0&&render.count>0&&render.pdfRowHeights[0]>continuationNormalCapacity)
             throw new IOException("A product row is taller than an A4 continuation page");
         ranges.add(new int[]{0,start});
         remainingUnits-=firstUsed;
@@ -1124,13 +1142,13 @@ public class MainActivity extends Activity {
             int used=0,end=start;
             // Keep at least one product row for the final page whenever possible.
             while(end<render.count&&end<render.count-1&&
-                  used+render.rowHeights[end]<=continuationNormalCapacity){
-                used+=render.rowHeights[end];
+                  used+render.pdfRowHeights[end]<=continuationNormalCapacity){
+                used+=render.pdfRowHeights[end];
                 end++;
             }
             if(end==start){
-                if(start<render.count&&render.rowHeights[start]<=continuationNormalCapacity){
-                    used=render.rowHeights[start];
+                if(start<render.count&&render.pdfRowHeights[start]<=continuationNormalCapacity){
+                    used=render.pdfRowHeights[start];
                     end++;
                 }else{
                     throw new IOException("A product row is taller than an A4 continuation page");
@@ -1142,7 +1160,7 @@ public class MainActivity extends Activity {
         }
 
         int finalUsed=0;
-        for(int i=start;i<render.count;i++)finalUsed+=render.rowHeights[i];
+        for(int i=start;i<render.count;i++)finalUsed+=render.pdfRowHeights[i];
         if(finalUsed>continuationFinalCapacity)
             throw new IOException("Final-page totals would be clipped");
         ranges.add(new int[]{start,render.count});

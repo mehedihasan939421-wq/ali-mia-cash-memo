@@ -60,7 +60,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.23
+          name: Ali-Mia-Cash-Memo-APK-4.24
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -68,5 +68,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="pdf-v4.23-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.23 — Larger Header Text and Right-Aligned Customer Phone" --notes "Version 4.23: All information inside the first-page PDF header/customer area is larger (32px source size), bold, single-line and safely fitted so it does not wrap or clip. Three aligned rows show shop address with shop phone, memo number with date, and customer name with customer mobile. Customer mobile is moved to the right side, aligned to the same right edge as the date and shop phone. The shop title remains full-width and bold. Every A4 portrait page keeps an exact 9 mm outer margin on all four sides. PDF text and table remain vector content with no raster images. Continuation pages omit the first-page header and table heading; serial numbering remains continuous; totals appear on the last page. HD PNG artwork and sharing are unchanged. Instrumentation checks header font sizing, paired row positions, common right alignment, 48 rows, A4 page sizes, vector fonts, zero raster images and 9 mm margins. Build, lint, test-source compilation and APK signature checks must pass. Physical-device visual/share verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
+          TAG="pdf-v4.24-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.24 — Left Customer Phone and Larger PDF Table Text" --notes "Version 4.24: The customer mobile number is moved to the left column below the customer name. The PDF product table uses separate, larger and bold vector text layouts: 31px headers and 29px body text, with row heights measured to fit wrapped product names without clipping. Totals labels and values are also larger and bold. The HD PNG artwork, table typography, and sharing remain unchanged; PDF-only layouts and pagination are separate from PNG rendering. The first-page shop title and header layout remain as in 4.23. Every A4 portrait page keeps a 9 mm outer margin. Continuation pages omit the first-page header and table heading; serial numbering remains continuous; totals appear on the last page. Instrumentation checks left-side customer phone, larger PDF-specific table text, unchanged PNG layouts, 48-row pagination, A4 dimensions, vector fonts, zero raster images and 9 mm margins. Build, lint, test-source compilation and APK signature checks must pass. Physical-device visual/share verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
