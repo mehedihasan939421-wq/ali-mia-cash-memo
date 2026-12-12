@@ -22,7 +22,13 @@ public class MainActivity extends Activity {
     static final int PDF_FIRST_TABLE_Y=410, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=180;
     static final float PDF_MARGIN_MM=9f;
     static final int PDF_TITLE_SIZE=80, PDF_TITLE_X=0, PDF_TITLE_Y=8, PDF_TITLE_WIDTH=1056, PDF_TITLE_HEIGHT=100;
-    static final int PDF_DATE_X=760, PDF_DATE_Y=330, PDF_DATE_WIDTH=276;
+    static final int PDF_INFO_FONT_SIZE=32;
+    static final int PDF_LEFT_X=35, PDF_LEFT_WIDTH=500;
+    static final int PDF_RIGHT_X=548, PDF_RIGHT_WIDTH=488;
+    static final int PDF_ADDRESS_Y=174, PDF_MEMO_Y=226, PDF_CUSTOMER_Y=282, PDF_HEADER_RULE_Y=389;
+    static final int PDF_DATE_X=PDF_RIGHT_X, PDF_DATE_Y=PDF_MEMO_Y, PDF_DATE_WIDTH=PDF_RIGHT_WIDTH;
+    static final int PDF_CUSTOMER_PHONE_X=PDF_RIGHT_X, PDF_CUSTOMER_PHONE_Y=PDF_CUSTOMER_Y,
+        PDF_CUSTOMER_PHONE_WIDTH=PDF_RIGHT_WIDTH;
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int SAVE_PNG=42, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=30, FIFTH_PAGE_SIZE=30, SIXTH_PAGE_SIZE=38, SEVENTH_PAGE_SIZE=22, EIGHTH_PAGE_SIZE=46, PAGE_COUNT=8;
     static final String[] FIRST_PAGE_PRODUCTS={"১১/৪ পাইপ","১১/৪ এলবো","১১/৪ টি","১১/৪ সকেট","১১/৪ নিপেল","১১/৪ ইউনিয়ন","১১/৪ ৪৫ডিগ্রি এলবো","১১/৪ টাংকি ফিটিং","১১/৪ বল বাল্প","১১/৪ femel সকেট","১১/৪ mel সকেট","১১/৪×১\" টি","১১/৪×১\" সকেট","১১/৪×১\" এলবো","১১/৪ কেলাম","১১/৪ স্ক্রপ","রয়েল প্লাক","১০০০লিটার টাংকি 3 লেয়ার","৫০০লিটার টাংকি ৩লেয়ার","১১/৪ বোনফ্লাক","ঘ্যেটেপ","cpvc ২০০গাম"};
@@ -975,19 +981,24 @@ public class MainActivity extends Activity {
             fitSingleLine(c,SHOP,PDF_TITLE_SIZE,black,PDF_TITLE_X,PDF_TITLE_Y,PDF_TITLE_WIDTH,PDF_TITLE_HEIGHT,true,Layout.Alignment.ALIGN_CENTER);
             c.drawLine(0,116,1056,116,rule);
 
-            fit(c,"ঠিকানা : "+memo.optString("address"),23,black,35,174,500,42,false,Layout.Alignment.ALIGN_NORMAL);
-            fit(c,"মোবাইল : "+memo.optString("shopPhone"),23,black,548,174,480,42,false,Layout.Alignment.ALIGN_NORMAL);
+            // Three balanced rows: shop address/phone, memo/date, customer name/phone.
+            // Every field is large, bold, single-line and right-side values share one alignment edge.
+            fitSingleLine(c,"ঠিকানা : "+memo.optString("address"),
+                PDF_INFO_FONT_SIZE,black,PDF_LEFT_X,PDF_ADDRESS_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
+            fitSingleLine(c,"মোবাইল : "+memo.optString("shopPhone"),
+                PDF_INFO_FONT_SIZE,black,PDF_RIGHT_X,PDF_ADDRESS_Y,PDF_RIGHT_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
 
-            fit(c,"মেমো নং : "+id().substring(0,8).toUpperCase(Locale.US),
-                23,black,35,226,500,42,false,Layout.Alignment.ALIGN_NORMAL);
+            fitSingleLine(c,"মেমো নং : "+id().substring(0,8).toUpperCase(Locale.US),
+                PDF_INFO_FONT_SIZE,black,PDF_LEFT_X,PDF_MEMO_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
             fitSingleLine(c,"তারিখ : "+bn(memo.optString("date")),
-                23,black,PDF_DATE_X,PDF_DATE_Y,PDF_DATE_WIDTH,42,false,Layout.Alignment.ALIGN_OPPOSITE);
+                PDF_INFO_FONT_SIZE,black,PDF_DATE_X,PDF_DATE_Y,PDF_DATE_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
 
-            fit(c,"ক্রেতার নাম : "+memo.optString("customer"),
-                25,black,35,282,993,42,false,Layout.Alignment.ALIGN_NORMAL);
-            fit(c,"মোবাইল নং : "+memo.optString("phone"),
-                25,black,35,330,500,42,false,Layout.Alignment.ALIGN_NORMAL);
-            c.drawLine(24,389,1032,389,rule);
+            fitSingleLine(c,"ক্রেতার নাম : "+memo.optString("customer"),
+                PDF_INFO_FONT_SIZE,black,PDF_LEFT_X,PDF_CUSTOMER_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
+            fitSingleLine(c,"মোবাইল নং : "+memo.optString("phone"),
+                PDF_INFO_FONT_SIZE,black,PDF_CUSTOMER_PHONE_X,PDF_CUSTOMER_PHONE_Y,
+                PDF_CUSTOMER_PHONE_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
+            c.drawLine(24,PDF_HEADER_RULE_Y,1032,PDF_HEADER_RULE_Y,rule);
         }
 
         // Plain black-and-white vector table. Continuation pages start directly with product rows.

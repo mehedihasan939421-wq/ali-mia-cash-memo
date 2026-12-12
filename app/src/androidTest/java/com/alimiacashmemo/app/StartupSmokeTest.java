@@ -335,12 +335,26 @@ public class StartupSmokeTest {
         assertEquals("48 product rows must use a first page plus a header-free continuation page", 2, pageCount);
         MainActivity.MemoRender render = main.new MemoRender();
         assertEquals("PDF outer margin must be 9 millimetres", 9f, MainActivity.PDF_MARGIN_MM, 0.001f);
-        assertEquals("PDF date must be positioned in the far-right marked area",
-                760, MainActivity.PDF_DATE_X);
-        assertEquals("PDF date must share the customer mobile number baseline",
-                330, MainActivity.PDF_DATE_Y);
-        assertEquals("PDF date must use the right-side layout width",
-                276, MainActivity.PDF_DATE_WIDTH);
+        assertEquals("PDF information text must be larger for readability",
+                32, MainActivity.PDF_INFO_FONT_SIZE);
+        assertEquals("PDF date must be positioned in the far-right memo row",
+                548, MainActivity.PDF_DATE_X);
+        assertEquals("PDF date must align with memo number",
+                226, MainActivity.PDF_DATE_Y);
+        assertEquals("PDF date must use the full right-side layout width",
+                488, MainActivity.PDF_DATE_WIDTH);
+        assertEquals("Customer mobile number must move to the right of customer name",
+                548, MainActivity.PDF_CUSTOMER_PHONE_X);
+        assertEquals("Customer mobile number must share the customer-name row",
+                282, MainActivity.PDF_CUSTOMER_PHONE_Y);
+        assertEquals("Customer mobile number must use the full right-side layout width",
+                488, MainActivity.PDF_CUSTOMER_PHONE_WIDTH);
+        assertEquals("Date and both mobile fields must share one right alignment edge",
+                MainActivity.PDF_RIGHT_X + MainActivity.PDF_RIGHT_WIDTH,
+                MainActivity.PDF_DATE_X + MainActivity.PDF_DATE_WIDTH);
+        assertEquals("Customer mobile number must share the same right alignment edge",
+                MainActivity.PDF_RIGHT_X + MainActivity.PDF_RIGHT_WIDTH,
+                MainActivity.PDF_CUSTOMER_PHONE_X + MainActivity.PDF_CUSTOMER_PHONE_WIDTH);
         assertEquals("Shop title must use the full PDF canvas width",
                 1056, MainActivity.PDF_TITLE_WIDTH);
         assertTrue("PDF shop title must be bold and large",
