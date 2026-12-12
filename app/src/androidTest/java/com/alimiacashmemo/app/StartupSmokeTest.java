@@ -326,8 +326,8 @@ public class StartupSmokeTest {
                 java.util.regex.Pattern.compile("/Subtype\\s*/Image").matcher(pdfSource);
         int embeddedImageCount = 0;
         while (imageMatcher.find()) embeddedImageCount++;
-        assertTrue("PDF must not embed the entire memo as a single raster image",
-                embeddedImageCount <= 4);
+        assertEquals("Normal PDF must contain no raster images or PNG artwork",
+                0, embeddedImageCount);
         java.util.regex.Matcher pageMatcher =
                 java.util.regex.Pattern.compile("/Type\\s*/Page\\b").matcher(pdfSource);
         int pageCount = 0;

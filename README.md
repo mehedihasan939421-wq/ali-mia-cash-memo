@@ -105,3 +105,6 @@ Version 4.17: PDF export now draws the memo directly on the Android PDF canvas i
 
 
 Version 4.18: PDF Share now exports A4 portrait pages (595 x 842 pt) with automatic row pagination. Shop/memo/customer header and the table column heading repeat on every page; product rows are never split between pages; the product artwork, totals and decorative footer appear only on the final page. PDF text, table cells and lines remain vector-rendered. Existing HD PNG rendering and HD PNG Share are unchanged. Instrumentation coverage checks that a 48-row memo produces three A4 portrait pages and that the PDF uses vector font resources without flattening the full memo into a single raster image. Physical-device visual/share verification is still required.
+
+
+Version 4.19: PDF Share is a plain A4 portrait document with white background, black vector Bengali/English text, and a simple black table. No logo, product photos, decorative artwork, or embedded raster images are included in the PDF. Product rows paginate automatically without splitting; the shop/customer header and table heading repeat on each page; totals appear on the last page. The existing HD PNG renderer, product artwork, and HD PNG Share action are unchanged. Instrumentation verifies 48 rows across three A4 portrait pages, vector font resources, and zero raster images in the PDF.

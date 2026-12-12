@@ -19,6 +19,7 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
+    static final int PDF_TABLE_Y=410, PDF_FINAL_EXTRA=180;
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int SAVE_PNG=42, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=30, FIFTH_PAGE_SIZE=30, SIXTH_PAGE_SIZE=38, SEVENTH_PAGE_SIZE=22, EIGHTH_PAGE_SIZE=46, PAGE_COUNT=8;
     static final String[] FIRST_PAGE_PRODUCTS={"১১/৪ পাইপ","১১/৪ এলবো","১১/৪ টি","১১/৪ সকেট","১১/৪ নিপেল","১১/৪ ইউনিয়ন","১১/৪ ৪৫ডিগ্রি এলবো","১১/৪ টাংকি ফিটিং","১১/৪ বল বাল্প","১১/৪ femel সকেট","১১/৪ mel সকেট","১১/৪×১\" টি","১১/৪×১\" সকেট","১১/৪×১\" এলবো","১১/৪ কেলাম","১১/৪ স্ক্রপ","রয়েল প্লাক","১০০০লিটার টাংকি 3 লেয়ার","৫০০লিটার টাংকি ৩লেয়ার","১১/৪ বোনফ্লাক","ঘ্যেটেপ","cpvc ২০০গাম"};
@@ -794,6 +795,7 @@ public class MainActivity extends Activity {
         final int[] xs={21,121,561,776,1036};
         final int padX=12,padY=9;
         final StaticLayout[] headerCells=new StaticLayout[4];
+        final StaticLayout[] pdfHeaderCells=new StaticLayout[4];
         final StaticLayout[][] cells;
         final int[] rowHeights;
         final int count,headH,tableBottom,footer,height;
@@ -812,6 +814,8 @@ public class MainActivity extends Activity {
             int measuredHeadHeight=66;
             for(int j=0;j<4;j++){
                 headerCells[j]=colored(heads[j],27,Color.WHITE,
+                    xs[j+1]-xs[j]-2*padX,true,Layout.Alignment.ALIGN_CENTER);
+                pdfHeaderCells[j]=colored(heads[j],27,Color.BLACK,
                     xs[j+1]-xs[j]-2*padX,true,Layout.Alignment.ALIGN_CENTER);
                 measuredHeadHeight=Math.max(measuredHeadHeight,
                     headerCells[j].getHeight()+2*padY);
@@ -922,6 +926,90 @@ public class MainActivity extends Activity {
         }
     }
 
+    void drawPdfPage(Canvas c,MemoRender r,int startRow,int endRow,boolean finalPage){
+        final int black=Color.BLACK;
+        final int[] xs=r.xs;
+        final int tableY=PDF_TABLE_Y;
+        int pageTableBottom=tableY+r.headH;
+        for(int i=startRow;i<endRow;i++)pageTableBottom+=r.rowHeights[i];
+
+        // Plain document header: text only, black on white. No logo or product images.
+        fit(c,SHOP,54,black,24,22,1008,66,true,Layout.Alignment.ALIGN_CENTER);
+        Paint rule=paint(black);
+        rule.setStyle(Paint.Style.STROKE);
+        rule.setStrokeWidth(1.5f);
+        c.drawLine(24,104,1032,104,rule);
+        fit(c,"ক্যাশ মেমো",34,black,24,112,1008,48,true,Layout.Alignment.ALIGN_CENTER);
+
+        fit(c,"ঠিকানা : "+memo.optString("address"),23,black,35,174,500,42,false,Layout.Alignment.ALIGN_NORMAL);
+        fit(c,"মোবাইল : "+memo.optString("shopPhone"),23,black,548,174,480,42,false,Layout.Alignment.ALIGN_NORMAL);
+
+        fit(c,"মেমো নং : "+id().substring(0,8).toUpperCase(Locale.US),
+            23,black,35,226,500,42,false,Layout.Alignment.ALIGN_NORMAL);
+        fit(c,"তারিখ : "+bn(memo.optString("date")),
+            23,black,548,226,480,42,false,Layout.Alignment.ALIGN_NORMAL);
+
+        fit(c,"ক্রেতার নাম : "+memo.optString("customer"),
+            25,black,35,282,993,42,false,Layout.Alignment.ALIGN_NORMAL);
+        fit(c,"মোবাইল নং : "+memo.optString("phone"),
+            25,black,35,330,993,42,false,Layout.Alignment.ALIGN_NORMAL);
+        c.drawLine(24,389,1032,389,rule);
+
+        // Ordinary black-and-white table; every text glyph and grid line is vector PDF content.
+        c.drawRect(xs[0],tableY,xs[4],pageTableBottom,paint(Color.WHITE));
+        c.save();
+        c.clipRect(xs[0],tableY,xs[4],pageTableBottom);
+        for(int j=0;j<4;j++){
+            draw(c,r.pdfHeaderCells[j],xs[j]+r.padX,
+                tableY+(r.headH-r.pdfHeaderCells[j].getHeight())/2f);
+        }
+        int y=tableY+r.headH;
+        for(int i=startRow;i<endRow;i++){
+            for(int j=0;j<4;j++){
+                c.save();
+                c.clipRect(xs[j]+2,y+2,xs[j+1]-2,y+r.rowHeights[i]-2);
+                draw(c,r.cells[i][j],xs[j]+r.padX,
+                    y+(r.rowHeights[i]-r.cells[i][j].getHeight())/2f);
+                c.restore();
+            }
+            y+=r.rowHeights[i];
+        }
+        Paint grid=paint(black);
+        grid.setStyle(Paint.Style.STROKE);
+        grid.setStrokeWidth(1.25f);
+        grid.setStrokeCap(Paint.Cap.BUTT);
+        c.drawRect(xs[0],tableY,xs[4],pageTableBottom,grid);
+        for(int j=1;j<4;j++)c.drawLine(xs[j],tableY,xs[j],pageTableBottom,grid);
+        y=tableY+r.headH;
+        c.drawLine(xs[0],y,xs[4],y,grid);
+        for(int i=startRow;i<endRow-1;i++){
+            y+=r.rowHeights[i];
+            c.drawLine(xs[0],y,xs[4],y,grid);
+        }
+        c.restore();
+
+        if(finalPage){
+            BigDecimal rest=sum().subtract(paid());
+            String[] labels={"টাকার পরিমাণ =","জমা টাকা =",
+                rest.signum()<0?"মোট টাকা (ফেরত) =":"মোট টাকা ="};
+            String[] values={bn(num(sum())),bn(num(paid())),bn(num(rest.abs()))};
+            int sy=pageTableBottom+18;
+            int x0=548,x1=1036,split=820,rowHeight=50;
+            Paint totalsGrid=paint(black);
+            totalsGrid.setStyle(Paint.Style.STROKE);
+            totalsGrid.setStrokeWidth(1.25f);
+            c.drawRect(x0,sy,x1,sy+rowHeight*3,totalsGrid);
+            c.drawLine(split,sy,split,sy+rowHeight*3,totalsGrid);
+            for(int i=0;i<3;i++){
+                if(i>0)c.drawLine(x0,sy+i*rowHeight,x1,sy+i*rowHeight,totalsGrid);
+                fit(c,labels[i],24,black,x0+6,sy+i*rowHeight+2,split-x0-12,rowHeight-4,
+                    false,Layout.Alignment.ALIGN_CENTER);
+                fit(c,values[i],25,black,split+6,sy+i*rowHeight+2,x1-split-12,rowHeight-4,
+                    true,Layout.Alignment.ALIGN_CENTER);
+            }
+        }
+    }
+
     void drawMemoContent(Canvas c,MemoRender r){
         drawMemoPage(c,r,0,r.count,true);
     }
@@ -956,8 +1044,8 @@ public class MainActivity extends Activity {
     }
     ArrayList<int[]> planPdfPages(MemoRender render,int pageUnits)throws IOException{
         ArrayList<int[]> ranges=new ArrayList<>();
-        int normalCapacity=pageUnits-render.tableY-render.headH;
-        int finalCapacity=normalCapacity-12-353;
+        int normalCapacity=pageUnits-PDF_TABLE_Y-render.headH;
+        int finalCapacity=normalCapacity-PDF_FINAL_EXTRA;
         if(normalCapacity<=0||finalCapacity<0)throw new IOException("A4 page has no room for memo content");
 
         int totalUnits=0;
@@ -1019,7 +1107,7 @@ public class MainActivity extends Activity {
                 canvas.drawColor(0xfff8fcff);
                 canvas.save();
                 canvas.scale(pointsPerUnit,pointsPerUnit);
-                drawMemoPage(canvas,render,range[0],range[1],pageIndex==pageRanges.size()-1);
+                drawPdfPage(canvas,render,range[0],range[1],pageIndex==pageRanges.size()-1);
                 canvas.restore();
                 pdf.finishPage(page);
             }
