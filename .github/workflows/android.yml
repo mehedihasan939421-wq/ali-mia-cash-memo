@@ -60,7 +60,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.19
+          name: Ali-Mia-Cash-Memo-APK-4.20
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -68,5 +68,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="pdf-v4.19-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.19 — Normal A4 Portrait PDF" --notes "Version 4.19: PDF Share now creates a plain A4 portrait document with a white background, black vector Bengali/English text and a simple black table. It contains no logo, product photos, decorative artwork or embedded raster images. Product rows paginate automatically without splitting rows; the shop/customer details and table headings repeat on every page, and totals appear on the last page. HD PNG rendering, existing artwork and HD PNG Share are unchanged. Instrumentation verifies 48 product rows across three A4 portrait pages, vector font resources and zero embedded raster images in the PDF. Build, lint, test-source compilation and APK signature checks must pass. Physical-device visual/share verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
+          TAG="pdf-v4.20-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.20 — First-Page-Only Header PDF" --notes "Version 4.20: PDF Share prints the shop name, memo details, customer information and table column headings on the first page only. Continuation pages start directly with product rows without repeating the header or column headings. Product serial numbers continue sequentially across every PDF page; totals appear on the last page. PDF remains a plain white A4 portrait document with black vector text and a simple table, without raster images or artwork. Existing HD PNG rendering, artwork and HD PNG Share are unchanged. Instrumentation verifies 48 product rows across two A4 portrait pages, continuous serial values 1, 23 and 48 across the page break, vector font resources and zero embedded raster images in the PDF. Build, lint, test-source compilation and APK signature checks must pass. Physical-device visual/share verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest

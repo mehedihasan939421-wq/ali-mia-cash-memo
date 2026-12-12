@@ -332,12 +332,23 @@ public class StartupSmokeTest {
                 java.util.regex.Pattern.compile("/Type\\s*/Page\\b").matcher(pdfSource);
         int pageCount = 0;
         while (pageMatcher.find()) pageCount++;
-        assertEquals("48 product rows must be split across three A4 pages", 3, pageCount);
+        assertEquals("48 product rows must use a first page plus a header-free continuation page", 2, pageCount);
+        MainActivity.MemoRender render = main.new MemoRender();
+        int pageUnits = (int) Math.floor(842 / (595f / render.width));
+        java.util.ArrayList<int[]> ranges = main.planPdfPages(render, pageUnits);
+        assertEquals("PDF page planner must omit repeated headers on continuation pages", 2, ranges.size());
+        assertEquals("First page must start at selected row zero", 0, ranges.get(0)[0]);
+        assertEquals("Second page must continue at the exact next selected row",
+                ranges.get(0)[1], ranges.get(1)[0]);
+        assertEquals("Every selected product must appear on the final page range", 48, ranges.get(1)[1]);
+        assertEquals("First selected product serial", "১", render.cells[0][0].getText().toString());
+        assertEquals("Serial continues after the PDF page break", "২৩", render.cells[22][0].getText().toString());
+        assertEquals("Last selected product keeps its continuous serial", "৪৮", render.cells[47][0].getText().toString());
         java.util.regex.Matcher mediaBoxMatcher =
                 java.util.regex.Pattern.compile("/MediaBox\\s*\\[\\s*0\\s+0\\s+595(?:\\.0)?\\s+842(?:\\.0)?\\s*\\]").matcher(pdfSource);
         int portraitPageCount = 0;
         while (mediaBoxMatcher.find()) portraitPageCount++;
-        assertEquals("Every PDF page must use A4 portrait dimensions", 3, portraitPageCount);
+        assertEquals("Every PDF page must use A4 portrait dimensions", 2, portraitPageCount);
 
         Uri uri = Uri.parse("content://com.alimiacashmemo.ap2.png/" + pdf.getName());
         assertEquals("MemoProvider must report PDF MIME type", "application/pdf",

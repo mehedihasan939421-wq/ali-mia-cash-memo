@@ -19,7 +19,7 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
-    static final int PDF_TABLE_Y=410, PDF_FINAL_EXTRA=180;
+    static final int PDF_FIRST_TABLE_Y=410, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=180;
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int SAVE_PNG=42, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=30, FIFTH_PAGE_SIZE=30, SIXTH_PAGE_SIZE=38, SEVENTH_PAGE_SIZE=22, EIGHTH_PAGE_SIZE=46, PAGE_COUNT=8;
     static final String[] FIRST_PAGE_PRODUCTS={"১১/৪ পাইপ","১১/৪ এলবো","১১/৪ টি","১১/৪ সকেট","১১/৪ নিপেল","১১/৪ ইউনিয়ন","১১/৪ ৪৫ডিগ্রি এলবো","১১/৪ টাংকি ফিটিং","১১/৪ বল বাল্প","১১/৪ femel সকেট","১১/৪ mel সকেট","১১/৪×১\" টি","১১/৪×১\" সকেট","১১/৪×১\" এলবো","১১/৪ কেলাম","১১/৪ স্ক্রপ","রয়েল প্লাক","১০০০লিটার টাংকি 3 লেয়ার","৫০০লিটার টাংকি ৩লেয়ার","১১/৪ বোনফ্লাক","ঘ্যেটেপ","cpvc ২০০গাম"};
@@ -926,44 +926,49 @@ public class MainActivity extends Activity {
         }
     }
 
-    void drawPdfPage(Canvas c,MemoRender r,int startRow,int endRow,boolean finalPage){
+    void drawPdfPage(Canvas c,MemoRender r,int startRow,int endRow,boolean firstPage,boolean finalPage){
         final int black=Color.BLACK;
         final int[] xs=r.xs;
-        final int tableY=PDF_TABLE_Y;
-        int pageTableBottom=tableY+r.headH;
+        final int tableY=firstPage?PDF_FIRST_TABLE_Y:PDF_CONTINUATION_TABLE_Y;
+        final int rowStartY=tableY+(firstPage?r.headH:0);
+        int pageTableBottom=rowStartY;
         for(int i=startRow;i<endRow;i++)pageTableBottom+=r.rowHeights[i];
 
-        // Plain document header: text only, black on white. No logo or product images.
-        fit(c,SHOP,54,black,24,22,1008,66,true,Layout.Alignment.ALIGN_CENTER);
         Paint rule=paint(black);
         rule.setStyle(Paint.Style.STROKE);
         rule.setStrokeWidth(1.5f);
-        c.drawLine(24,104,1032,104,rule);
-        fit(c,"ক্যাশ মেমো",34,black,24,112,1008,48,true,Layout.Alignment.ALIGN_CENTER);
 
-        fit(c,"ঠিকানা : "+memo.optString("address"),23,black,35,174,500,42,false,Layout.Alignment.ALIGN_NORMAL);
-        fit(c,"মোবাইল : "+memo.optString("shopPhone"),23,black,548,174,480,42,false,Layout.Alignment.ALIGN_NORMAL);
+        // Only the first PDF page carries the shop/customer details and table headings.
+        if(firstPage){
+            fit(c,SHOP,54,black,24,22,1008,66,true,Layout.Alignment.ALIGN_CENTER);
+            c.drawLine(24,104,1032,104,rule);
+            fit(c,"ক্যাশ মেমো",34,black,24,112,1008,48,true,Layout.Alignment.ALIGN_CENTER);
 
-        fit(c,"মেমো নং : "+id().substring(0,8).toUpperCase(Locale.US),
-            23,black,35,226,500,42,false,Layout.Alignment.ALIGN_NORMAL);
-        fit(c,"তারিখ : "+bn(memo.optString("date")),
-            23,black,548,226,480,42,false,Layout.Alignment.ALIGN_NORMAL);
+            fit(c,"ঠিকানা : "+memo.optString("address"),23,black,35,174,500,42,false,Layout.Alignment.ALIGN_NORMAL);
+            fit(c,"মোবাইল : "+memo.optString("shopPhone"),23,black,548,174,480,42,false,Layout.Alignment.ALIGN_NORMAL);
 
-        fit(c,"ক্রেতার নাম : "+memo.optString("customer"),
-            25,black,35,282,993,42,false,Layout.Alignment.ALIGN_NORMAL);
-        fit(c,"মোবাইল নং : "+memo.optString("phone"),
-            25,black,35,330,993,42,false,Layout.Alignment.ALIGN_NORMAL);
-        c.drawLine(24,389,1032,389,rule);
+            fit(c,"মেমো নং : "+id().substring(0,8).toUpperCase(Locale.US),
+                23,black,35,226,500,42,false,Layout.Alignment.ALIGN_NORMAL);
+            fit(c,"তারিখ : "+bn(memo.optString("date")),
+                23,black,548,226,480,42,false,Layout.Alignment.ALIGN_NORMAL);
 
-        // Ordinary black-and-white table; every text glyph and grid line is vector PDF content.
-        c.drawRect(xs[0],tableY,xs[4],pageTableBottom,paint(Color.WHITE));
+            fit(c,"ক্রেতার নাম : "+memo.optString("customer"),
+                25,black,35,282,993,42,false,Layout.Alignment.ALIGN_NORMAL);
+            fit(c,"মোবাইল নং : "+memo.optString("phone"),
+                25,black,35,330,993,42,false,Layout.Alignment.ALIGN_NORMAL);
+            c.drawLine(24,389,1032,389,rule);
+        }
+
+        // Plain black-and-white vector table. Continuation pages start directly with product rows.
         c.save();
         c.clipRect(xs[0],tableY,xs[4],pageTableBottom);
-        for(int j=0;j<4;j++){
-            draw(c,r.pdfHeaderCells[j],xs[j]+r.padX,
-                tableY+(r.headH-r.pdfHeaderCells[j].getHeight())/2f);
+        if(firstPage){
+            for(int j=0;j<4;j++){
+                draw(c,r.pdfHeaderCells[j],xs[j]+r.padX,
+                    tableY+(r.headH-r.pdfHeaderCells[j].getHeight())/2f);
+            }
         }
-        int y=tableY+r.headH;
+        int y=rowStartY;
         for(int i=startRow;i<endRow;i++){
             for(int j=0;j<4;j++){
                 c.save();
@@ -980,8 +985,8 @@ public class MainActivity extends Activity {
         grid.setStrokeCap(Paint.Cap.BUTT);
         c.drawRect(xs[0],tableY,xs[4],pageTableBottom,grid);
         for(int j=1;j<4;j++)c.drawLine(xs[j],tableY,xs[j],pageTableBottom,grid);
-        y=tableY+r.headH;
-        c.drawLine(xs[0],y,xs[4],y,grid);
+        if(firstPage)c.drawLine(xs[0],rowStartY,xs[4],rowStartY,grid);
+        y=rowStartY;
         for(int i=startRow;i<endRow-1;i++){
             y+=r.rowHeights[i];
             c.drawLine(xs[0],y,xs[4],y,grid);
@@ -1044,46 +1049,60 @@ public class MainActivity extends Activity {
     }
     ArrayList<int[]> planPdfPages(MemoRender render,int pageUnits)throws IOException{
         ArrayList<int[]> ranges=new ArrayList<>();
-        int normalCapacity=pageUnits-PDF_TABLE_Y-render.headH;
-        int finalCapacity=normalCapacity-PDF_FINAL_EXTRA;
-        if(normalCapacity<=0||finalCapacity<0)throw new IOException("A4 page has no room for memo content");
+        int firstNormalCapacity=pageUnits-PDF_FIRST_TABLE_Y-render.headH;
+        int firstFinalCapacity=firstNormalCapacity-PDF_FINAL_EXTRA;
+        int continuationNormalCapacity=pageUnits-PDF_CONTINUATION_TABLE_Y;
+        int continuationFinalCapacity=continuationNormalCapacity-PDF_FINAL_EXTRA;
+        if(firstNormalCapacity<=0||firstFinalCapacity<0||
+           continuationNormalCapacity<=0||continuationFinalCapacity<0)
+            throw new IOException("A4 page has no room for memo content");
 
         int totalUnits=0;
         for(int h:render.rowHeights)totalUnits+=h;
-        int pageCount=1;
-        if(totalUnits>finalCapacity){
-            int extra=totalUnits-finalCapacity;
-            pageCount+=(extra+normalCapacity-1)/normalCapacity;
+        if(totalUnits<=firstFinalCapacity){
+            ranges.add(new int[]{0,render.count});
+            return ranges;
         }
-        if(pageCount>100)throw new IOException("Memo requires too many PDF pages");
 
         int start=0;
         int remainingUnits=totalUnits;
-        int normalPagesLeft=pageCount-1;
-        while(normalPagesLeft>0){
-            int target=(remainingUnits-finalCapacity+normalPagesLeft-1)/normalPagesLeft;
-            int minimumRequired=remainingUnits-(normalPagesLeft-1)*normalCapacity-finalCapacity;
-            target=Math.max(target,Math.max(0,minimumRequired));
+        int firstUsed=0;
+        // Reserve at least one selected product for the final page when totals do not fit on page one.
+        while(start<render.count&&start<render.count-1&&
+              firstUsed+render.rowHeights[start]<=firstNormalCapacity){
+            firstUsed+=render.rowHeights[start];
+            start++;
+        }
+        if(start==0&&render.count>0&&render.rowHeights[0]>continuationNormalCapacity)
+            throw new IOException("A product row is taller than an A4 continuation page");
+        ranges.add(new int[]{0,start});
+        remainingUnits-=firstUsed;
 
+        while(remainingUnits>continuationFinalCapacity){
             int used=0,end=start;
-            while(end<render.count&&used<target){
-                int rowHeight=render.rowHeights[end];
-                if(used+rowHeight>normalCapacity)break;
-                used+=rowHeight;
+            // Keep at least one product row for the final page whenever possible.
+            while(end<render.count&&end<render.count-1&&
+                  used+render.rowHeights[end]<=continuationNormalCapacity){
+                used+=render.rowHeights[end];
                 end++;
             }
-            if(end==start)throw new IOException("A product row is taller than an A4 page");
-            remainingUnits-=used;
-            int capacityLeft=(normalPagesLeft-1)*normalCapacity+finalCapacity;
-            if(remainingUnits>capacityLeft)throw new IOException("Could not paginate all product rows safely");
+            if(end==start){
+                if(start<render.count&&render.rowHeights[start]<=continuationNormalCapacity){
+                    used=render.rowHeights[start];
+                    end++;
+                }else{
+                    throw new IOException("A product row is taller than an A4 continuation page");
+                }
+            }
             ranges.add(new int[]{start,end});
             start=end;
-            normalPagesLeft--;
+            remainingUnits-=used;
         }
 
         int finalUsed=0;
         for(int i=start;i<render.count;i++)finalUsed+=render.rowHeights[i];
-        if(finalUsed>finalCapacity)throw new IOException("Final-page totals would be clipped");
+        if(finalUsed>continuationFinalCapacity)
+            throw new IOException("Final-page totals would be clipped");
         ranges.add(new int[]{start,render.count});
         return ranges;
     }
@@ -1104,10 +1123,10 @@ public class MainActivity extends Activity {
                     pageWidth,pageHeight,pageIndex+1).create();
                 PdfDocument.Page page=pdf.startPage(info);
                 Canvas canvas=page.getCanvas();
-                canvas.drawColor(0xfff8fcff);
+                canvas.drawColor(Color.WHITE);
                 canvas.save();
                 canvas.scale(pointsPerUnit,pointsPerUnit);
-                drawPdfPage(canvas,render,range[0],range[1],pageIndex==pageRanges.size()-1);
+                drawPdfPage(canvas,render,range[0],range[1],pageIndex==0,pageIndex==pageRanges.size()-1);
                 canvas.restore();
                 pdf.finishPage(page);
             }
