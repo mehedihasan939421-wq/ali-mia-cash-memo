@@ -63,11 +63,14 @@ jobs:
           APK=app/build/outputs/apk/debug/app-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
+      - name: Verify Bengali application label
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -Fx "application-label:'ইলেকট্রিক হিসাব'"
       - name: Android runtime emulator tests are unavailable in this hosted runner
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.27
+          name: Ali-Mia-Cash-Memo-APK-4.28
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -75,5 +78,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="icon-v4.27-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.27 — Custom Electric and Plumbing Launcher Icon" --notes "Version 4.27: The launcher icon now uses the exact user-approved electric/plumbing artwork: navy rounded-square background, white electrical plug and faucet, yellow lightning bolt and cyan water drop. It is vector-drawn for crisp rendering at every Android launcher density, with a separate adaptive foreground/background for Android 8.0+ and legacy vector launcher resources for older supported Android versions. The icon is set in the application manifest as both standard and round icon. The PDF header, payment summary logic, PDF/vector table, 9 mm margins, HD PNG design and all existing functions are unchanged. Instrumentation checks that the launcher icon resources exist and load. Build, lint, test-source compilation and APK signature checks must pass. Physical-device launcher appearance verification is still required. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
+          TAG="icon-v4.28-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.28 — App Name Update" --notes "Version 4.28: Android launcher app name changed to ইলেকট্রিক হিসাব. User-approved electrical and plumbing icon, application ID, saved memo data format, shop name in PDF/PNG, payment summary and all existing functions are unchanged. Debug-signed test APK. Physical-device testing remains required." --latest

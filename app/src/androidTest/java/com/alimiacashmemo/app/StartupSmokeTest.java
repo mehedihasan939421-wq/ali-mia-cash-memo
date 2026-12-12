@@ -135,6 +135,12 @@ public class StartupSmokeTest {
     }
 
     @Test
+    public void testApplicationLabel() {
+        android.content.Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        assertEquals("ইলেকট্রিক হিসাব", context.getApplicationInfo().loadLabel(context.getPackageManager()).toString());
+    }
+
+    @Test
     public void testLauncherStartsAndAllEightCatalogsHaveExactRows() throws Exception {
         MainActivity main = launchMain();
         assertNotNull("Toilet product image did not decode", main.toiletArtwork);
