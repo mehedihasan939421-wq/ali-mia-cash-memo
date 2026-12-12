@@ -19,15 +19,18 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
+    static final String PDF_SUBTITLE="অভিজ্ঞ মিস্ত্রি দ্বারা ইলেকট্রিক এবং প্লাম্বার কাজ করানো হয়";
     static final int PDF_FIRST_TABLE_Y=410, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=168;
     static final float PDF_MARGIN_MM=9f;
-    static final int PDF_TITLE_SIZE=80, PDF_TITLE_X=0, PDF_TITLE_Y=8, PDF_TITLE_WIDTH=1056, PDF_TITLE_HEIGHT=100;
+    static final int PDF_TITLE_SIZE=92, PDF_TITLE_X=0, PDF_TITLE_Y=0, PDF_TITLE_WIDTH=1056, PDF_TITLE_HEIGHT=88;
+    static final int PDF_SUBTITLE_FONT_SIZE=30, PDF_SUBTITLE_X=24, PDF_SUBTITLE_Y=90,
+        PDF_SUBTITLE_WIDTH=1008, PDF_SUBTITLE_HEIGHT=40;
     static final int PDF_INFO_FONT_SIZE=32;
     static final int PDF_TABLE_HEADER_FONT_SIZE=31, PDF_TABLE_BODY_FONT_SIZE=29;
     static final int PDF_TABLE_ROW_MIN_HEIGHT=46, PDF_TABLE_PAD_Y=3;
     static final int PDF_LEFT_X=35, PDF_LEFT_WIDTH=500;
     static final int PDF_RIGHT_X=548, PDF_RIGHT_WIDTH=488;
-    static final int PDF_ADDRESS_Y=174, PDF_MEMO_Y=226, PDF_CUSTOMER_Y=282, PDF_HEADER_RULE_Y=389;
+    static final int PDF_ADDRESS_Y=174, PDF_MEMO_Y=226, PDF_CUSTOMER_Y=282, PDF_HEADER_RULE_Y=142;
     static final int PDF_DATE_X=PDF_RIGHT_X, PDF_DATE_Y=PDF_MEMO_Y, PDF_DATE_WIDTH=PDF_RIGHT_WIDTH;
     static final int PDF_CUSTOMER_PHONE_X=PDF_LEFT_X, PDF_CUSTOMER_PHONE_Y=330,
         PDF_CUSTOMER_PHONE_WIDTH=PDF_LEFT_WIDTH;
@@ -996,8 +999,11 @@ public class MainActivity extends Activity {
 
         // Only the first PDF page carries the shop/customer details and table headings.
         if(firstPage){
-            fitSingleLine(c,SHOP,PDF_TITLE_SIZE,black,PDF_TITLE_X,PDF_TITLE_Y,PDF_TITLE_WIDTH,PDF_TITLE_HEIGHT,true,Layout.Alignment.ALIGN_CENTER);
-            c.drawLine(0,116,1056,116,rule);
+            fitSingleLine(c,SHOP,PDF_TITLE_SIZE,black,PDF_TITLE_X,PDF_TITLE_Y,
+                PDF_TITLE_WIDTH,PDF_TITLE_HEIGHT,true,Layout.Alignment.ALIGN_CENTER);
+            fitSingleLine(c,PDF_SUBTITLE,PDF_SUBTITLE_FONT_SIZE,black,PDF_SUBTITLE_X,PDF_SUBTITLE_Y,
+                PDF_SUBTITLE_WIDTH,PDF_SUBTITLE_HEIGHT,false,Layout.Alignment.ALIGN_CENTER);
+            c.drawLine(0,PDF_HEADER_RULE_Y,1056,PDF_HEADER_RULE_Y,rule);
 
             // Three balanced rows: shop address/phone, memo/date, customer name/phone.
             // Every field is large, bold, single-line and right-side values share one alignment edge.

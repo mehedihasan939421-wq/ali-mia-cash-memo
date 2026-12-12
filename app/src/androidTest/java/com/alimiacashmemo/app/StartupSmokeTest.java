@@ -366,8 +366,21 @@ public class StartupSmokeTest {
                 render.cells[0][1], render.pdfCells[0][1]);
         assertEquals("Shop title must use the full PDF canvas width",
                 1056, MainActivity.PDF_TITLE_WIDTH);
-        assertTrue("PDF shop title must be bold and large",
-                MainActivity.PDF_TITLE_SIZE >= 80);
+        assertEquals("PDF shop title must use a larger size and full-width fit",
+                92, MainActivity.PDF_TITLE_SIZE);
+        assertEquals("PDF subtitle must match the requested Bengali wording",
+                "অভিজ্ঞ মিস্ত্রি দ্বারা ইলেকট্রিক এবং প্লাম্বার কাজ করানো হয়",
+                MainActivity.PDF_SUBTITLE);
+        assertEquals("PDF subtitle must use a medium font size",
+                30, MainActivity.PDF_SUBTITLE_FONT_SIZE);
+        assertEquals("PDF subtitle must be centered across nearly the full page width",
+                1008, MainActivity.PDF_SUBTITLE_WIDTH);
+        assertTrue("PDF subtitle must be positioned below the main title",
+                MainActivity.PDF_SUBTITLE_Y >= MainActivity.PDF_TITLE_Y + MainActivity.PDF_TITLE_HEIGHT);
+        assertTrue("PDF divider must appear below the subtitle",
+                MainActivity.PDF_HEADER_RULE_Y >= MainActivity.PDF_SUBTITLE_Y + MainActivity.PDF_SUBTITLE_HEIGHT);
+        assertTrue("PDF information section must start below the new title and subtitle",
+                MainActivity.PDF_ADDRESS_Y > MainActivity.PDF_HEADER_RULE_Y);
         float pdfMarginPoints = main.pdfMarginPoints();
         float pdfContentScale = main.pdfContentScale(595);
         assertTrue("Left/right PDF margins must be at least 9mm",
