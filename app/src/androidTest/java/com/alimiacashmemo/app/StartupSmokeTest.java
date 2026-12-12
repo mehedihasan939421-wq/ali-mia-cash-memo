@@ -135,6 +135,48 @@ public class StartupSmokeTest {
     }
 
     @Test
+    public void testBackupValidationRejectsInvalidAndDuplicateIds() throws Exception {
+        JSONObject record=new JSONObject();
+        record.put("id",java.util.UUID.randomUUID().toString());
+        record.put("items",new JSONArray().put(new JSONObject()));
+        JSONObject backup=new JSONObject();
+        backup.put("format",MainActivity.BACKUP_FORMAT);
+        backup.put("version",1);
+        backup.put("memos",new JSONArray().put(record));
+        assertEquals(1,MainActivity.validateBackup(backup).size());
+        backup.put("memos",new JSONArray().put(record).put(record));
+        try{MainActivity.validateBackup(backup);fail("Duplicate IDs accepted");}catch(IOException expected){}
+        record.put("id","../../bad");
+        backup.put("memos",new JSONArray().put(record));
+        try{MainActivity.validateBackup(backup);fail("Invalid ID accepted");}catch(IOException expected){}
+    }
+
+    @Test
+    public void testBackupMergePreservesExistingMemo() throws Exception {
+        MainActivity main=launchMain();
+        JSONObject record=main.fresh();
+        String key=record.getString("id");
+        File target=main.memoFile(key);
+        try{
+            record.put("customer","Original");
+            java.util.ArrayList<JSONObject> records=new java.util.ArrayList<>();
+            records.add(record);
+            assertArrayEquals(new int[]{1,0,0},main.mergeBackup(records));
+            record.put("customer","Changed");
+            assertArrayEquals(new int[]{0,1,0},main.mergeBackup(records));
+            assertEquals("Original",main.read(target).getString("customer"));
+            JSONObject snapshot=main.backupSnapshot();
+            boolean found=false;
+            JSONArray memos=snapshot.getJSONArray("memos");
+            for(int i=0;i<memos.length();i++)if(key.equals(memos.getJSONObject(i).optString("id")))found=true;
+            assertTrue("Saved memo missing from backup",found);
+        }finally{
+            new android.util.AtomicFile(target).delete();
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
+        }
+    }
+
+    @Test
     public void testApplicationLabel() {
         android.content.Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
         assertEquals("ইলেকট্রিক হিসাব", context.getApplicationInfo().loadLabel(context.getPackageManager()).toString());

@@ -35,6 +35,9 @@ public class MainActivity extends Activity {
     static final int PDF_CUSTOMER_PHONE_X=PDF_LEFT_X, PDF_CUSTOMER_PHONE_Y=330,
         PDF_CUSTOMER_PHONE_WIDTH=PDF_LEFT_WIDTH;
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
+    static final int BACKUP_CREATE=43, BACKUP_OPEN=44;
+    static final int BACKUP_MAX_BYTES=64*1024*1024, BACKUP_MAX_MEMOS=5000;
+    static final String BACKUP_FORMAT="electric-hisab-memos";
     static final int SAVE_PNG=42, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=30, FIFTH_PAGE_SIZE=30, SIXTH_PAGE_SIZE=38, SEVENTH_PAGE_SIZE=22, EIGHTH_PAGE_SIZE=46, PAGE_COUNT=8;
     static final String[] FIRST_PAGE_PRODUCTS={"১১/৪ পাইপ","১১/৪ এলবো","১১/৪ টি","১১/৪ সকেট","১১/৪ নিপেল","১১/৪ ইউনিয়ন","১১/৪ ৪৫ডিগ্রি এলবো","১১/৪ টাংকি ফিটিং","১১/৪ বল বাল্প","১১/৪ femel সকেট","১১/৪ mel সকেট","১১/৪×১\" টি","১১/৪×১\" সকেট","১১/৪×১\" এলবো","১১/৪ কেলাম","১১/৪ স্ক্রপ","রয়েল প্লাক","১০০০লিটার টাংকি 3 লেয়ার","৫০০লিটার টাংকি ৩লেয়ার","১১/৪ বোনফ্লাক","ঘ্যেটেপ","cpvc ২০০গাম"};
     // Previous catalog names are used only to migrate unused rows safely.
@@ -412,6 +415,7 @@ public class MainActivity extends Activity {
     int textType=InputType.TYPE_CLASS_TEXT, decimal=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     void show(){ensurePageRows();loading=true;status=null;total=null;due=null;ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);scroll.setVerticalScrollBarEnabled(true);scroll.setBackgroundColor(PAPER);root=vertical();int outer=smallScreen()?8:10;root.setPadding(dp(outer),dp(smallScreen()?8:12),dp(outer),dp(smallScreen()?12:16));root.setFocusableInTouchMode(true);scroll.addView(root);setContentView(scroll);
         LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,smallScreen()?19:22,Color.WHITE);title.setGravity(Gravity.CENTER);title.setMaxLines(2);title.setPadding(dp(4),dp(4),dp(4),dp(4));top.addView(title);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(saveDraftIfNeeded()){memo=fresh();pristineDraft=true;show();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
+        LinearLayout backupActions=horizontal();root.addView(backupActions);button(backupActions,"Drive ব্যাকআপ",this::chooseBackup);button(backupActions,"ব্যাকআপ ফিরিয়ে আনুন",this::chooseRestore);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();
@@ -598,6 +602,137 @@ public class MainActivity extends Activity {
     void refreshTotals(){if(total!=null)total.setText(validTotals()?"টাকার পরিমাণ: ৳ "+bn(num(sum())):"টাকার পরিমাণ সংশোধন করুন");if(due!=null)due.setText(validTotals()?balance():"হিসাব অসম্পূর্ণ");}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     boolean saveDraftIfNeeded(){return pristineDraft||save();}
+    void chooseBackup(){
+        if(!saveDraftIfNeeded()){toast("মেমো সেভ হয়নি");return;}
+        Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/json");
+        intent.putExtra(Intent.EXTRA_TITLE,"Electric-Hisab-Backup-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date())+".json");
+        try{startActivityForResult(intent,BACKUP_CREATE);}
+        catch(ActivityNotFoundException e){toast("ফাইল সেভ করার অ্যাপ পাওয়া যায়নি");}
+    }
+    void chooseRestore(){
+        if(!saveDraftIfNeeded()){toast("মেমো সেভ হয়নি");return;}
+        Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("*/*");
+        intent.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","application/octet-stream","text/plain"});
+        try{startActivityForResult(intent,BACKUP_OPEN);}
+        catch(ActivityNotFoundException e){toast("ফাইল খোলার অ্যাপ পাওয়া যায়নি");}
+    }
+    static boolean backupIdValid(String value){
+        try{return UUID.fromString(value).toString().equals(value);}
+        catch(Exception e){return false;}
+    }
+    JSONObject backupSnapshot()throws Exception{
+        File[] files=dir().listFiles((d,n)->n.matches("[a-f0-9-]{36}\\.json"));
+        if(files==null)throw new IOException("Cannot list saved memos");
+        if(files.length>BACKUP_MAX_MEMOS)throw new IOException("Too many memos");
+        Arrays.sort(files,Comparator.comparing(File::getName));
+        JSONArray records=new JSONArray();
+        for(File file:files){
+            JSONObject record=read(file);
+            String key=record.optString("id");
+            if(!backupIdValid(key)||!file.getName().equals(key+".json")||record.optJSONArray("items")==null)
+                throw new IOException("Invalid saved memo");
+            records.put(record);
+        }
+        JSONObject snapshot=new JSONObject();
+        snapshot.put("format",BACKUP_FORMAT);
+        snapshot.put("version",1);
+        snapshot.put("created",System.currentTimeMillis());
+        snapshot.put("memos",records);
+        return snapshot;
+    }
+    static ArrayList<JSONObject> validateBackup(JSONObject backup)throws Exception{
+        if(!BACKUP_FORMAT.equals(backup.optString("format"))||backup.optInt("version",-1)!=1)
+            throw new IOException("Unsupported backup");
+        JSONArray records=backup.optJSONArray("memos");
+        if(records==null||records.length()>BACKUP_MAX_MEMOS)throw new IOException("Invalid backup records");
+        ArrayList<JSONObject> valid=new ArrayList<>();
+        HashSet<String> ids=new HashSet<>();
+        for(int i=0;i<records.length();i++){
+            JSONObject record=records.getJSONObject(i);
+            String key=record.optString("id");
+            JSONArray products=record.optJSONArray("items");
+            if(!backupIdValid(key)||!ids.add(key)||products==null||products.length()>500)
+                throw new IOException("Invalid memo in backup");
+            for(int j=0;j<products.length();j++)if(products.optJSONObject(j)==null)
+                throw new IOException("Invalid product row");
+            valid.add(record);
+        }
+        return valid;
+    }
+    JSONObject readBackup(Uri uri)throws Exception{
+        try(InputStream in=getContentResolver().openInputStream(uri);
+            ByteArrayOutputStream bytes=new ByteArrayOutputStream()){
+            if(in==null)throw new IOException("Cannot open backup");
+            byte[] buf=new byte[8192];int n;
+            while((n=in.read(buf))!=-1){
+                if(n>BACKUP_MAX_BYTES-bytes.size())throw new IOException("Backup too large");
+                bytes.write(buf,0,n);
+            }
+            return new JSONObject(new String(bytes.toByteArray(),java.nio.charset.StandardCharsets.UTF_8));
+        }
+    }
+    int[] mergeBackup(ArrayList<JSONObject> records)throws Exception{
+        int added=0,skipped=0,failed=0;
+        for(JSONObject record:records){
+            File target=memoFile(record.getString("id"));
+            if(target.exists()||new File(target.getPath()+".bak").exists()){
+                skipped++;continue;
+            }
+            AtomicFile atomic=new AtomicFile(target);
+            FileOutputStream out=null;
+            try{
+                out=atomic.startWrite();
+                out.write(record.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                atomic.finishWrite(out);
+                added++;
+            }catch(Exception e){
+                if(out!=null)atomic.failWrite(out);
+                failed++;
+            }
+        }
+        return new int[]{added,skipped,failed};
+    }
+    void performBackup(Uri uri,boolean restore){
+        if(!saveDraftIfNeeded()){toast("মেমো সেভ হয়নি");return;}
+        final ProgressDialog progress=new ProgressDialog(this);
+        progress.setMessage(restore?"ব্যাকআপ পড়া হচ্ছে…":"ব্যাকআপ সেভ হচ্ছে…");
+        progress.setCancelable(false);
+        progress.show();
+        new Thread(()->{
+            String message;
+            try{
+                if(restore){
+                    ArrayList<JSONObject> records=validateBackup(readBackup(uri));
+                    int[] counts=mergeBackup(records);
+                    message="নতুন মেমো: "+bn(""+counts[0])+"\nআগে থেকে থাকা মেমো (অপরিবর্তিত): "+bn(""+counts[1])+
+                        "\nসেভ ব্যর্থ: "+bn(""+counts[2])+"\nপুরোনো মেমো অপশন থেকে দেখুন।";
+                }else{
+                    JSONObject snapshot=backupSnapshot();
+                    byte[] data=snapshot.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                    if(data.length>BACKUP_MAX_BYTES)throw new IOException("Backup too large");
+                    try(OutputStream out=getContentResolver().openOutputStream(uri,"wt")){
+                        if(out==null)throw new IOException("Cannot write backup");
+                        out.write(data);
+                        out.flush();
+                    }
+                    message="ব্যাকআপ ফাইলে "+bn(""+snapshot.getJSONArray("memos").length())+"টি মেমো লেখা হয়েছে। Drive নির্বাচন করলে আপলোডের অবস্থা Drive-এ দেখুন।";
+                }
+            }catch(Exception e){
+                Log.e("AliMiaCashMemo","Backup operation failed",e);
+                message=restore?"ব্যাকআপ পড়া যায়নি। সঠিক ফাইল নির্বাচন করুন।":"ব্যাকআপ সেভ হয়নি। ইন্টারনেট বা স্টোরেজ পরীক্ষা করে আবার চেষ্টা করুন।";
+            }
+            final String result=message;
+            runOnUiThread(()->{
+                if(isFinishing()||isDestroyed())return;
+                progress.dismiss();
+                new AlertDialog.Builder(this).setTitle(restore?"ব্যাকআপ ফিরিয়ে আনা":"ব্যাকআপ").setMessage(result).setPositiveButton("ঠিক আছে",null).show();
+            });
+        }).start();
+    }
     void history(){
         if(!saveDraftIfNeeded()){toast("আগের মেমো সেভ হয়নি");return;}
         File[] fs=dir().listFiles((d,n)->n.matches("[a-f0-9-]{36}\\.json"));
@@ -1245,5 +1380,5 @@ public class MainActivity extends Activity {
         values.clear();values.put(android.provider.MediaStore.Images.Media.IS_PENDING,0);if(getContentResolver().update(u,values,null,null)==0)throw new IOException("Cannot publish image");toast("HD PNG গ্যালারিতে সেভ হয়েছে");
         }catch(Exception e){getContentResolver().delete(u,null,null);throw e;}
     }
-    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("HD PNG সেভ হয়েছে");}catch(Exception e){toast("HD PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
+    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==BACKUP_CREATE||req==BACKUP_OPEN){if(result==RESULT_OK&&data!=null&&data.getData()!=null){final Uri uri=data.getData();if(req==BACKUP_CREATE)performBackup(uri,false);else new AlertDialog.Builder(this).setTitle("ব্যাকআপ ফিরিয়ে আনুন").setMessage("শুধু নতুন মেমো যোগ হবে। একই আইডির বর্তমান মেমো পরিবর্তন হবে না।").setPositiveButton("ফিরিয়ে আনুন",(d,w)->performBackup(uri,true)).setNegativeButton("বাতিল",null).show();}return;}if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("HD PNG সেভ হয়েছে");}catch(Exception e){toast("HD PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
 }

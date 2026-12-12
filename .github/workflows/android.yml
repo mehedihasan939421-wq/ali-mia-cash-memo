@@ -70,7 +70,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.28
+          name: Ali-Mia-Cash-Memo-APK-4.29
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -78,5 +78,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="icon-v4.28-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.28 — App Name Update" --notes "Version 4.28: Android launcher app name changed to ইলেকট্রিক হিসাব. User-approved electrical and plumbing icon, application ID, saved memo data format, shop name in PDF/PNG, payment summary and all existing functions are unchanged. Debug-signed test APK. Physical-device testing remains required." --latest
+          TAG="backup-v4.29-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.29 — Drive Backup and Restore" --notes "Version 4.29: Manual JSON backup and non-destructive restore using the Android system document picker. Select Google Drive if available on the phone; no automatic cloud sync or direct Google account access. Restoring skips existing memo IDs and reports counts. Backup includes saved memo records, not exported PNG/PDF files. Existing app label, icon, PDF and PNG features remain unchanged. Instrumentation test sources cover backup validation and non-overwriting merge; device and Drive provider tests remain required. Debug-signed test APK." --latest
