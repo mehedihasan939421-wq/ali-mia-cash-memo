@@ -789,106 +789,150 @@ public class MainActivity extends Activity {
         }while(size>=30f);
         draw(c,title,x,y+(h-title.getHeight())/2f);
     }
-    Bitmap makeMemoBitmap()throws Exception{
-        final int W=1056, navy=0xff062866, blue=0xff0b4b9d, gold=0xffffd221, black=0xff101820, white=Color.WHITE;
+    final class MemoRender {
+        final int width=1056, tableY=552;
         final int[] xs={21,121,561,776,1036};
         final int padX=12,padY=9;
-        final float cellFont=25f;
-        final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ","টাকা"};
         final StaticLayout[] headerCells=new StaticLayout[4];
-        final ArrayList<JSONObject> filledRows=new ArrayList<>();
-        for(int k=0;k<items().length();k++){
-            JSONObject row=items().optJSONObject(k);
-            if(isSelectedProduct(row))filledRows.add(row);
-        }
-        final int count=filledRows.size();if(count>500){throw new IOException("Too many rows");}
-        StaticLayout[][] cells=new StaticLayout[count][4];int[] rh=new int[count];int tableY=552,headH=66;
-        for(int j=0;j<4;j++){
-            headerCells[j]=colored(heads[j],27,white,xs[j+1]-xs[j]-2*padX,true,Layout.Alignment.ALIGN_CENTER);
-            headH=Math.max(headH,headerCells[j].getHeight()+2*padY);
-        }
-        int tableBottom=tableY+headH;
-        for(int i=0;i<count;i++){
-            JSONObject o=filledRows.get(i);String desc=o==null?"":o.optString("description"),qty=o==null?"":o.optString("quantity"),raw=o==null?"":o.optString("amount");
-            String[] v={bn(String.valueOf(i+1)),desc,qty,raw.trim().isEmpty()?"":bn(num(amount(raw)))};
-            rh[i]=46;
-            for(int j=0;j<4;j++){
-                // Measure the complete wrapped text before allocating the row; never ellipsize.
-                cells[i][j]=colored(v[j],cellFont,black,xs[j+1]-xs[j]-2*padX,false,Layout.Alignment.ALIGN_CENTER);
-                rh[i]=Math.max(rh[i],cells[i][j].getHeight()+2*padY);
+        final StaticLayout[][] cells;
+        final int[] rowHeights;
+        final int count,headH,tableBottom,footer,height;
+
+        MemoRender()throws IOException{
+            final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ","টাকা"};
+            final ArrayList<JSONObject> filledRows=new ArrayList<>();
+            for(int k=0;k<items().length();k++){
+                JSONObject row=items().optJSONObject(k);
+                if(isSelectedProduct(row))filledRows.add(row);
             }
-            tableBottom+=rh[i];
+            count=filledRows.size();
+            if(count>500)throw new IOException("Too many rows");
+            cells=new StaticLayout[count][4];
+            rowHeights=new int[count];
+            int measuredHeadHeight=66;
+            for(int j=0;j<4;j++){
+                headerCells[j]=colored(heads[j],27,Color.WHITE,
+                    xs[j+1]-xs[j]-2*padX,true,Layout.Alignment.ALIGN_CENTER);
+                measuredHeadHeight=Math.max(measuredHeadHeight,
+                    headerCells[j].getHeight()+2*padY);
+            }
+            headH=measuredHeadHeight;
+            int measuredTableBottom=tableY+headH;
+            for(int i=0;i<count;i++){
+                JSONObject o=filledRows.get(i);
+                String desc=o==null?"":o.optString("description");
+                String qty=o==null?"":o.optString("quantity");
+                String raw=o==null?"":o.optString("amount");
+                String[] values={bn(String.valueOf(i+1)),desc,qty,
+                    raw.trim().isEmpty()?"":bn(num(amount(raw)))};
+                rowHeights[i]=46;
+                for(int j=0;j<4;j++){
+                    // Measure the complete wrapped text; never ellipsize or flatten it.
+                    cells[i][j]=colored(values[j],25f,0xff101820,
+                        xs[j+1]-xs[j]-2*padX,false,Layout.Alignment.ALIGN_CENTER);
+                    rowHeights[i]=Math.max(rowHeights[i],
+                        cells[i][j].getHeight()+2*padY);
+                }
+                measuredTableBottom+=rowHeights[i];
+            }
+            tableBottom=measuredTableBottom;
+            footer=tableBottom+12;
+            height=footer+353;
+            if(height>24000)throw new IOException("Memo is too long");
         }
-        final int footer=tableBottom+12, height=footer+353;
-        if(height>24000){throw new IOException("Image too long");}
-        // Render the complete memo from vector text/layout at up to 3x resolution.
-        // Keep a bounded bitmap size for low-memory Android phones, but never shrink below
-        // the original 1056px-wide layout: long lists remain at least native-resolution.
-        float scale=Math.max(1f,Math.min(3f,Math.min(30000f/height,(float)Math.sqrt(50000000d/(W*(double)height)))));
-        int outputWidth=Math.round(W*scale),outputHeight=Math.round(height*scale);
+    }
+
+    void drawMemoContent(Canvas c,MemoRender r){
+        final int navy=0xff062866,blue=0xff0b4b9d,gold=0xffffd221,black=0xff101820;
+        final int[] xs=r.xs;
+        headerArtwork(c);
+        round(c,202,271,359,51,25,gold);round(c,569,271,285,51,25,gold);
+        drawShopTitle(c,Color.WHITE);
+        fit(c,"অভিজ্ঞ মিস্ত্রি দ্বারা\nইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।",31,Color.WHITE,210,170,636,91,false,Layout.Alignment.ALIGN_CENTER);
+        fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
+        fit(c,"মোবাইল: "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
+        round(c,30,390,280,47,14,navy);round(c,700,390,329,47,14,navy);
+        round(c,177,393,129,41,9,Color.WHITE);round(c,846,393,178,41,9,Color.WHITE);
+        fit(c,"মেমো নং :",26,Color.WHITE,38,390,134,47,true,Layout.Alignment.ALIGN_CENTER);
+        fit(c,id().substring(0,8).toUpperCase(Locale.US),18,navy,182,394,119,38,true,Layout.Alignment.ALIGN_CENTER);
+        fit(c,"তারিখ :",26,Color.WHITE,707,390,132,47,true,Layout.Alignment.ALIGN_CENTER);
+        fit(c,bn(memo.optString("date")),23,black,849,394,171,38,false,Layout.Alignment.ALIGN_CENTER);
+        round(c,24,448,1008,90,13,Color.WHITE);border(c,24,448,1008,90,13,0xffa8bacb);
+        fit(c,"ক্রেতার নাম : "+memo.optString("customer"),28,black,42,452,973,41,true,Layout.Alignment.ALIGN_NORMAL);
+        fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,494,973,40,false,Layout.Alignment.ALIGN_NORMAL);
+
+        // Text, table fills, borders and grid lines are drawn directly as PDF/vector primitives.
+        round(c,xs[0],r.tableY,xs[4]-xs[0],r.tableBottom-r.tableY,18,Color.WHITE);
+        c.save();
+        Path clip=new Path();
+        clip.addRoundRect(new RectF(xs[0],r.tableY,xs[4],r.tableBottom),18,18,Path.Direction.CW);
+        c.clipPath(clip);
+        gradient(c,xs[0],r.tableY,xs[4]-xs[0],r.headH,blue,navy);
+        for(int j=0;j<4;j++){
+            draw(c,r.headerCells[j],xs[j]+r.padX,
+                r.tableY+(r.headH-r.headerCells[j].getHeight())/2f);
+        }
+        int y=r.tableY+r.headH;
+        for(int i=0;i<r.count;i++){
+            rect(c,xs[0],y,xs[4]-xs[0],r.rowHeights[i],
+                i%2==0?0xfff4faff:0xffa5d3f7);
+            for(int j=0;j<4;j++){
+                c.save();
+                c.clipRect(xs[j]+2,y+2,xs[j+1]-2,y+r.rowHeights[i]-2);
+                draw(c,r.cells[i][j],xs[j]+r.padX,
+                    y+(r.rowHeights[i]-r.cells[i][j].getHeight())/2f);
+                c.restore();
+            }
+            y+=r.rowHeights[i];
+        }
+        Paint grid=paint(navy);
+        grid.setStyle(Paint.Style.STROKE);grid.setStrokeWidth(2f);grid.setStrokeCap(Paint.Cap.BUTT);
+        for(int j=1;j<4;j++)c.drawLine(xs[j],r.tableY,xs[j],r.tableBottom,grid);
+        y=r.tableY+r.headH;
+        if(r.count>0)c.drawLine(xs[0],y,xs[4],y,grid);
+        for(int i=0;i<r.count-1;i++){
+            y+=r.rowHeights[i];
+            c.drawLine(xs[0],y,xs[4],y,grid);
+        }
+        c.restore();
+        border(c,xs[0],r.tableY,xs[4]-xs[0],r.tableBottom-r.tableY,18,navy);
+        productArtwork(c,r.footer);
+
+        BigDecimal rest=sum().subtract(paid());
+        String[] names={"টাকার পরিমাণ","জমা টাকা",rest.signum()<0?"মোট টাকা (ফেরত)":"মোট টাকা"};
+        String[] values={bn(num(sum())),bn(num(paid())),bn(num(rest.abs()))};
+        int[] fills={navy,0xffd9f2b7,0xffffeda3};
+        int sy=r.footer+8;
+        round(c,591,sy,445,198,17,Color.WHITE);
+        for(int i=0;i<3;i++){
+            rect(c,593,sy+i*66,244,66,fills[i]);
+            fit(c,names[i]+" =",28,i==0?Color.WHITE:black,599,sy+i*66,232,66,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,values[i],29,black,842,sy+i*66,187,66,true,Layout.Alignment.ALIGN_CENTER);
+            if(i>0)rect(c,593,sy+i*66,441,2,navy);
+        }
+        rect(c,837,sy,2,198,navy);border(c,591,sy,445,198,17,navy);
+        footerArtwork(c,r.footer+265);
+    }
+
+    Bitmap makeMemoBitmap()throws Exception{
+        MemoRender render=new MemoRender();
+        float scale=Math.max(1f,Math.min(3f,
+            Math.min(30000f/render.height,
+                (float)Math.sqrt(50000000d/(render.width*(double)render.height)))));
+        int outputWidth=Math.round(render.width*scale);
+        int outputHeight=Math.round(render.height*scale);
         Bitmap bmp=Bitmap.createBitmap(outputWidth,outputHeight,Bitmap.Config.RGB_565);
         bmp.setDensity(Bitmap.DENSITY_NONE);
         try{
-            Canvas c=new Canvas(bmp);c.drawColor(0xfff8fcff);c.scale(scale,scale);
-            headerArtwork(c);
-            round(c,202,271,359,51,25,gold);round(c,569,271,285,51,25,gold);
-            drawShopTitle(c,white);
-            fit(c,"অভিজ্ঞ মিস্ত্রি দ্বারা\nইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।",31,white,210,170,636,91,false,Layout.Alignment.ALIGN_CENTER);
-            fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,"মোবাইল: "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
-            round(c,30,390,280,47,14,navy);round(c,700,390,329,47,14,navy);
-            round(c,177,393,129,41,9,white);round(c,846,393,178,41,9,white);
-            fit(c,"মেমো নং :",26,white,38,390,134,47,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,id().substring(0,8).toUpperCase(Locale.US),18,navy,182,394,119,38,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,"তারিখ :",26,white,707,390,132,47,true,Layout.Alignment.ALIGN_CENTER);
-            fit(c,bn(memo.optString("date")),23,black,849,394,171,38,false,Layout.Alignment.ALIGN_CENTER);
-            round(c,24,448,1008,90,13,white);border(c,24,448,1008,90,13,0xffa8bacb);
-            fit(c,"ক্রেতার নাম : "+memo.optString("customer"),28,black,42,452,973,41,true,Layout.Alignment.ALIGN_NORMAL);
-            fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,494,973,40,false,Layout.Alignment.ALIGN_NORMAL);
-            // Single shared grid: fill every row first, then draw continuous lines once.
-            round(c,xs[0],tableY,xs[4]-xs[0],tableBottom-tableY,18,white);
-            c.save();
-            Path clip=new Path();
-            clip.addRoundRect(new RectF(xs[0],tableY,xs[4],tableBottom),18,18,Path.Direction.CW);
-            c.clipPath(clip);
-            gradient(c,xs[0],tableY,xs[4]-xs[0],headH,blue,navy);
-            for(int j=0;j<4;j++)draw(c,headerCells[j],xs[j]+padX,tableY+(headH-headerCells[j].getHeight())/2f);
-            int y=tableY+headH;
-            for(int i=0;i<count;i++){
-                rect(c,xs[0],y,xs[4]-xs[0],rh[i],i%2==0?0xfff4faff:0xffa5d3f7);
-                for(int j=0;j<4;j++){
-                    c.save();
-                    c.clipRect(xs[j]+2,y+2,xs[j+1]-2,y+rh[i]-2);
-                    draw(c,cells[i][j],xs[j]+padX,y+(rh[i]-cells[i][j].getHeight())/2f);
-                    c.restore();
-                }
-                y+=rh[i];
-            }
-            Paint grid=paint(navy);
-            grid.setStyle(Paint.Style.STROKE);grid.setStrokeWidth(2f);grid.setStrokeCap(Paint.Cap.BUTT);
-            for(int j=1;j<4;j++)c.drawLine(xs[j],tableY,xs[j],tableBottom,grid);
-            y=tableY+headH;
-            if(count>0)c.drawLine(xs[0],y,xs[4],y,grid);
-            for(int i=0;i<count-1;i++){y+=rh[i];c.drawLine(xs[0],y,xs[4],y,grid);}
-            c.restore();
-            border(c,xs[0],tableY,xs[4]-xs[0],tableBottom-tableY,18,navy);
-            productArtwork(c,footer);
-            BigDecimal rest=sum().subtract(paid());
-            String[] names={"টাকার পরিমাণ","জমা টাকা",rest.signum()<0?"মোট টাকা (ফেরত)":"মোট টাকা"};
-            String[] values={bn(num(sum())),bn(num(paid())),bn(num(rest.abs()))};
-            int[] fills={navy,0xffd9f2b7,0xffffeda3};
-            int sy=footer+8;
-            round(c,591,sy,445,198,17,white);
-            for(int i=0;i<3;i++){
-                rect(c,593,sy+i*66,244,66,fills[i]);
-                fit(c,names[i]+" =",28,i==0?white:black,599,sy+i*66,232,66,true,Layout.Alignment.ALIGN_CENTER);
-                fit(c,values[i],29,black,842,sy+i*66,187,66,true,Layout.Alignment.ALIGN_CENTER);
-                if(i>0)rect(c,593,sy+i*66,441,2,navy);
-            }
-            rect(c,837,sy,2,198,navy);border(c,591,sy,445,198,17,navy);
-            footerArtwork(c,footer+265);
+            Canvas c=new Canvas(bmp);
+            c.drawColor(0xfff8fcff);
+            c.scale(scale,scale);
+            drawMemoContent(c,render);
             return bmp;
-        }catch(Exception e){bmp.recycle();throw e;}
+        }catch(Exception e){
+            bmp.recycle();
+            throw e;
+        }
     }
     File makePng()throws Exception{
         Bitmap bmp=makeMemoBitmap();
@@ -899,39 +943,34 @@ public class MainActivity extends Activity {
         }finally{bmp.recycle();}
     }
     File makePdf()throws Exception{
-        Bitmap bmp=makeMemoBitmap();
+        MemoRender render=new MemoRender();
         PdfDocument pdf=new PdfDocument();
         try{
-            final int pageWidth=595,maxPageHeight=14000;
-            final float pointsPerPixel=pageWidth/(float)bmp.getWidth();
-            final int fullPageHeight=Math.max(1,Math.round(bmp.getHeight()*pointsPerPixel));
-            Paint pdfPaint=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG|Paint.DITHER_FLAG);
-            if(fullPageHeight<=maxPageHeight){
-                PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(pageWidth,fullPageHeight,1).create();
-                PdfDocument.Page page=pdf.startPage(info);
-                Canvas canvas=page.getCanvas();canvas.drawColor(Color.WHITE);
-                canvas.drawBitmap(bmp,null,new Rect(0,0,pageWidth,fullPageHeight),pdfPaint);
-                pdf.finishPage(page);
-            }else{
-                int sourcePageHeight=Math.max(1,(int)(maxPageHeight/pointsPerPixel));
-                int top=0,pageNumber=1;
-                while(top<bmp.getHeight()){
-                    int bottom=Math.min(bmp.getHeight(),top+sourcePageHeight);
-                    int pageHeight=Math.max(1,Math.round((bottom-top)*pointsPerPixel));
-                    PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(pageWidth,pageHeight,pageNumber++).create();
-                    PdfDocument.Page page=pdf.startPage(info);
-                    Canvas canvas=page.getCanvas();canvas.drawColor(Color.WHITE);
-                    Rect source=new Rect(0,top,bmp.getWidth(),bottom);
-                    Rect destination=new Rect(0,0,pageWidth,pageHeight);
-                    canvas.drawBitmap(bmp,source,destination,pdfPaint);
-                    pdf.finishPage(page);
-                    top=bottom;
-                }
-            }
-            File d=new File(getCacheDir(),"memos");d.mkdirs();File f=new File(d,"memo-"+id()+"-"+UUID.randomUUID()+".pdf");
+            final int pageWidth=595;
+            final float pointsPerUnit=pageWidth/(float)render.width;
+            final int pageHeight=Math.max(1,(int)Math.ceil(render.height*pointsPerUnit));
+            if(pageHeight>14000)throw new IOException("PDF page is too tall");
+            PdfDocument.PageInfo info=new PdfDocument.PageInfo.Builder(pageWidth,pageHeight,1).create();
+            PdfDocument.Page page=pdf.startPage(info);
+            Canvas canvas=page.getCanvas();
+            canvas.drawColor(0xfff8fcff);
+            canvas.save();
+            canvas.scale(pointsPerUnit,pointsPerUnit);
+            // Do not create or embed a full-page bitmap: Bengali/English text,
+            // table cells, rules, borders, totals and decorative shapes stay vector.
+            // Only the two supplied product photographs remain raster images.
+            drawMemoContent(canvas,render);
+            canvas.restore();
+            pdf.finishPage(page);
+
+            File d=new File(getCacheDir(),"memos");
+            d.mkdirs();
+            File f=new File(d,"memo-"+id()+"-"+UUID.randomUUID()+".pdf");
             try(FileOutputStream out=new FileOutputStream(f)){pdf.writeTo(out);}
             return f;
-        }finally{pdf.close();bmp.recycle();}
+        }finally{
+            pdf.close();
+        }
     }
     void sharePdf(){
         if(!validTotals()){toast("টাকার ঘরগুলো সংশোধন করুন");return;}

@@ -308,11 +308,26 @@ public class StartupSmokeTest {
         File pdf = main.makePdf();
         assertTrue("PDF file must be created", pdf.isFile() && pdf.length() > 1000);
         byte[] signature = new byte[5];
+        ByteArrayOutputStream pdfBytes = new ByteArrayOutputStream();
         try (FileInputStream input = new FileInputStream(pdf)) {
             assertEquals("PDF header must contain five bytes", 5, input.read(signature));
         }
+        try (InputStream input = new FileInputStream(pdf)) {
+            byte[] buffer = new byte[8192];
+            int length;
+            while ((length = input.read(buffer)) != -1) pdfBytes.write(buffer, 0, length);
+        }
         assertEquals("Generated file must have a PDF signature", "%PDF-",
                 new String(signature, "US-ASCII"));
+        String pdfSource = new String(pdfBytes.toByteArray(), "ISO-8859-1");
+        assertTrue("PDF must contain vector font resources; text must not be flattened into a page image",
+                pdfSource.contains("/Font"));
+        java.util.regex.Matcher imageMatcher =
+                java.util.regex.Pattern.compile("/Subtype\\s*/Image").matcher(pdfSource);
+        int embeddedImageCount = 0;
+        while (imageMatcher.find()) embeddedImageCount++;
+        assertTrue("PDF must not embed the entire memo as a single raster image",
+                embeddedImageCount <= 4);
 
         Uri uri = Uri.parse("content://com.alimiacashmemo.ap2.png/" + pdf.getName());
         assertEquals("MemoProvider must report PDF MIME type", "application/pdf",

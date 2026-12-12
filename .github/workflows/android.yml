@@ -60,7 +60,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.16
+          name: Ali-Mia-Cash-Memo-APK-4.17
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -68,5 +68,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="pdf-v4.16-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.16 — PDF Share Button" --notes "Version 4.16 replaces the second action button (HD PNG Save) with PDF Share. The PDF contains the complete current memo artwork, customer and shop details, selected product rows, quantities, amounts, totals and footer artwork, rendered from the same anti-aliased high-resolution memo bitmap and embedded losslessly in a PDF. Very long memos are split into safe-height PDF pages. The first Save button remains unchanged. The third HD PNG Share button and PNG export implementation remain unchanged. The custom content provider now serves both PNG and PDF MIME types with read-only URI grants. Instrumentation tests verify the PDF signature, content-provider MIME type and shared file access, plus the existing eight-page catalogs and PNG resolution. Build, lint and APK signature checks must pass. Hosted Android emulator runtime tests are unavailable in this runner; install on a physical Android device to confirm runtime behavior. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
+          TAG="pdf-v4.17-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "Ali Mia Cash Memo 4.17 — Vector PDF Export" --notes "Version 4.17 draws PDF text, table cells, grid lines, borders, totals and decorative artwork directly to the Android PDF canvas as vector content; it no longer embeds the full memo as a single bitmap. Only the supplied toilet and water-pump product photographs remain raster images. The existing HD PNG renderer and HD PNG Share action remain unchanged. Instrumentation assertions check PDF font resources and prevent a full-page raster export, plus provider MIME type and existing PNG resolution. Build, lint, test-source compilation and APK signature checks must pass. Hosted Android emulator runtime tests are unavailable in this runner; install on a physical Android device to confirm share-sheet behavior and visual output. Supports Android 6.0 (API 23) and newer. Debug-signed test APK." --latest
