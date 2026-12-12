@@ -628,7 +628,7 @@ public class MainActivity extends Activity {
         File[] files=dir().listFiles((d,n)->n.matches("[a-f0-9-]{36}\\.json"));
         if(files==null)throw new IOException("Cannot list saved memos");
         if(files.length>BACKUP_MAX_MEMOS)throw new IOException("Too many memos");
-        Arrays.sort(files,Comparator.comparing(File::getName));
+        Arrays.sort(files,(a,b)->a.getName().compareTo(b.getName()));
         JSONArray records=new JSONArray();
         for(File file:files){
             JSONObject record=read(file);
