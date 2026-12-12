@@ -20,6 +20,9 @@ import java.util.*;
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
     static final int PDF_FIRST_TABLE_Y=410, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=180;
+    static final float PDF_MARGIN_MM=9f;
+    static final int PDF_TITLE_SIZE=80, PDF_TITLE_X=0, PDF_TITLE_Y=8, PDF_TITLE_WIDTH=1056, PDF_TITLE_HEIGHT=100;
+    static final int PDF_DATE_X=760, PDF_DATE_Y=330, PDF_DATE_WIDTH=276;
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int SAVE_PNG=42, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=30, FIFTH_PAGE_SIZE=30, SIXTH_PAGE_SIZE=38, SEVENTH_PAGE_SIZE=22, EIGHTH_PAGE_SIZE=46, PAGE_COUNT=8;
     static final String[] FIRST_PAGE_PRODUCTS={"১১/৪ পাইপ","১১/৪ এলবো","১১/৪ টি","১১/৪ সকেট","১১/৪ নিপেল","১১/৪ ইউনিয়ন","১১/৪ ৪৫ডিগ্রি এলবো","১১/৪ টাংকি ফিটিং","১১/৪ বল বাল্প","১১/৪ femel সকেট","১১/৪ mel সকেট","১১/৪×১\" টি","১১/৪×১\" সকেট","১১/৪×১\" এলবো","১১/৪ কেলাম","১১/৪ স্ক্রপ","রয়েল প্লাক","১০০০লিটার টাংকি 3 লেয়ার","৫০০লিটার টাংকি ৩লেয়ার","১১/৪ বোনফ্লাক","ঘ্যেটেপ","cpvc ২০০গাম"};
@@ -772,6 +775,35 @@ public class MainActivity extends Activity {
         while(l.getHeight()>h&&size>13){size-=1;l=colored(str,size,color,w,bold,align);}
         c.save();c.clipRect(x,y,x+w,y+h);draw(c,l,x,y+Math.max(0,(h-l.getHeight())/2f));c.restore();
     }
+
+    // Draw one complete line only; shrink to fit instead of wrapping or clipping the shop title/date.
+    void fitSingleLine(Canvas c,String str,float size,int color,int x,int y,int w,int h,
+                       boolean bold,Layout.Alignment align){
+        while(size>=12f){
+            StaticLayout layout=colored(str,size,color,w,bold,align);
+            if(layout.getLineCount()==1&&layout.getHeight()<=h){
+                c.save();
+                c.clipRect(x,y,x+w,y+h);
+                draw(c,layout,x,y+Math.max(0,(h-layout.getHeight())/2f));
+                c.restore();
+                return;
+            }
+            size-=1f;
+        }
+        throw new IllegalArgumentException("PDF text cannot fit on one line: "+str);
+    }
+
+    float pdfMarginPoints(){
+        return PDF_MARGIN_MM*72f/25.4f;
+    }
+    float pdfContentScale(int pageWidth){
+        return (pageWidth-2f*pdfMarginPoints())/pageWidth;
+    }
+    int pdfPageUnits(int pageWidth,int pageHeight,int contentWidth){
+        float pointsPerUnit=pageWidth/(float)contentWidth;
+        return (int)Math.floor((pageHeight-2f*pdfMarginPoints())/
+            (pointsPerUnit*pdfContentScale(pageWidth)));
+    }
     // The exported shop title is intentionally larger and slightly heavier than other text.
     void drawShopTitle(Canvas c,int color){
         final int x=185,y=85,w=686,h=91;
@@ -940,16 +972,16 @@ public class MainActivity extends Activity {
 
         // Only the first PDF page carries the shop/customer details and table headings.
         if(firstPage){
-            fit(c,SHOP,68,black,24,16,1008,80,true,Layout.Alignment.ALIGN_CENTER);
-            c.drawLine(24,104,1032,104,rule);
+            fitSingleLine(c,SHOP,PDF_TITLE_SIZE,black,PDF_TITLE_X,PDF_TITLE_Y,PDF_TITLE_WIDTH,PDF_TITLE_HEIGHT,true,Layout.Alignment.ALIGN_CENTER);
+            c.drawLine(0,116,1056,116,rule);
 
             fit(c,"ঠিকানা : "+memo.optString("address"),23,black,35,174,500,42,false,Layout.Alignment.ALIGN_NORMAL);
             fit(c,"মোবাইল : "+memo.optString("shopPhone"),23,black,548,174,480,42,false,Layout.Alignment.ALIGN_NORMAL);
 
             fit(c,"মেমো নং : "+id().substring(0,8).toUpperCase(Locale.US),
                 23,black,35,226,500,42,false,Layout.Alignment.ALIGN_NORMAL);
-            fit(c,"তারিখ : "+bn(memo.optString("date")),
-                23,black,548,330,480,42,false,Layout.Alignment.ALIGN_NORMAL);
+            fitSingleLine(c,"তারিখ : "+bn(memo.optString("date")),
+                23,black,PDF_DATE_X,PDF_DATE_Y,PDF_DATE_WIDTH,42,false,Layout.Alignment.ALIGN_OPPOSITE);
 
             fit(c,"ক্রেতার নাম : "+memo.optString("customer"),
                 25,black,35,282,993,42,false,Layout.Alignment.ALIGN_NORMAL);
@@ -1111,7 +1143,11 @@ public class MainActivity extends Activity {
         final int pageWidth=595;  // A4 portrait width in PDF points.
         final int pageHeight=842; // A4 portrait height in PDF points.
         final float pointsPerUnit=pageWidth/(float)render.width;
-        final int pageUnits=(int)Math.floor(pageHeight/pointsPerUnit);
+        final float marginPoints=pdfMarginPoints();
+        final float contentScale=pdfContentScale(pageWidth);
+        final int pageUnits=pdfPageUnits(pageWidth,pageHeight,render.width);
+        if(marginPoints<=0||contentScale<=0||pageUnits<=0)
+            throw new IOException("Invalid A4 PDF page margins");
         ArrayList<int[]> pageRanges=planPdfPages(render,pageUnits);
 
         PdfDocument pdf=new PdfDocument();
@@ -1125,6 +1161,9 @@ public class MainActivity extends Activity {
                 canvas.drawColor(Color.WHITE);
                 canvas.save();
                 canvas.scale(pointsPerUnit,pointsPerUnit);
+                float marginUnits=marginPoints/pointsPerUnit;
+                canvas.translate(marginUnits,marginUnits);
+                canvas.scale(contentScale,contentScale);
                 drawPdfPage(canvas,render,range[0],range[1],pageIndex==0,pageIndex==pageRanges.size()-1);
                 canvas.restore();
                 pdf.finishPage(page);

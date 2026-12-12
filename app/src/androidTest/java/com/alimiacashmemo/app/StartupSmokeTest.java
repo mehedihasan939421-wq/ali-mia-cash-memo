@@ -334,7 +334,26 @@ public class StartupSmokeTest {
         while (pageMatcher.find()) pageCount++;
         assertEquals("48 product rows must use a first page plus a header-free continuation page", 2, pageCount);
         MainActivity.MemoRender render = main.new MemoRender();
-        int pageUnits = (int) Math.floor(842 / (595f / render.width));
+        assertEquals("PDF outer margin must be 9 millimetres", 9f, MainActivity.PDF_MARGIN_MM, 0.001f);
+        assertEquals("PDF date must be positioned in the far-right marked area",
+                760, MainActivity.PDF_DATE_X);
+        assertEquals("PDF date must share the customer mobile number baseline",
+                330, MainActivity.PDF_DATE_Y);
+        assertEquals("PDF date must use the right-side layout width",
+                276, MainActivity.PDF_DATE_WIDTH);
+        assertEquals("Shop title must use the full PDF canvas width",
+                1056, MainActivity.PDF_TITLE_WIDTH);
+        assertTrue("PDF shop title must be bold and large",
+                MainActivity.PDF_TITLE_SIZE >= 80);
+        float pdfMarginPoints = main.pdfMarginPoints();
+        float pdfContentScale = main.pdfContentScale(595);
+        assertTrue("Left/right PDF margins must be at least 9mm",
+                pdfMarginPoints * 2f + 595f * pdfContentScale <= 595.01f);
+        int pageUnits = main.pdfPageUnits(595, 842, render.width);
+        float pointsPerUnit = 595f / render.width;
+        assertTrue("PDF content must leave at least 9mm at the bottom edge",
+                pdfMarginPoints + pageUnits * pointsPerUnit * pdfContentScale
+                        <= 842f - pdfMarginPoints + 0.01f);
         java.util.ArrayList<int[]> ranges = main.planPdfPages(render, pageUnits);
         assertEquals("PDF page planner must omit repeated headers on continuation pages", 2, ranges.size());
 

@@ -114,3 +114,6 @@ Version 4.20: The PDF shop name, memo details, customer information and table co
 
 
 Version 4.21: Updated the first-page PDF header. Removed the centered "ক্যাশ মেমো" heading, moved the date to the right-hand position aligned with the customer mobile row, and increased the shop title size and bold weight. The PDF remains plain white A4 portrait with black vector text and a simple table. Continuation pages do not repeat the shop/customer header or table heading; product serials remain continuous; totals appear on the last page. HD PNG artwork and sharing are unchanged.
+
+
+Version 4.22: The first-page PDF date is placed in the far-right red-marked area and right-aligned on the same baseline as the customer mobile number. The shop mobile number remains in its existing right-side contact field. The shop title uses the full available header width, large bold Kalpurush text, and a single-line fit routine that shrinks safely instead of wrapping or clipping. Every A4 portrait page has an exact 9 mm outer margin on all four sides. PDF text and table remain vector content with no raster images. Continuation pages omit the first-page header and table heading; serial numbering remains continuous; totals appear on the last page. HD PNG artwork and sharing are unchanged.
