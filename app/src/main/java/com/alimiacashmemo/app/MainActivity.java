@@ -26,6 +26,9 @@ public class MainActivity extends Activity {
     static final int PDF_SUBTITLE_FONT_SIZE=30, PDF_SUBTITLE_X=24, PDF_SUBTITLE_Y=90,
         PDF_SUBTITLE_WIDTH=1008, PDF_SUBTITLE_HEIGHT=40;
     static final int PDF_INFO_FONT_SIZE=32;
+    static final int PDF_TITLE_COLOR=0xff0b4b9d;
+    static final int PDF_ADDRESS_COLOR=0xffc2185b;
+    static final int PDF_SHOP_PHONE_COLOR=0xff996b00;
     static final int PDF_TABLE_HEADER_FONT_SIZE=31, PDF_TABLE_BODY_FONT_SIZE=29;
     static final int PDF_TABLE_ROW_MIN_HEIGHT=46, PDF_TABLE_PAD_Y=3;
     static final int PDF_LEFT_X=35, PDF_LEFT_WIDTH=500;
@@ -1133,7 +1136,7 @@ public class MainActivity extends Activity {
 
         // Only the first PDF page carries the shop/customer details and table headings.
         if(firstPage){
-            fitSingleLine(c,SHOP,PDF_TITLE_SIZE,black,PDF_TITLE_X,PDF_TITLE_Y,
+            fitSingleLine(c,SHOP,PDF_TITLE_SIZE,PDF_TITLE_COLOR,PDF_TITLE_X,PDF_TITLE_Y,
                 PDF_TITLE_WIDTH,PDF_TITLE_HEIGHT,true,Layout.Alignment.ALIGN_CENTER);
             fitSingleLine(c,PDF_SUBTITLE,PDF_SUBTITLE_FONT_SIZE,black,PDF_SUBTITLE_X,PDF_SUBTITLE_Y,
                 PDF_SUBTITLE_WIDTH,PDF_SUBTITLE_HEIGHT,false,Layout.Alignment.ALIGN_CENTER);
@@ -1142,9 +1145,9 @@ public class MainActivity extends Activity {
             // Shop address/phone and memo number remain in their original rows.
             // Landlord name, village and landlord phone are stacked on the left; date sits lower-right above the table.
             fitSingleLine(c,"ঠিকানা : "+memo.optString("address"),
-                PDF_INFO_FONT_SIZE,black,PDF_LEFT_X,PDF_ADDRESS_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
+                PDF_INFO_FONT_SIZE,PDF_ADDRESS_COLOR,PDF_LEFT_X,PDF_ADDRESS_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
             fitSingleLine(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),
-                PDF_INFO_FONT_SIZE,black,PDF_RIGHT_X,PDF_ADDRESS_Y,PDF_RIGHT_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
+                PDF_INFO_FONT_SIZE,PDF_SHOP_PHONE_COLOR,PDF_RIGHT_X,PDF_ADDRESS_Y,PDF_RIGHT_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
 
             fitSingleLine(c,"মেমো নং : "+id().substring(0,8).toUpperCase(Locale.US),
                 PDF_INFO_FONT_SIZE,black,PDF_LEFT_X,PDF_MEMO_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);

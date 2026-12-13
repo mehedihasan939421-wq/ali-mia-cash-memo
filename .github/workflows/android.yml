@@ -80,6 +80,18 @@ jobs:
           grep -F 'PDF_CUSTOMER_PHONE_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_DATE_X=PDF_RIGHT_X, PDF_DATE_Y=378' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_FIRST_TABLE_Y=440' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+      - name: Verify PDF-only header colors and unchanged PNG colors
+        run: |
+          grep -F 'PDF_TITLE_COLOR=0xff0b4b9d' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PDF_ADDRESS_COLOR=0xffc2185b' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PDF_SHOP_PHONE_COLOR=0xff996b00' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'fitSingleLine(c,SHOP,PDF_TITLE_SIZE,PDF_TITLE_COLOR' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PDF_INFO_FONT_SIZE,PDF_ADDRESS_COLOR' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PDF_INFO_FONT_SIZE,PDF_SHOP_PHONE_COLOR' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'drawShopTitle(c,Color.WHITE);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'fit(c,"ঠিকানা: "+memo.optString("address"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F "versionCode 67; versionName '4.39'" app/build.gradle
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -100,7 +112,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.38
+          name: Electric-Hisab-APK-4.39
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -108,5 +120,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="electric-hisab-v4.38-craftsman-phone-label-pdf-png-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.38 — PDF ও PNG-তে মিস্ত্রির মোবাইল নম্বর" --notes "Version 4.38 labels the shop phone as “মিস্ত্রির মোবাইল নং :” in both PDF and HD PNG. Landlord phone remains below the village at the left margin, and the date remains on the right above the table. Other layout and existing memo data are preserved. Debug-signed test APK; real-device verification is still required." --latest
+          TAG="electric-hisab-v4.39-pdf-header-colors-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.39 — শুধু PDF-এর হেডার রং" --notes "Version 4.39 changes only the PDF header colors: shop title blue, address line pink, and craftsman mobile line yellow/gold. HD PNG colors and layout remain unchanged. Other app behavior and existing memo data are preserved. Debug-signed test APK; real-device verification is still required." --latest

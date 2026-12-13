@@ -141,3 +141,6 @@ Version 4.30 (superseded): briefly introduced direct Google Drive Upload using G
 
 
 Version 4.31: removes the direct Google Drive Upload button, OAuth authorization flow, Drive API upload implementation, Google Play Services authentication dependency and Drive setup instructions. The existing mobile JSON backup and restore actions remain available through Android's file picker. Save the backup to the phone's internal storage or Download folder for a device-local copy. Existing memo records and the backup file format are unchanged. Restore still validates the selected backup, adds only new memo IDs and leaves existing memos unchanged. No cloud upload or automatic sync is performed by the app.
+
+
+Version 4.39: changes only the first-page PDF header colors: the shop title is blue, the address line is pink, and the craftsman mobile number line is yellow/gold for legibility. The HD PNG renderer and its existing colors/layout are unchanged. Other app behavior and saved memo data are preserved.

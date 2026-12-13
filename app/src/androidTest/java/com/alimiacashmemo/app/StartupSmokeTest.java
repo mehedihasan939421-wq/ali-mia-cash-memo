@@ -579,6 +579,9 @@ public class StartupSmokeTest {
                 render.cells[0][1], render.pdfCells[0][1]);
         assertEquals("Shop title must use the full PDF canvas width",
                 1056, MainActivity.PDF_TITLE_WIDTH);
+        assertEquals("PDF shop title must be blue", 0xff0b4b9d, MainActivity.PDF_TITLE_COLOR);
+        assertEquals("PDF address line must be pink", 0xffc2185b, MainActivity.PDF_ADDRESS_COLOR);
+        assertEquals("PDF craftsman mobile line must be yellow/gold", 0xff996b00, MainActivity.PDF_SHOP_PHONE_COLOR);
         assertEquals("PDF shop title must use a larger size and full-width fit",
                 92, MainActivity.PDF_TITLE_SIZE);
         assertEquals("PDF subtitle must match the requested Bengali wording",
