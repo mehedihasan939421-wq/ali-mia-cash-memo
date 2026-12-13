@@ -543,7 +543,7 @@ public class TallyActivity extends Activity {
         panel.setPadding(dp(8),dp(4),dp(8),dp(4));
         String initialDate=existing==null?new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()):existing.optString("date");
         final String[] selectedDate={initialDate};
-        Button date=makeButton("📅  "+bn(initialDate)+" — তারিখ নির্বাচন",()->chooseDate(selectedDate,datePlaceholder));
+        Button date=makeButton("📅  "+bn(initialDate)+" — তারিখ নির্বাচন",()->{});
         // Replace the temporary button reference below after constructing the date control.
         date.setOnClickListener(view->chooseDate(selectedDate,date));
         date.setTextColor(INK);
