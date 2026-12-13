@@ -58,11 +58,13 @@ jobs:
           fi
           grep -F 'মোবাইল ব্যাকআপ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'ব্যাকআপ ফিরিয়ে আনুন' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-      - name: Verify product amount column has no visible currency label
+      - name: Verify all product pages and exports have three columns only
         run: |
-          grep -F 'PRODUCT_AMOUNT_COLUMN_LABEL=""' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          ! grep -F 'bold("টাকা",headerText,Color.WHITE)' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          ! grep -F 'productEdit(o.optString("amount"),"টাকা"' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'final int[] xs={21,121,821,1036};' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'final StaticLayout[] headerCells=new StaticLayout[3];' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          ! grep -F 'productEdit(o.optString("amount")' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          ! grep -F 'PRODUCT_AMOUNT_COLUMN_LABEL' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          ! grep -F 'xs[4]' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -83,7 +85,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.32
+          name: Electric-Hisab-APK-4.33
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -91,5 +93,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="electric-hisab-v4.32-no-money-label-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.32 — মূল্য ঘরে টাকা লেখা সরানো" --notes "Version 4.32 removes the visible টাকা heading and input placeholder from the amount column on all eight product pages, and from PDF/HD PNG table headers. The amount column, numeric entry, saved values, totals, deposits, and balance calculations remain unchanged. Mobile JSON backup and restore remain available; direct Google Drive backup is not included. Debug-signed test APK; real-device verification is still required." --latest
+          TAG="electric-hisab-v4.33-remove-amount-column-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.33 — ৮ পেজে টাকার কলাম বাদ" --notes "Version 4.33 removes the entire per-product amount column and amount input cell from all eight product pages and from PDF/HD PNG tables. The serial, product description, and quantity columns remain. Existing saved amount data is preserved internally and continues to feed totals; new product rows are selected by quantity. The overall total/deposit/balance section and mobile JSON backup/restore remain. Direct Google Drive backup is not included. Debug-signed test APK; real-device verification is still required." --latest

@@ -19,7 +19,6 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
-    static final String PRODUCT_AMOUNT_COLUMN_LABEL="";
     static final String PDF_SUBTITLE="অভিজ্ঞ মিস্ত্রি দ্বারা ইলেকট্রিক এবং প্লাম্বার কাজ করানো হয়";
     static final int PDF_FIRST_TABLE_Y=410, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=168;
     static final float PDF_MARGIN_MM=9f;
@@ -120,7 +119,7 @@ public class MainActivity extends Activity {
         }
     }
     boolean isSelectedProduct(JSONObject row){
-        return row!=null&&!row.optString("quantity").trim().isEmpty()&&!row.optString("amount").trim().isEmpty();
+        return row!=null&&!row.optString("quantity").trim().isEmpty();
     }
     boolean hasEnteredValues(JSONObject row){
         return row!=null&&(!row.optString("quantity").trim().isEmpty()||!row.optString("amount").trim().isEmpty());
@@ -506,7 +505,7 @@ public class MainActivity extends Activity {
             }
             @Override public void onNothingSelected(AdapterView<?> parent){}
         });
-        String hintText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য • অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"upvc পাতায় ঠিক ৩০টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==4?"প্লাম্বিং হিসাব পাতায় ঠিক ৩০টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==5?"ইলেকট্রিক মাল পাতায় ঠিক ৩৮টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":(currentPage==6?"ইলেকট্রিক মাল-২ পাতায় ঠিক ২২টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন":"ইলেকট্রিক মাল-৩ পাতায় ঠিক ৪৬টি পণ্য • শুধু পরিমাণ ও টাকা লিখুন"))))));
+        String hintText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য • অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য • শুধু পরিমাণ লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য • শুধু পরিমাণ লিখুন":(currentPage==3?"upvc পাতায় ঠিক ৩০টি পণ্য • শুধু পরিমাণ লিখুন":(currentPage==4?"প্লাম্বিং হিসাব পাতায় ঠিক ৩০টি পণ্য • শুধু পরিমাণ লিখুন":(currentPage==5?"ইলেকট্রিক মাল পাতায় ঠিক ৩৮টি পণ্য • শুধু পরিমাণ লিখুন":(currentPage==6?"ইলেকট্রিক মাল-২ পাতায় ঠিক ২২টি পণ্য • শুধু পরিমাণ লিখুন":"ইলেকট্রিক মাল-৩ পাতায় ঠিক ৪৬টি পণ্য • শুধু পরিমাণ লিখুন"))))));
         TextView pageHint=label(hintText,11,0xff667873);
         pageHint.setGravity(Gravity.END);
         rows.addView(pageHint);
@@ -519,9 +518,8 @@ public class MainActivity extends Activity {
         int tableWidth=availableTableWidthDp();
         int serialWidth=Math.max(32,Math.round(tableWidth*0.11f));
         int quantityWidth=Math.max(72,Math.round(tableWidth*0.23f));
-        int amountWidth=quantityWidth;
-        int descriptionWidth=tableWidth-serialWidth-quantityWidth-amountWidth;
-        if(descriptionWidth<92){descriptionWidth=92;tableWidth=serialWidth+quantityWidth+amountWidth+descriptionWidth;}
+        int descriptionWidth=tableWidth-serialWidth-quantityWidth;
+        if(descriptionWidth<92){descriptionWidth=92;tableWidth=serialWidth+quantityWidth+descriptionWidth;}
         int headerHeight=smallScreen()?50:58,rowHeight=smallScreen()?52:54;
         int headerText=smallScreen()?12:13;
         LinearLayout table=vertical();
@@ -529,7 +527,6 @@ public class MainActivity extends Activity {
         header.addView(tableCell(bold("নং",headerText,Color.WHITE),serialWidth,GREEN,headerHeight));
         header.addView(tableCell(bold("পণ্যের বিবরণ",headerText,Color.WHITE),descriptionWidth,GREEN,headerHeight));
         header.addView(tableCell(bold("পরিমাণ",headerText,Color.WHITE),quantityWidth,GREEN,headerHeight));
-        header.addView(tableCell(bold(PRODUCT_AMOUNT_COLUMN_LABEL,headerText,Color.WHITE),amountWidth,GREEN,headerHeight));
         if(!fixedPage)header.addView(tableCell(bold("মুছুন",12,Color.WHITE),58,GREEN,58));
         table.addView(header);
         int start=pageStart(currentPage),end=pageEnd(currentPage);
@@ -547,11 +544,10 @@ public class MainActivity extends Activity {
                 row.addView(tableCell(description,descriptionWidth,fill,rowHeight));
             }else{
                 EditText description=productEdit(o.optString("description"),"পণ্যের নাম লিখুন",textType|InputType.TYPE_TEXT_FLAG_MULTI_LINE,240,v->put(o,"description",v));
-                if(firstEmptyDescription==null&&o.optString("description").trim().isEmpty()&&o.optString("quantity").trim().isEmpty()&&o.optString("amount").trim().isEmpty())firstEmptyDescription=description;
+                if(firstEmptyDescription==null&&o.optString("description").trim().isEmpty()&&o.optString("quantity").trim().isEmpty())firstEmptyDescription=description;
                 row.addView(tableCell(description,descriptionWidth,fill,rowHeight));
             }
             row.addView(tableCell(productEdit(o.optString("quantity"),"পরিমাণ",textType,24,v->put(o,"quantity",v)),quantityWidth,fill,rowHeight));
-            row.addView(tableCell(productEdit(o.optString("amount"),PRODUCT_AMOUNT_COLUMN_LABEL,decimal,18,v->put(o,"amount",v)),amountWidth,fill,rowHeight));
             if(!fixedPage){
                 TextView remove=bold("×",23,0xffa13030);remove.setContentDescription("পণ্য সরান");
                 FrameLayout deleteCell=tableCell(remove,58,fill,54);
@@ -572,7 +568,7 @@ public class MainActivity extends Activity {
         horizontal.addView(table,new HorizontalScrollView.LayoutParams(-2,-2));
         rows.addView(horizontal,new LinearLayout.LayoutParams(-1,-2));
         if(fixedPage){
-             String noteText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য; কোনো অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==3?"upvc পাতায় ঠিক ৩০টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==4?"প্লাম্বিং হিসাব পাতায় ঠিক ৩০টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==5?"ইলেকট্রিক মাল পাতায় ঠিক ৩৮টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":(currentPage==6?"ইলেকট্রিক মাল-২ পাতায় ঠিক ২২টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন":"ইলেকট্রিক মাল-৩ পাতায় ঠিক ৪৬টি পণ্য নির্ধারিত — শুধু পরিমাণ ও টাকা লিখুন"))))));
+             String noteText=currentPage==0?"CPVC-UPVC পাতায় ঠিক ২২টি পণ্য; কোনো অতিরিক্ত ঘর নেই":(currentPage==1?"Pvc-cpvc-upvc পাতায় ঠিক ২৬টি পণ্য — শুধু পরিমাণ লিখুন":(currentPage==2?"pvc-cpvc-upvc পাতায় ঠিক ৩৭টি পণ্য — শুধু পরিমাণ লিখুন":(currentPage==3?"upvc পাতায় ঠিক ৩০টি পণ্য নির্ধারিত — শুধু পরিমাণ লিখুন":(currentPage==4?"প্লাম্বিং হিসাব পাতায় ঠিক ৩০টি পণ্য নির্ধারিত — শুধু পরিমাণ লিখুন":(currentPage==5?"ইলেকট্রিক মাল পাতায় ঠিক ৩৮টি পণ্য নির্ধারিত — শুধু পরিমাণ লিখুন":(currentPage==6?"ইলেকট্রিক মাল-২ পাতায় ঠিক ২২টি পণ্য নির্ধারিত — শুধু পরিমাণ লিখুন":"ইলেকট্রিক মাল-৩ পাতায় ঠিক ৪৬টি পণ্য নির্ধারিত — শুধু পরিমাণ লিখুন"))))));
             TextView note=label(noteText,12,TEAL);
             note.setGravity(Gravity.CENTER);note.setPadding(0,dp(8),0,dp(2));rows.addView(note);
         }else{
@@ -985,10 +981,10 @@ public class MainActivity extends Activity {
     }
     final class MemoRender {
         final int width=1056, tableY=552;
-        final int[] xs={21,121,561,776,1036};
+        final int[] xs={21,121,821,1036};
         final int padX=12,padY=9;
-        final StaticLayout[] headerCells=new StaticLayout[4];
-        final StaticLayout[] pdfHeaderCells=new StaticLayout[4];
+        final StaticLayout[] headerCells=new StaticLayout[3];
+        final StaticLayout[] pdfHeaderCells=new StaticLayout[3];
         final StaticLayout[][] cells;
         final StaticLayout[][] pdfCells;
         final int[] rowHeights;
@@ -996,7 +992,7 @@ public class MainActivity extends Activity {
         final int count,headH,pdfHeadH,tableBottom,footer,height;
 
         MemoRender()throws IOException{
-            final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ",PRODUCT_AMOUNT_COLUMN_LABEL};
+            final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ"};
             final ArrayList<JSONObject> filledRows=new ArrayList<>();
             for(int k=0;k<items().length();k++){
                 JSONObject row=items().optJSONObject(k);
@@ -1004,13 +1000,13 @@ public class MainActivity extends Activity {
             }
             count=filledRows.size();
             if(count>500)throw new IOException("Too many rows");
-            cells=new StaticLayout[count][4];
-            pdfCells=new StaticLayout[count][4];
+            cells=new StaticLayout[count][3];
+            pdfCells=new StaticLayout[count][3];
             rowHeights=new int[count];
             pdfRowHeights=new int[count];
             int measuredHeadHeight=66;
             int measuredPdfHeadHeight=66;
-            for(int j=0;j<4;j++){
+            for(int j=0;j<3;j++){
                 int cellWidth=xs[j+1]-xs[j]-2*padX;
                 headerCells[j]=colored(heads[j],27,Color.WHITE,
                     cellWidth,true,Layout.Alignment.ALIGN_CENTER);
@@ -1028,12 +1024,10 @@ public class MainActivity extends Activity {
                 JSONObject o=filledRows.get(i);
                 String desc=o==null?"":o.optString("description");
                 String qty=o==null?"":o.optString("quantity");
-                String raw=o==null?"":o.optString("amount");
-                String[] values={bn(String.valueOf(i+1)),desc,qty,
-                    raw.trim().isEmpty()?"":bn(num(amount(raw)))};
+                String[] values={bn(String.valueOf(i+1)),desc,qty};
                 rowHeights[i]=46;
                 pdfRowHeights[i]=PDF_TABLE_ROW_MIN_HEIGHT;
-                for(int j=0;j<4;j++){
+                for(int j=0;j<3;j++){
                     int cellWidth=xs[j+1]-xs[j]-2*padX;
                     // The PNG keeps its established typography and spacing.
                     cells[i][j]=colored(values[j],25f,0xff101820,
@@ -1080,21 +1074,21 @@ public class MainActivity extends Activity {
         fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,494,973,40,false,Layout.Alignment.ALIGN_NORMAL);
 
         // Table heading and all row text/lines are drawn as vector PDF content.
-        round(c,xs[0],r.tableY,xs[4]-xs[0],pageTableBottom-r.tableY,18,Color.WHITE);
+        round(c,xs[0],r.tableY,xs[3]-xs[0],pageTableBottom-r.tableY,18,Color.WHITE);
         c.save();
         Path clip=new Path();
-        clip.addRoundRect(new RectF(xs[0],r.tableY,xs[4],pageTableBottom),18,18,Path.Direction.CW);
+        clip.addRoundRect(new RectF(xs[0],r.tableY,xs[3],pageTableBottom),18,18,Path.Direction.CW);
         c.clipPath(clip);
-        gradient(c,xs[0],r.tableY,xs[4]-xs[0],r.headH,blue,navy);
-        for(int j=0;j<4;j++){
+        gradient(c,xs[0],r.tableY,xs[3]-xs[0],r.headH,blue,navy);
+        for(int j=0;j<3;j++){
             draw(c,r.headerCells[j],xs[j]+r.padX,
                 r.tableY+(r.headH-r.headerCells[j].getHeight())/2f);
         }
         int y=r.tableY+r.headH;
         for(int i=startRow;i<endRow;i++){
-            rect(c,xs[0],y,xs[4]-xs[0],r.rowHeights[i],
+            rect(c,xs[0],y,xs[3]-xs[0],r.rowHeights[i],
                 i%2==0?0xfff4faff:0xffa5d3f7);
-            for(int j=0;j<4;j++){
+            for(int j=0;j<3;j++){
                 c.save();
                 c.clipRect(xs[j]+2,y+2,xs[j+1]-2,y+r.rowHeights[i]-2);
                 draw(c,r.cells[i][j],xs[j]+r.padX,
@@ -1105,15 +1099,15 @@ public class MainActivity extends Activity {
         }
         Paint grid=paint(navy);
         grid.setStyle(Paint.Style.STROKE);grid.setStrokeWidth(2f);grid.setStrokeCap(Paint.Cap.BUTT);
-        for(int j=1;j<4;j++)c.drawLine(xs[j],r.tableY,xs[j],pageTableBottom,grid);
+        for(int j=1;j<3;j++)c.drawLine(xs[j],r.tableY,xs[j],pageTableBottom,grid);
         y=r.tableY+r.headH;
-        c.drawLine(xs[0],y,xs[4],y,grid);
+        c.drawLine(xs[0],y,xs[3],y,grid);
         for(int i=startRow;i<endRow-1;i++){
             y+=r.rowHeights[i];
-            c.drawLine(xs[0],y,xs[4],y,grid);
+            c.drawLine(xs[0],y,xs[3],y,grid);
         }
         c.restore();
-        border(c,xs[0],r.tableY,xs[4]-xs[0],pageTableBottom-r.tableY,18,navy);
+        border(c,xs[0],r.tableY,xs[3]-xs[0],pageTableBottom-r.tableY,18,navy);
 
         // Product artwork, totals and the decorative footer appear only on the final page.
         if(finalPage){
@@ -1176,16 +1170,16 @@ public class MainActivity extends Activity {
 
         // Plain black-and-white vector table. Continuation pages start directly with product rows.
         c.save();
-        c.clipRect(xs[0],tableY,xs[4],pageTableBottom);
+        c.clipRect(xs[0],tableY,xs[3],pageTableBottom);
         if(firstPage){
-            for(int j=0;j<4;j++){
+            for(int j=0;j<3;j++){
                 draw(c,r.pdfHeaderCells[j],xs[j]+r.padX,
                     tableY+(r.pdfHeadH-r.pdfHeaderCells[j].getHeight())/2f);
             }
         }
         int y=rowStartY;
         for(int i=startRow;i<endRow;i++){
-            for(int j=0;j<4;j++){
+            for(int j=0;j<3;j++){
                 c.save();
                 c.clipRect(xs[j]+2,y+2,xs[j+1]-2,y+r.pdfRowHeights[i]-2);
                 draw(c,r.pdfCells[i][j],xs[j]+r.padX,
@@ -1198,13 +1192,13 @@ public class MainActivity extends Activity {
         grid.setStyle(Paint.Style.STROKE);
         grid.setStrokeWidth(1.25f);
         grid.setStrokeCap(Paint.Cap.BUTT);
-        c.drawRect(xs[0],tableY,xs[4],pageTableBottom,grid);
-        for(int j=1;j<4;j++)c.drawLine(xs[j],tableY,xs[j],pageTableBottom,grid);
-        if(firstPage)c.drawLine(xs[0],rowStartY,xs[4],rowStartY,grid);
+        c.drawRect(xs[0],tableY,xs[3],pageTableBottom,grid);
+        for(int j=1;j<3;j++)c.drawLine(xs[j],tableY,xs[j],pageTableBottom,grid);
+        if(firstPage)c.drawLine(xs[0],rowStartY,xs[3],rowStartY,grid);
         y=rowStartY;
         for(int i=startRow;i<endRow-1;i++){
             y+=r.pdfRowHeights[i];
-            c.drawLine(xs[0],y,xs[4],y,grid);
+            c.drawLine(xs[0],y,xs[3],y,grid);
         }
         c.restore();
 

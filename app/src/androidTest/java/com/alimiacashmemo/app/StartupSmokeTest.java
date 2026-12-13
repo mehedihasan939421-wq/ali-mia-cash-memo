@@ -423,6 +423,30 @@ public class StartupSmokeTest {
     }
 
     @Test
+    public void testQuantityOnlyProductsAppearWithoutAnAmountColumn() throws Exception {
+        MainActivity main = launchMain();
+        main.memo = main.fresh();
+        ViewGroup horizontalScroll = (ViewGroup) main.rows.getChildAt(3);
+        ViewGroup table = (ViewGroup) horizontalScroll.getChildAt(0);
+        assertEquals("The app table header must have only three cells", 3,
+                ((ViewGroup) table.getChildAt(0)).getChildCount());
+        assertEquals("The app product row must have only three cells", 3,
+                ((ViewGroup) table.getChildAt(1)).getChildCount());
+        JSONObject first = main.items().getJSONObject(0);
+        first.put("quantity", "2");
+        first.put("amount", "");
+        assertTrue("A product with a quantity must be selected without an amount cell",
+                main.isSelectedProduct(first));
+        MainActivity.MemoRender render = main.new MemoRender();
+        assertEquals("Quantity-only product must appear in the export", 1, render.count);
+        assertEquals("Quantity-only product quantity must remain in the third column",
+                "2", render.cells[0][2].getText().toString());
+        assertEquals("A missing product amount must safely total as zero", "0", main.num(main.sum()));
+        assertTrue("A blank hidden amount must not block export validation", main.validTotals());
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
+    }
+
+    @Test
     public void testPdfExportCreatesShareablePdfAndProviderReportsMimeType() throws Exception {
         MainActivity main = launchMain();
         main.memo = main.fresh();
@@ -462,9 +486,17 @@ public class StartupSmokeTest {
         while (pageMatcher.find()) pageCount++;
         assertEquals("48 product rows must use a first page plus a header-free continuation page", 2, pageCount);
         MainActivity.MemoRender render = main.new MemoRender();
-        assertEquals("Amount column label must be blank", "", MainActivity.PRODUCT_AMOUNT_COLUMN_LABEL);
-        assertEquals("HD PNG amount column header must be blank", "", render.headerCells[3].getText().toString());
-        assertEquals("PDF amount column header must be blank", "", render.pdfHeaderCells[3].getText().toString());
+        assertEquals("HD PNG must contain exactly three table columns", 3, render.headerCells.length);
+        assertEquals("PDF must contain exactly three table columns", 3, render.pdfHeaderCells.length);
+        assertEquals("HD PNG product rows must contain no amount cell", 3, render.cells[0].length);
+        assertEquals("PDF product rows must contain no amount cell", 3, render.pdfCells[0].length);
+        assertEquals("Quantity heading remains visible", "পরিমাণ", render.headerCells[2].getText().toString());
+        assertEquals("PDF quantity heading remains visible", "পরিমাণ", render.pdfHeaderCells[2].getText().toString());
+        assertEquals("Quantity values remain visible in HD PNG", "1", render.cells[0][2].getText().toString());
+        assertEquals("Quantity values remain visible in PDF", "1", render.pdfCells[0][2].getText().toString());
+        assertEquals("Removing the visible amount column must preserve existing saved amount data",
+                "10", main.items().getJSONObject(0).optString("amount"));
+        assertEquals("Existing saved amounts must still feed the unchanged totals", "480", main.num(main.sum()));
         assertEquals("PDF outer margin must be 9 millimetres", 9f, MainActivity.PDF_MARGIN_MM, 0.001f);
         assertEquals("PDF information text must be larger for readability",
                 32, MainActivity.PDF_INFO_FONT_SIZE);
