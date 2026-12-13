@@ -32,8 +32,10 @@ public class MainActivity extends Activity {
     static final int PDF_RIGHT_X=548, PDF_RIGHT_WIDTH=488;
     static final int PDF_ADDRESS_Y=174, PDF_MEMO_Y=226, PDF_CUSTOMER_Y=282, PDF_HEADER_RULE_Y=142;
     static final int PDF_DATE_X=PDF_RIGHT_X, PDF_DATE_Y=PDF_MEMO_Y, PDF_DATE_WIDTH=PDF_RIGHT_WIDTH;
-    static final int PDF_CUSTOMER_PHONE_X=PDF_LEFT_X, PDF_CUSTOMER_PHONE_Y=330,
-        PDF_CUSTOMER_PHONE_WIDTH=PDF_LEFT_WIDTH;
+    static final int PDF_CUSTOMER_VILLAGE_X=PDF_LEFT_X, PDF_CUSTOMER_VILLAGE_Y=330,
+        PDF_CUSTOMER_VILLAGE_WIDTH=PDF_LEFT_WIDTH;
+    static final int PDF_CUSTOMER_PHONE_X=PDF_RIGHT_X, PDF_CUSTOMER_PHONE_Y=330,
+        PDF_CUSTOMER_PHONE_WIDTH=PDF_RIGHT_WIDTH;
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int BACKUP_CREATE=43, BACKUP_OPEN=44;
     static final int BACKUP_MAX_BYTES=64*1024*1024, BACKUP_MAX_MEMOS=5000;
@@ -285,7 +287,7 @@ public class MainActivity extends Activity {
     File memoFile(String id){return new File(dir(),id+".json");}
     JSONObject read(File f)throws Exception {return new JSONObject(new String(new AtomicFile(f).readFully(),java.nio.charset.StandardCharsets.UTF_8));}
     String id(){return memo.optString("id");}
-    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);seedSixthPageCatalog(a);seedSeventhPageCatalog(a);seedEighthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",15);put(m,"catalogVersion",15);put(m,"page",0);return m;}
+    JSONObject fresh(){JSONObject m=new JSONObject();put(m,"id",UUID.randomUUID().toString());put(m,"date",new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()));put(m,"customer","");put(m,"village","");put(m,"phone","");put(m,"paid","");put(m,"address",memo==null?getPreferences(MODE_PRIVATE).getString("draftAddress",""):memo.optString("address"));put(m,"shopPhone",memo==null?getPreferences(MODE_PRIVATE).getString("draftShopPhone",""):memo.optString("shopPhone"));JSONArray a=new JSONArray();for(int i=0;i<totalItemCount();i++)a.put(item());seedFirstPageCatalog(a);seedSecondPageCatalog(a);seedThirdPageCatalog(a);seedFourthPageCatalog(a);seedFifthPageCatalog(a);seedSixthPageCatalog(a);seedSeventhPageCatalog(a);seedEighthPageCatalog(a);put(m,"items",a);put(m,"pageLayoutVersion",15);put(m,"catalogVersion",15);put(m,"page",0);return m;}
     boolean save(){if(storageBlocked||memo==null)return false;pristineDraft=false;AtomicFile file=new AtomicFile(memoFile(id()));FileOutputStream out=null;try{put(memo,"updated",System.currentTimeMillis());out=file.startWrite();out.write(memo.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));file.finishWrite(out);getPreferences(MODE_PRIVATE).edit().putString("active",id()).commit();return true;}catch(Exception e){if(out!=null)file.failWrite(out);return false;}}
     @Override public void onCreate(Bundle state){
         super.onCreate(state);
@@ -310,6 +312,7 @@ public class MainActivity extends Activity {
                 memo=fresh();
                 if(unreadable!=null){
                     put(memo,"customer",unreadable.optString("customer"));
+                    put(memo,"village",unreadable.optString("village"));
                     put(memo,"phone",unreadable.optString("phone"));
                     put(memo,"paid",unreadable.optString("paid"));
                     put(memo,"date",unreadable.optString("date",memo.optString("date")));
@@ -418,7 +421,7 @@ public class MainActivity extends Activity {
         LinearLayout backupActions=horizontal();root.addView(backupActions);button(backupActions,"মোবাইল ব্যাকআপ",this::chooseBackup);
         LinearLayout restoreActions=horizontal();root.addView(restoreActions);button(restoreActions,"ব্যাকআপ ফিরিয়ে আনুন",this::chooseRestore);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
-        LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
+        LinearLayout customer=section();field(customer,"বাড়িওয়ালার নাম","customer",textType,120);field(customer,"গ্রাম","village",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
         LinearLayout products=section();products.addView(bold("পণ্যের বিবরণ",17,GREEN));rows=vertical();products.addView(rows);renderRows();
          LinearLayout actions=horizontal();root.addView(actions);button(actions,"সেভ করুন",()->toast(save()?"মেমো সেভ হয়েছে":"সেভ হয়নি"));button(actions,"PDF শেয়ার",()->sharePdf());button(actions,"HD PNG শেয়ার",()->export(true));loading=false;root.requestFocus();}
     android.graphics.drawable.GradientDrawable cellBackground(int fill){
@@ -1069,8 +1072,9 @@ public class MainActivity extends Activity {
         fit(c,"তারিখ :",26,Color.WHITE,707,390,132,47,true,Layout.Alignment.ALIGN_CENTER);
         fit(c,bn(memo.optString("date")),23,black,849,394,171,38,false,Layout.Alignment.ALIGN_CENTER);
         round(c,24,448,1008,90,13,Color.WHITE);border(c,24,448,1008,90,13,0xffa8bacb);
-        fit(c,"ক্রেতার নাম : "+memo.optString("customer"),28,black,42,452,973,41,true,Layout.Alignment.ALIGN_NORMAL);
-        fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,42,494,973,40,false,Layout.Alignment.ALIGN_NORMAL);
+        fit(c,"বাড়িওয়ালার নাম : "+memo.optString("customer"),28,black,42,452,973,41,true,Layout.Alignment.ALIGN_NORMAL);
+        fit(c,"গ্রাম : "+memo.optString("village"),28,black,42,494,470,40,false,Layout.Alignment.ALIGN_NORMAL);
+        fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,535,494,485,40,false,Layout.Alignment.ALIGN_OPPOSITE);
 
         // Table heading and all row text/lines are drawn as vector PDF content.
         round(c,xs[0],r.tableY,xs[3]-xs[0],pageTableBottom-r.tableY,18,Color.WHITE);
@@ -1147,11 +1151,14 @@ public class MainActivity extends Activity {
             fitSingleLine(c,"তারিখ : "+bn(memo.optString("date")),
                 PDF_INFO_FONT_SIZE,black,PDF_DATE_X,PDF_DATE_Y,PDF_DATE_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
 
-            fitSingleLine(c,"ক্রেতার নাম : "+memo.optString("customer"),
+            fitSingleLine(c,"বাড়িওয়ালার নাম : "+memo.optString("customer"),
                 PDF_INFO_FONT_SIZE,black,PDF_LEFT_X,PDF_CUSTOMER_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
+            fitSingleLine(c,"গ্রাম : "+memo.optString("village"),
+                PDF_INFO_FONT_SIZE,black,PDF_CUSTOMER_VILLAGE_X,PDF_CUSTOMER_VILLAGE_Y,
+                PDF_CUSTOMER_VILLAGE_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
             fitSingleLine(c,"মোবাইল নং : "+memo.optString("phone"),
                 PDF_INFO_FONT_SIZE,black,PDF_CUSTOMER_PHONE_X,PDF_CUSTOMER_PHONE_Y,
-                PDF_CUSTOMER_PHONE_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
+                PDF_CUSTOMER_PHONE_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
             c.drawLine(24,PDF_HEADER_RULE_Y,1032,PDF_HEADER_RULE_Y,rule);
         }
 

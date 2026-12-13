@@ -42,6 +42,32 @@ public class StartupSmokeTest {
     }
 
     @Test
+    public void testLandlordNameAndVillageFieldsAppearAndSave() throws Exception {
+        MainActivity main = launchMain();
+        File target = main.memoFile(main.id());
+        try {
+            assertTrue("Landlord name label must appear",
+                    containsText(main.root, "বাড়িওয়ালার নাম"));
+            assertTrue("Village field must appear",
+                    containsText(main.root, "গ্রাম"));
+            assertFalse("Customer name label must be removed",
+                    containsText(main.root, "ক্রেতার নাম"));
+            assertTrue("Mobile number field must remain",
+                    containsText(main.root, "মোবাইল নং"));
+
+            main.memo.put("customer", "রহিম");
+            main.memo.put("village", "বদলপুর");
+            assertTrue("Memo with landlord and village data must save", main.save());
+            JSONObject stored = main.read(target);
+            assertEquals("রহিম", stored.getString("customer"));
+            assertEquals("বদলপুর", stored.getString("village"));
+        } finally {
+            new android.util.AtomicFile(target).delete();
+            InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
+        }
+    }
+
+    @Test
     public void testMobileBackupControlsRemainWithoutDriveUpload() throws Exception {
         MainActivity main = launchMain();
         assertTrue("Mobile backup button must remain", containsText(main.root, "মোবাইল ব্যাকআপ"));
@@ -518,12 +544,18 @@ public class StartupSmokeTest {
                 226, MainActivity.PDF_DATE_Y);
         assertEquals("PDF date must use the full right-side layout width",
                 488, MainActivity.PDF_DATE_WIDTH);
-        assertEquals("Customer mobile number must be on the left side",
-                MainActivity.PDF_LEFT_X, MainActivity.PDF_CUSTOMER_PHONE_X);
-        assertTrue("Customer mobile number must appear below the customer name",
-                MainActivity.PDF_CUSTOMER_PHONE_Y > MainActivity.PDF_CUSTOMER_Y);
-        assertEquals("Customer mobile number must use the left-side layout width",
-                MainActivity.PDF_LEFT_WIDTH, MainActivity.PDF_CUSTOMER_PHONE_WIDTH);
+        assertEquals("Village must appear below the landlord name",
+                MainActivity.PDF_CUSTOMER_Y < MainActivity.PDF_CUSTOMER_VILLAGE_Y);
+        assertEquals("Village must use the left-side layout",
+                MainActivity.PDF_LEFT_X, MainActivity.PDF_CUSTOMER_VILLAGE_X);
+        assertEquals("Village must use the left-side layout width",
+                MainActivity.PDF_LEFT_WIDTH, MainActivity.PDF_CUSTOMER_VILLAGE_WIDTH);
+        assertEquals("Mobile number must be aligned on the right beside the village",
+                MainActivity.PDF_RIGHT_X, MainActivity.PDF_CUSTOMER_PHONE_X);
+        assertEquals("Mobile number must share the village row",
+                MainActivity.PDF_CUSTOMER_VILLAGE_Y, MainActivity.PDF_CUSTOMER_PHONE_Y);
+        assertEquals("Mobile number must use the right-side layout width",
+                MainActivity.PDF_RIGHT_WIDTH, MainActivity.PDF_CUSTOMER_PHONE_WIDTH);
         assertEquals("Date must remain aligned to the far-right edge",
                 MainActivity.PDF_RIGHT_X + MainActivity.PDF_RIGHT_WIDTH,
                 MainActivity.PDF_DATE_X + MainActivity.PDF_DATE_WIDTH);

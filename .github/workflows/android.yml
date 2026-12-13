@@ -58,7 +58,7 @@ jobs:
           fi
           grep -F 'মোবাইল ব্যাকআপ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'ব্যাকআপ ফিরিয়ে আনুন' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-      - name: Verify product pages, PNG and PDF have no money summary section
+      - name: Verify landlord and village fields plus removed money summary
         run: |
           grep -F 'final int[] xs={21,121,821,1036};' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'final StaticLayout[] headerCells=new StaticLayout[3];' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
@@ -69,6 +69,11 @@ jobs:
           ! grep -F 'String[] labels={"টাকার পরিমাণ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           ! grep -F 'field(sums,"জমা টাকা"' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_FINAL_EXTRA=0' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'field(customer,"বাড়িওয়ালার নাম","customer"' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'field(customer,"গ্রাম","village"' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          ! grep -F 'field(customer,"ক্রেতার নাম"' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'বাড়িওয়ালার নাম : ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'গ্রাম : ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -89,7 +94,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.34
+          name: Electric-Hisab-APK-4.35
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -97,5 +102,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="electric-hisab-v4.34-remove-money-summary-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.34 — সব জায়গা থেকে টাকার হিসাব বাদ" --notes "Version 4.34 removes the entire product amount column (previous version) and removes the total/deposit/balance section from the app screen, HD PNG and PDF. Product artwork and the footer remain in HD PNG. Product serial, description and quantity remain. Legacy saved money data is preserved in memo files but is no longer displayed or required for export. Mobile JSON backup/restore remains. Direct Google Drive backup is not included. Debug-signed test APK; real-device verification is still required." --latest
+          TAG="electric-hisab-v4.35-landlord-village-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.35 — বাড়িওয়ালার নাম ও গ্রামের ঘর" --notes "Version 4.35 changes the customer name field label to বাড়িওয়ালার নাম and adds a village field directly below it. The mobile number and date fields remain. The village value is saved in memo data and appears in both PDF and HD PNG exports. Existing memo data is preserved; old memos can leave village blank until entered. The previous removal of the total/deposit/balance section from the app screen, HD PNG and PDF remains. Debug-signed test APK; real-device verification is still required." --latest
