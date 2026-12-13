@@ -526,11 +526,10 @@ public class TallyActivity extends Activity {
         panel.addView(label("২. গ্রামের নাম",14,INK,true));
         panel.addView(village);
 
-        SignaturePad signaturePad=null;
+        final SignaturePad signaturePad=needsSignature?new SignaturePad(this):null;
         if(needsSignature) {
             panel.addView(label("৩. ব্যক্তির স্বাক্ষর (শুধু একবার)",14,INK,true));
             panel.addView(label("এই স্বাক্ষর পরবর্তী সব টাকা জমার হিসাবের সঙ্গে থাকবে।",12,MUTED,false));
-            signaturePad=new SignaturePad(this);
             LinearLayout signatureBox=vertical();
             signatureBox.setPadding(dp(4),dp(4),dp(4),dp(4));
             signatureBox.setBackground(rounded(0xfffafafa,8));
