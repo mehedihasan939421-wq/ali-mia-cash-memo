@@ -84,14 +84,14 @@ jobs:
         run: |
           grep -F 'PDF_TITLE_COLOR=0xff0b4b9d' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_ADDRESS_COLOR=0xffc2185b' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'PDF_SHOP_PHONE_COLOR=0xff996b00' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PDF_SHOP_PHONE_COLOR=0xff008000' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fitSingleLine(c,SHOP,PDF_TITLE_SIZE,PDF_TITLE_COLOR' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_INFO_FONT_SIZE,PDF_ADDRESS_COLOR' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_INFO_FONT_SIZE,PDF_SHOP_PHONE_COLOR' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'drawShopTitle(c,Color.WHITE);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"ঠিকানা: "+memo.optString("address"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F "versionCode 67; versionName '4.39'" app/build.gradle
+          grep -F "versionCode 68; versionName '4.40'" app/build.gradle
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -112,7 +112,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.39
+          name: Electric-Hisab-APK-4.40
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -120,5 +120,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="electric-hisab-v4.39-pdf-header-colors-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.39 — শুধু PDF-এর হেডার রং" --notes "Version 4.39 changes only the PDF header colors: shop title blue, address line pink, and craftsman mobile line yellow/gold. HD PNG colors and layout remain unchanged. Other app behavior and existing memo data are preserved. Debug-signed test APK; real-device verification is still required." --latest
+          TAG="electric-hisab-v4.40-pdf-craftsman-phone-green-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.40 — PDF-এ মিস্ত্রির নম্বর সবুজ" --notes "Version 4.40 changes only the PDF craftsman mobile number line to green (#008000). The PDF shop title remains blue and the address line remains pink. HD PNG colors and layout remain unchanged. Other app behavior and existing memo data are preserved. Debug-signed test APK; real-device verification is still required." --latest

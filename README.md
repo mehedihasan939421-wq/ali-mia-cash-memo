@@ -144,3 +144,6 @@ Version 4.31: removes the direct Google Drive Upload button, OAuth authorization
 
 
 Version 4.39: changes only the first-page PDF header colors: the shop title is blue, the address line is pink, and the craftsman mobile number line is yellow/gold for legibility. The HD PNG renderer and its existing colors/layout are unchanged. Other app behavior and saved memo data are preserved.
+
+
+Version 4.40: changes only the PDF craftsman mobile number line to green (#008000). The PDF shop title remains blue and the address line remains pink. HD PNG colors and layout remain unchanged. Other app behavior and saved memo data are preserved.

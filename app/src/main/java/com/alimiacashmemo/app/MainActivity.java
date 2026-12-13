@@ -28,7 +28,7 @@ public class MainActivity extends Activity {
     static final int PDF_INFO_FONT_SIZE=32;
     static final int PDF_TITLE_COLOR=0xff0b4b9d;
     static final int PDF_ADDRESS_COLOR=0xffc2185b;
-    static final int PDF_SHOP_PHONE_COLOR=0xff996b00;
+    static final int PDF_SHOP_PHONE_COLOR=0xff008000;
     static final int PDF_TABLE_HEADER_FONT_SIZE=31, PDF_TABLE_BODY_FONT_SIZE=29;
     static final int PDF_TABLE_ROW_MIN_HEIGHT=46, PDF_TABLE_PAD_Y=3;
     static final int PDF_LEFT_X=35, PDF_LEFT_WIDTH=500;
