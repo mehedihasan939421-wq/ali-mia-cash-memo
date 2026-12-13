@@ -91,7 +91,7 @@ jobs:
           grep -F 'drawShopTitle(c,Color.WHITE);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"ঠিকানা: "+memo.optString("address"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F "versionCode 68; versionName '4.40'" app/build.gradle
+          grep -F "versionCode 69; versionName '4.41'" app/build.gradle
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -131,12 +131,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.40-debug
+          name: Electric-Hisab-APK-4.41-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.40-release
+          name: Electric-Hisab-APK-4.41-release
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
       - name: Publish downloadable signed release APK
@@ -149,5 +149,5 @@ jobs:
             exit 0
           fi
           cp "$APK" Ali-Mia-Cash-Memo.apk
-          TAG="electric-hisab-v4.40-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.40 — স্থায়ী Release Signing" --notes "Signed release APK built with the repository's configured permanent Android release keystore. Package name remains com.alimiacashmemo.ap2. Verify on a device before distribution." --latest
+          TAG="electric-hisab-v4.41-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.41 — স্থায়ী Release Signing" --notes "Signed release APK built with the repository's configured permanent Android release keystore. Package name remains com.alimiacashmemo.ap2. Verify on a device before distribution." --latest
