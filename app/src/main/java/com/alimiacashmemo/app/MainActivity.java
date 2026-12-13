@@ -1158,7 +1158,7 @@ public class MainActivity extends Activity {
                 PDF_CUSTOMER_VILLAGE_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
             fitSingleLine(c,"মোবাইল নং : "+memo.optString("phone"),
                 PDF_INFO_FONT_SIZE,black,PDF_CUSTOMER_PHONE_X,PDF_CUSTOMER_PHONE_Y,
-                PDF_CUSTOMER_PHONE_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
+                PDF_CUSTOMER_PHONE_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
             c.drawLine(24,PDF_HEADER_RULE_Y,1032,PDF_HEADER_RULE_Y,rule);
         }
 
