@@ -423,6 +423,18 @@ public class StartupSmokeTest {
     }
 
     @Test
+    public void testMoneySummaryIsAbsentFromTheAppScreen() throws Exception {
+        MainActivity main = launchMain();
+        assertFalse("The total money label must not appear on the app screen",
+                containsText(main.root, "টাকার পরিমাণ"));
+        assertFalse("The deposit field label must not appear on the app screen",
+                containsText(main.root, "জমা টাকা"));
+        assertFalse("The summary hint must not appear on the app screen",
+                containsText(main.root, "পরিমাণ ও টাকা দুটো ঘর পূরণ করা পণ্যই মোট হিসাবে, PDF ও PNG-তে আসবে।"));
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
+    }
+
+    @Test
     public void testQuantityOnlyProductsAppearWithoutAnAmountColumn() throws Exception {
         MainActivity main = launchMain();
         main.memo = main.fresh();
@@ -442,7 +454,7 @@ public class StartupSmokeTest {
         assertEquals("Quantity-only product quantity must remain in the third column",
                 "2", render.cells[0][2].getText().toString());
         assertEquals("A missing product amount must safely total as zero", "0", main.num(main.sum()));
-        assertTrue("A blank hidden amount must not block export validation", main.validTotals());
+        assertTrue("A blank hidden amount must not block saving", main.save());
         InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 
