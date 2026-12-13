@@ -89,11 +89,11 @@ jobs:
           ! grep -F 'summary.addView(label("মোট জমা: "+money(sumEntries(person.optJSONArray("entries")))' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
       - name: Verify tally grand total aligns under amount column
         run: |
-          grep -F 'totalLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'TextView totalAmount=label("সর্বমোট: "+moneySuffix(sumEntries(entries)),13,GREEN,true);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'totalAmount.setGravity(Gravity.CENTER);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'new LinearLayout.LayoutParams(0,dp(42),1.8f)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'new LinearLayout.LayoutParams(0,dp(42),1.2f)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
-          grep -F 'totalAmount.setGravity(Gravity.CENTER);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
-          ! grep -F 'table.addView(label("সর্বমোট: "+money(sumEntries(entries))' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          ! grep -F 'summary.addView(label("মোট জমা: "+money(sumEntries(person.optJSONArray("entries")))' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
       - name: Verify PDF-only header colors and unchanged PNG colors
         run: |
           grep -F 'PDF_TITLE_COLOR=0xff0b4b9d' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
