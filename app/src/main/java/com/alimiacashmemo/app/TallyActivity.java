@@ -664,7 +664,17 @@ public class TallyActivity extends Activity {
                 table.addView(row);
             }
         }
-        table.addView(label("সর্বমোট: "+money(sumEntries(entries)),18,GREEN,true));
+        LinearLayout totalRow=horizontal();
+        TextView totalLabel=label("সর্বমোট:",15,INK,true);
+        totalLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
+        totalLabel.setPadding(dp(2),dp(2),dp(8),dp(2));
+        totalRow.addView(totalLabel,new LinearLayout.LayoutParams(0,dp(42),1.8f));
+        TextView totalAmount=label(money(sumEntries(entries)),16,GREEN,true);
+        totalAmount.setGravity(Gravity.CENTER);
+        totalRow.addView(totalAmount,new LinearLayout.LayoutParams(0,dp(42),1.2f));
+        View totalSpacer=new View(this);
+        totalRow.addView(totalSpacer,new LinearLayout.LayoutParams(0,dp(42),0.45f));
+        table.addView(totalRow);
     }
 
     void confirmDeleteEntry(String personId,JSONObject entry) {
