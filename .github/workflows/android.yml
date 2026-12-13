@@ -58,7 +58,7 @@ jobs:
           fi
           grep -F 'মোবাইল ব্যাকআপ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'ব্যাকআপ ফিরিয়ে আনুন' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-      - name: Verify landlord and village fields plus removed money summary
+      - name: Verify landlord, village, PDF phone/date layout and removed money summary
         run: |
           grep -F 'final int[] xs={21,121,821,1036};' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'final StaticLayout[] headerCells=new StaticLayout[3];' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
@@ -74,6 +74,9 @@ jobs:
           ! grep -F 'field(customer,"ক্রেতার নাম"' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'বাড়িওয়ালার নাম : ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'গ্রাম : ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PDF_CUSTOMER_PHONE_X=PDF_LEFT_X, PDF_CUSTOMER_PHONE_Y=378' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PDF_DATE_X=PDF_RIGHT_X, PDF_DATE_Y=378' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PDF_FIRST_TABLE_Y=440' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -94,7 +97,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.35
+          name: Electric-Hisab-APK-4.36
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -102,5 +105,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="electric-hisab-v4.35-landlord-village-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.35 — বাড়িওয়ালার নাম ও গ্রামের ঘর" --notes "Version 4.35 changes the customer name field label to বাড়িওয়ালার নাম and adds a village field directly below it. The mobile number and date fields remain. The village value is saved in memo data and appears in both PDF and HD PNG exports. Existing memo data is preserved; old memos can leave village blank until entered. The previous removal of the total/deposit/balance section from the app screen, HD PNG and PDF remains. Debug-signed test APK; real-device verification is still required." --latest
+          TAG="electric-hisab-v4.36-pdf-landlord-phone-date-layout-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.36 — PDF-এ মোবাইল ও তারিখের অবস্থান ঠিক করা" --notes "Version 4.36 updates the PDF information layout: landlord mobile number is placed below the village on the left; date is moved down to the right above the table. Shop mobile number, address, memo number, landlord name and village remain. The first PDF table is moved down to preserve spacing. HD PNG layout is unchanged. Existing memo data is preserved. Debug-signed test APK; real-device verification is still required." --latest

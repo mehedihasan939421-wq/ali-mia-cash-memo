@@ -20,7 +20,7 @@ import java.util.*;
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
     static final String PDF_SUBTITLE="অভিজ্ঞ মিস্ত্রি দ্বারা ইলেকট্রিক এবং প্লাম্বার কাজ করানো হয়";
-    static final int PDF_FIRST_TABLE_Y=410, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=0;
+    static final int PDF_FIRST_TABLE_Y=440, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=0;
     static final float PDF_MARGIN_MM=9f;
     static final int PDF_TITLE_SIZE=92, PDF_TITLE_X=0, PDF_TITLE_Y=0, PDF_TITLE_WIDTH=1056, PDF_TITLE_HEIGHT=88;
     static final int PDF_SUBTITLE_FONT_SIZE=30, PDF_SUBTITLE_X=24, PDF_SUBTITLE_Y=90,
@@ -31,11 +31,11 @@ public class MainActivity extends Activity {
     static final int PDF_LEFT_X=35, PDF_LEFT_WIDTH=500;
     static final int PDF_RIGHT_X=548, PDF_RIGHT_WIDTH=488;
     static final int PDF_ADDRESS_Y=174, PDF_MEMO_Y=226, PDF_CUSTOMER_Y=282, PDF_HEADER_RULE_Y=142;
-    static final int PDF_DATE_X=PDF_RIGHT_X, PDF_DATE_Y=PDF_MEMO_Y, PDF_DATE_WIDTH=PDF_RIGHT_WIDTH;
+    static final int PDF_DATE_X=PDF_RIGHT_X, PDF_DATE_Y=378, PDF_DATE_WIDTH=PDF_RIGHT_WIDTH;
     static final int PDF_CUSTOMER_VILLAGE_X=PDF_LEFT_X, PDF_CUSTOMER_VILLAGE_Y=330,
         PDF_CUSTOMER_VILLAGE_WIDTH=PDF_LEFT_WIDTH;
-    static final int PDF_CUSTOMER_PHONE_X=PDF_RIGHT_X, PDF_CUSTOMER_PHONE_Y=330,
-        PDF_CUSTOMER_PHONE_WIDTH=PDF_RIGHT_WIDTH;
+    static final int PDF_CUSTOMER_PHONE_X=PDF_LEFT_X, PDF_CUSTOMER_PHONE_Y=378,
+        PDF_CUSTOMER_PHONE_WIDTH=PDF_LEFT_WIDTH;
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
     static final int BACKUP_CREATE=43, BACKUP_OPEN=44;
     static final int BACKUP_MAX_BYTES=64*1024*1024, BACKUP_MAX_MEMOS=5000;
@@ -1139,8 +1139,8 @@ public class MainActivity extends Activity {
                 PDF_SUBTITLE_WIDTH,PDF_SUBTITLE_HEIGHT,false,Layout.Alignment.ALIGN_CENTER);
             c.drawLine(0,PDF_HEADER_RULE_Y,1056,PDF_HEADER_RULE_Y,rule);
 
-            // Three balanced rows: shop address/phone, memo/date, customer name/phone.
-            // Every field is large, bold, single-line and right-side values share one alignment edge.
+            // Shop address/phone and memo number remain in their original rows.
+            // Landlord name, village and landlord phone are stacked on the left; date sits lower-right above the table.
             fitSingleLine(c,"ঠিকানা : "+memo.optString("address"),
                 PDF_INFO_FONT_SIZE,black,PDF_LEFT_X,PDF_ADDRESS_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
             fitSingleLine(c,"মোবাইল : "+memo.optString("shopPhone"),

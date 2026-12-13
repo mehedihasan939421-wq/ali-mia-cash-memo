@@ -538,24 +538,30 @@ public class StartupSmokeTest {
         assertEquals("PDF outer margin must be 9 millimetres", 9f, MainActivity.PDF_MARGIN_MM, 0.001f);
         assertEquals("PDF information text must be larger for readability",
                 32, MainActivity.PDF_INFO_FONT_SIZE);
-        assertEquals("PDF date must be positioned in the far-right memo row",
-                548, MainActivity.PDF_DATE_X);
-        assertEquals("PDF date must align with memo number",
-                226, MainActivity.PDF_DATE_Y);
+        assertEquals("PDF date must remain at the far-right edge",
+                MainActivity.PDF_RIGHT_X, MainActivity.PDF_DATE_X);
+        assertEquals("PDF date must move down above the table",
+                378, MainActivity.PDF_DATE_Y);
         assertEquals("PDF date must use the full right-side layout width",
-                488, MainActivity.PDF_DATE_WIDTH);
+                MainActivity.PDF_RIGHT_WIDTH, MainActivity.PDF_DATE_WIDTH);
+        assertTrue("PDF date must be below the landlord name",
+                MainActivity.PDF_DATE_Y > MainActivity.PDF_CUSTOMER_Y);
+        assertTrue("PDF table must start below the date row",
+                MainActivity.PDF_FIRST_TABLE_Y >= MainActivity.PDF_DATE_Y + 48);
         assertEquals("Village must appear below the landlord name",
                 MainActivity.PDF_CUSTOMER_Y < MainActivity.PDF_CUSTOMER_VILLAGE_Y);
         assertEquals("Village must use the left-side layout",
                 MainActivity.PDF_LEFT_X, MainActivity.PDF_CUSTOMER_VILLAGE_X);
         assertEquals("Village must use the left-side layout width",
                 MainActivity.PDF_LEFT_WIDTH, MainActivity.PDF_CUSTOMER_VILLAGE_WIDTH);
-        assertEquals("Mobile number must be aligned on the right beside the village",
-                MainActivity.PDF_RIGHT_X, MainActivity.PDF_CUSTOMER_PHONE_X);
-        assertEquals("Mobile number must share the village row",
-                MainActivity.PDF_CUSTOMER_VILLAGE_Y, MainActivity.PDF_CUSTOMER_PHONE_Y);
-        assertEquals("Mobile number must use the right-side layout width",
-                MainActivity.PDF_RIGHT_WIDTH, MainActivity.PDF_CUSTOMER_PHONE_WIDTH);
+        assertEquals("Landlord mobile number must appear on the left below the village",
+                MainActivity.PDF_LEFT_X, MainActivity.PDF_CUSTOMER_PHONE_X);
+        assertTrue("Landlord mobile number must be below the village",
+                MainActivity.PDF_CUSTOMER_PHONE_Y > MainActivity.PDF_CUSTOMER_VILLAGE_Y);
+        assertEquals("Landlord mobile number must use the left-side layout width",
+                MainActivity.PDF_LEFT_WIDTH, MainActivity.PDF_CUSTOMER_PHONE_WIDTH);
+        assertEquals("Date and landlord mobile must share the lower information row",
+                MainActivity.PDF_CUSTOMER_PHONE_Y, MainActivity.PDF_DATE_Y);
         assertEquals("Date must remain aligned to the far-right edge",
                 MainActivity.PDF_RIGHT_X + MainActivity.PDF_RIGHT_WIDTH,
                 MainActivity.PDF_DATE_X + MainActivity.PDF_DATE_WIDTH);
