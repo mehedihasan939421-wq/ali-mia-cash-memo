@@ -19,6 +19,7 @@ import java.util.*;
 
 public class MainActivity extends Activity {
     static final String SHOP="আলী ইলেকট্রিক ও প্লাম্বার";
+    static final String PRODUCT_AMOUNT_COLUMN_LABEL="";
     static final String PDF_SUBTITLE="অভিজ্ঞ মিস্ত্রি দ্বারা ইলেকট্রিক এবং প্লাম্বার কাজ করানো হয়";
     static final int PDF_FIRST_TABLE_Y=410, PDF_CONTINUATION_TABLE_Y=48, PDF_FINAL_EXTRA=168;
     static final float PDF_MARGIN_MM=9f;
@@ -528,7 +529,7 @@ public class MainActivity extends Activity {
         header.addView(tableCell(bold("নং",headerText,Color.WHITE),serialWidth,GREEN,headerHeight));
         header.addView(tableCell(bold("পণ্যের বিবরণ",headerText,Color.WHITE),descriptionWidth,GREEN,headerHeight));
         header.addView(tableCell(bold("পরিমাণ",headerText,Color.WHITE),quantityWidth,GREEN,headerHeight));
-        header.addView(tableCell(bold("টাকা",headerText,Color.WHITE),amountWidth,GREEN,headerHeight));
+        header.addView(tableCell(bold(PRODUCT_AMOUNT_COLUMN_LABEL,headerText,Color.WHITE),amountWidth,GREEN,headerHeight));
         if(!fixedPage)header.addView(tableCell(bold("মুছুন",12,Color.WHITE),58,GREEN,58));
         table.addView(header);
         int start=pageStart(currentPage),end=pageEnd(currentPage);
@@ -550,7 +551,7 @@ public class MainActivity extends Activity {
                 row.addView(tableCell(description,descriptionWidth,fill,rowHeight));
             }
             row.addView(tableCell(productEdit(o.optString("quantity"),"পরিমাণ",textType,24,v->put(o,"quantity",v)),quantityWidth,fill,rowHeight));
-            row.addView(tableCell(productEdit(o.optString("amount"),"টাকা",decimal,18,v->put(o,"amount",v)),amountWidth,fill,rowHeight));
+            row.addView(tableCell(productEdit(o.optString("amount"),PRODUCT_AMOUNT_COLUMN_LABEL,decimal,18,v->put(o,"amount",v)),amountWidth,fill,rowHeight));
             if(!fixedPage){
                 TextView remove=bold("×",23,0xffa13030);remove.setContentDescription("পণ্য সরান");
                 FrameLayout deleteCell=tableCell(remove,58,fill,54);
@@ -995,7 +996,7 @@ public class MainActivity extends Activity {
         final int count,headH,pdfHeadH,tableBottom,footer,height;
 
         MemoRender()throws IOException{
-            final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ","টাকা"};
+            final String[] heads={"ক্রমিক\nনং","পণ্যের নাম ও বিবরণ","পরিমাণ",PRODUCT_AMOUNT_COLUMN_LABEL};
             final ArrayList<JSONObject> filledRows=new ArrayList<>();
             for(int k=0;k<items().length();k++){
                 JSONObject row=items().optJSONObject(k);

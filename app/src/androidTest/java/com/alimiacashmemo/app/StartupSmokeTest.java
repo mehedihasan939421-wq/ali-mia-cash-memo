@@ -462,6 +462,9 @@ public class StartupSmokeTest {
         while (pageMatcher.find()) pageCount++;
         assertEquals("48 product rows must use a first page plus a header-free continuation page", 2, pageCount);
         MainActivity.MemoRender render = main.new MemoRender();
+        assertEquals("Amount column label must be blank", "", MainActivity.PRODUCT_AMOUNT_COLUMN_LABEL);
+        assertEquals("HD PNG amount column header must be blank", "", render.headerCells[3].getText().toString());
+        assertEquals("PDF amount column header must be blank", "", render.pdfHeaderCells[3].getText().toString());
         assertEquals("PDF outer margin must be 9 millimetres", 9f, MainActivity.PDF_MARGIN_MM, 0.001f);
         assertEquals("PDF information text must be larger for readability",
                 32, MainActivity.PDF_INFO_FONT_SIZE);
