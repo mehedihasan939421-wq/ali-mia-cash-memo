@@ -50,6 +50,14 @@ jobs:
           test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           test -f app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           test -f app/src/main/res/drawable/ic_launcher_foreground.xml
+      - name: Verify direct Google Drive integration is removed
+        run: |
+          if grep -RniE 'Drive Upload|DriveBackup|authorizeDriveBackup|uploadDriveBackup|DRIVE_AUTH|play-services-auth|googleapis.com/auth/drive' app/src/main app/build.gradle; then
+            echo "Unexpected direct Google Drive integration remains"
+            exit 1
+          fi
+          grep -F 'মোবাইল ব্যাকআপ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'ব্যাকআপ ফিরিয়ে আনুন' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -70,7 +78,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Ali-Mia-Cash-Memo-APK-4.30
+          name: Electric-Hisab-APK-4.31
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -78,5 +86,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="backup-v4.30-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.30 — Direct Drive Upload" --notes "Version 4.30: Direct user-authorized Google Drive API upload with server file ID, byte size and checksum verification. Google Cloud OAuth Android client and Drive API must be configured for the APK signing certificate before direct upload works. Mobile JSON backup and non-destructive restore remain available. No automatic background sync. Device OAuth and live upload tests remain required. Debug-signed test APK." --latest
+          TAG="mobile-backup-v4.31-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.31 — মোবাইল ব্যাকআপ" --notes "Version 4.31 removes direct Google Drive upload and OAuth integration. Mobile JSON backup and restore through the Android file picker remain available. Save to the phone internal storage or Download folder for a local copy. Existing memo data and backup format are preserved. No cloud upload or automatic sync. Debug-signed test APK; real-device backup/restore verification is still required." --latest

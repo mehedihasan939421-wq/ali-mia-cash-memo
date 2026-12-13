@@ -5,6 +5,9 @@ import android.graphics.BitmapFactory;
 import java.io.*;
 import android.net.Uri;
 import android.content.Intent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 import org.junit.Test;
@@ -25,6 +28,25 @@ public class StartupSmokeTest {
         assertFalse("MainActivity fell back to the startup-error screen", main.startupUiFailed);
         assertNotNull("Main screen was not created", main.root);
         return main;
+    }
+
+    private boolean containsText(View view, String expected) {
+        if (view instanceof TextView && expected.contentEquals(((TextView) view).getText())) return true;
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                if (containsText(group.getChildAt(i), expected)) return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
+    public void testMobileBackupControlsRemainWithoutDriveUpload() throws Exception {
+        MainActivity main = launchMain();
+        assertTrue("Mobile backup button must remain", containsText(main.root, "মোবাইল ব্যাকআপ"));
+        assertTrue("Restore button must remain", containsText(main.root, "ব্যাকআপ ফিরিয়ে আনুন"));
+        assertFalse("Direct Drive Upload button must be removed", containsText(main.root, "Drive Upload"));
     }
 
     private JSONArray legacyRows(int count, String prefix) throws Exception {

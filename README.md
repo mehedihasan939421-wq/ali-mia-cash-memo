@@ -135,6 +135,9 @@ Version 4.27: The launcher icon now uses the exact user-approved electric/plumbi
 
 Version 4.28: Android app launcher label is ইলেকট্রিক হিসাব. The icon, package ID, memo data format, PDF/PNG shop title and existing features are unchanged.
 
-Version 4.29: Manual JSON backup and restore through Android Storage Access Framework. Choose Google Drive in the document picker if installed/signed in. Backup contains saved memo records (including customer contact data, unencrypted); keep it private. Restore validates the file before writing, merges new memo IDs, and skips existing IDs without overwrite. Exported PDF and PNG files are not included. No automatic cloud sync. Device/provider testing required.
+Version 4.29: Manual JSON backup and restore through Android Storage Access Framework. Choose the phone's internal storage or Download folder to keep a local copy. Backup contains saved memo records (including customer contact data, unencrypted); keep it private. Restore validates the file before writing, merges new memo IDs, and skips existing IDs without overwrite. Exported PDF and PNG files are not included. No automatic cloud sync.
 
-Version 4.30: Direct Drive Upload via Google Identity Services and Drive API, subject to Google Cloud OAuth setup. See [Drive setup](docs/google-drive-setup.md). Mobile backup and restore remain available.
+Version 4.30 (superseded): briefly introduced direct Google Drive Upload using Google Identity Services and the Drive API. This direct integration is removed in version 4.31.
+
+
+Version 4.31: removes the direct Google Drive Upload button, OAuth authorization flow, Drive API upload implementation, Google Play Services authentication dependency and Drive setup instructions. The existing mobile JSON backup and restore actions remain available through Android's file picker. Save the backup to the phone's internal storage or Download folder for a device-local copy. Existing memo records and the backup file format are unchanged. Restore still validates the selected backup, adds only new memo IDs and leaves existing memos unchanged. No cloud upload or automatic sync is performed by the app.

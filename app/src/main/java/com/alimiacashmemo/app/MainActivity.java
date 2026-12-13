@@ -35,8 +35,7 @@ public class MainActivity extends Activity {
     static final int PDF_CUSTOMER_PHONE_X=PDF_LEFT_X, PDF_CUSTOMER_PHONE_Y=330,
         PDF_CUSTOMER_PHONE_WIDTH=PDF_LEFT_WIDTH;
     static final int GREEN=0xff123d38, TEAL=0xff176a59, INK=0xff192b28, GOLD=0xffe7c88b, PAPER=0xfff1f5f3;
-    static final int BACKUP_CREATE=43, BACKUP_OPEN=44, DRIVE_AUTH=45;
-    boolean driveBusy=false;
+    static final int BACKUP_CREATE=43, BACKUP_OPEN=44;
     static final int BACKUP_MAX_BYTES=64*1024*1024, BACKUP_MAX_MEMOS=5000;
     static final String BACKUP_FORMAT="electric-hisab-memos";
     static final int SAVE_PNG=42, PAGE_SIZE=10, FIRST_PAGE_SIZE=22, SECOND_PAGE_SIZE=26, THIRD_PAGE_SIZE=37, FOURTH_PAGE_SIZE=30, FIFTH_PAGE_SIZE=30, SIXTH_PAGE_SIZE=38, SEVENTH_PAGE_SIZE=22, EIGHTH_PAGE_SIZE=46, PAGE_COUNT=8;
@@ -416,7 +415,7 @@ public class MainActivity extends Activity {
     int textType=InputType.TYPE_CLASS_TEXT, decimal=InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     void show(){ensurePageRows();loading=true;status=null;total=null;due=null;ScrollView scroll=new ScrollView(this);scroll.setFillViewport(true);scroll.setClipToPadding(false);scroll.setVerticalScrollBarEnabled(true);scroll.setBackgroundColor(PAPER);root=vertical();int outer=smallScreen()?8:10;root.setPadding(dp(outer),dp(smallScreen()?8:12),dp(outer),dp(smallScreen()?12:16));root.setFocusableInTouchMode(true);scroll.addView(root);setContentView(scroll);
         LinearLayout top=section();top.setBackground(bg(GREEN,12));TextView title=bold(SHOP,smallScreen()?19:22,Color.WHITE);title.setGravity(Gravity.CENTER);title.setMaxLines(2);title.setPadding(dp(4),dp(4),dp(4),dp(4));top.addView(title);LinearLayout nav=horizontal();root.addView(nav);button(nav,"নতুন মেমো",()->{if(saveDraftIfNeeded()){memo=fresh();pristineDraft=true;show();}else toast("আগের মেমো সেভ হয়নি");});button(nav,"পুরোনো মেমো",this::history);
-        LinearLayout backupActions=horizontal();root.addView(backupActions);button(backupActions,"Drive Upload",this::authorizeDriveBackup);button(backupActions,"মোবাইল ব্যাকআপ",this::chooseBackup);
+        LinearLayout backupActions=horizontal();root.addView(backupActions);button(backupActions,"মোবাইল ব্যাকআপ",this::chooseBackup);
         LinearLayout restoreActions=horizontal();root.addView(restoreActions);button(restoreActions,"ব্যাকআপ ফিরিয়ে আনুন",this::chooseRestore);
         LinearLayout shop=section();field(shop,"দোকানের ঠিকানা","address",textType,180);field(shop,"দোকানের মোবাইল নং","shopPhone",InputType.TYPE_CLASS_PHONE,30);
         LinearLayout customer=section();field(customer,"ক্রেতার নাম","customer",textType,120);field(customer,"মোবাইল নং","phone",InputType.TYPE_CLASS_PHONE,30);dateField(customer);
@@ -604,71 +603,12 @@ public class MainActivity extends Activity {
     void refreshTotals(){if(total!=null)total.setText(validTotals()?"টাকার পরিমাণ: ৳ "+bn(num(sum())):"টাকার পরিমাণ সংশোধন করুন");if(due!=null)due.setText(validTotals()?balance():"হিসাব অসম্পূর্ণ");}
     void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
     boolean saveDraftIfNeeded(){return pristineDraft||save();}
-    void authorizeDriveBackup(){
-        if(driveBusy)return;
-        if(!saveDraftIfNeeded()){toast("মেমো সেভ হয়নি");return;}
-        driveBusy=true;
-        try{
-            com.google.android.gms.auth.api.identity.AuthorizationRequest request=
-                com.google.android.gms.auth.api.identity.AuthorizationRequest.builder()
-                .setRequestedScopes(Collections.singletonList(new com.google.android.gms.common.api.Scope(DriveBackup.SCOPE))).build();
-            com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).authorize(request)
-                .addOnSuccessListener(this,result->{
-                    if(result.hasResolution()){
-                        try{
-                            PendingIntent pending=result.getPendingIntent();
-                            if(pending==null)throw new IOException("Missing authorization intent");
-                            startIntentSenderForResult(pending.getIntentSender(),DRIVE_AUTH,null,0,0,0);
-                        }catch(Exception e){driveAuthorizationFailed();}
-                    }else uploadDriveBackup(result);
-                }).addOnFailureListener(this,e->driveAuthorizationFailed());
-        }catch(Exception e){driveAuthorizationFailed();}
-    }
-    void driveAuthorizationFailed(){
-        driveBusy=false;
-        if(isFinishing()||isDestroyed())return;
-        new AlertDialog.Builder(this).setTitle("Google Drive সংযোগ হয়নি")
-            .setMessage("Google অ্যাকাউন্টের অনুমতি, Play services ও অ্যাপের Google Cloud OAuth সেটআপ পরীক্ষা করুন। মোবাইল ব্যাকআপ আলাদাভাবে নেওয়া যাবে।")
-            .setPositiveButton("ঠিক আছে",null).show();
-    }
-    void uploadDriveBackup(com.google.android.gms.auth.api.identity.AuthorizationResult auth){
-        String token=auth.getAccessToken();
-        if(token==null||token.isEmpty()||auth.getGrantedScopes()==null||!auth.getGrantedScopes().contains(DriveBackup.SCOPE)){
-            driveAuthorizationFailed();return;
-        }
-        if(!saveDraftIfNeeded()){driveBusy=false;toast("মেমো সেভ হয়নি");return;}
-        ProgressDialog progress=new ProgressDialog(this);
-        progress.setMessage("Google Drive-এ আপলোড হচ্ছে…");
-        progress.setCancelable(false);progress.show();
-        new Thread(()->{
-            String message;boolean success=false;
-            try{
-                JSONObject snapshot=backupSnapshot();
-                byte[] bytes=snapshot.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
-                if(bytes.length>BACKUP_MAX_BYTES)throw new IOException("Backup too large");
-                String name="Electric-Hisab-Backup-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date())+".json";
-                JSONObject uploaded=DriveBackup.upload(token,name,bytes);
-                success=true;
-                message="Google Drive-এ "+bn(""+snapshot.getJSONArray("memos").length())+"টি মেমোর ব্যাকআপ সেভ হয়েছে।\n"+uploaded.getString("name");
-            }catch(Exception e){
-                message="আপলোড নিশ্চিত হয়নি। ইন্টারনেট, Drive স্টোরেজ ও Google Cloud অনুমতি পরীক্ষা করুন। আবার চেষ্টা করুন। ফোনের মেমো অক্ষত আছে।";
-            }
-            final boolean ok=success;final String result=message;
-            runOnUiThread(()->{
-                driveBusy=false;
-                if(isFinishing()||isDestroyed())return;
-                progress.dismiss();
-                new AlertDialog.Builder(this).setTitle(ok?"Drive আপলোড সফল":"Drive আপলোড ব্যর্থ")
-                    .setMessage(result).setPositiveButton("ঠিক আছে",null).show();
-            });
-        }).start();
-    }
     void chooseBackup(){
         if(!saveDraftIfNeeded()){toast("মেমো সেভ হয়নি");return;}
         Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType("application/json");
-        intent.putExtra(Intent.EXTRA_TITLE,"Electric-Hisab-Backup-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date())+".json");
+        intent.putExtra(Intent.EXTRA_TITLE,"Electric-Hisab-Mobile-Backup-"+new SimpleDateFormat("yyyyMMdd-HHmmss",Locale.US).format(new Date())+".json");
         try{startActivityForResult(intent,BACKUP_CREATE);}
         catch(ActivityNotFoundException e){toast("ফাইল সেভ করার অ্যাপ পাওয়া যায়নি");}
     }
@@ -780,17 +720,17 @@ public class MainActivity extends Activity {
                         out.write(data);
                         out.flush();
                     }
-                    message="ব্যাকআপ ফাইলে "+bn(""+snapshot.getJSONArray("memos").length())+"টি মেমো লেখা হয়েছে। Drive নির্বাচন করলে আপলোডের অবস্থা Drive-এ দেখুন।";
+                    message="মোবাইল ব্যাকআপ ফাইলে "+bn(""+snapshot.getJSONArray("memos").length())+"টি মেমো লেখা হয়েছে। ফোনের Download বা পছন্দের স্থানীয় ফোল্ডারে ফাইলটি সংরক্ষণ করুন।";
                 }
             }catch(Exception e){
                 Log.e("AliMiaCashMemo","Backup operation failed",e);
-                message=restore?"ব্যাকআপ পড়া যায়নি। সঠিক ফাইল নির্বাচন করুন।":"ব্যাকআপ সেভ হয়নি। ইন্টারনেট বা স্টোরেজ পরীক্ষা করে আবার চেষ্টা করুন।";
+                message=restore?"ব্যাকআপ পড়া যায়নি। সঠিক ফাইল নির্বাচন করুন।":"মোবাইল ব্যাকআপ সেভ হয়নি। ফোনের স্টোরেজ পরীক্ষা করে আবার চেষ্টা করুন।";
             }
             final String result=message;
             runOnUiThread(()->{
                 if(isFinishing()||isDestroyed())return;
                 progress.dismiss();
-                new AlertDialog.Builder(this).setTitle(restore?"ব্যাকআপ ফিরিয়ে আনা":"ব্যাকআপ").setMessage(result).setPositiveButton("ঠিক আছে",null).show();
+                new AlertDialog.Builder(this).setTitle(restore?"ব্যাকআপ ফিরিয়ে আনা":"মোবাইল ব্যাকআপ").setMessage(result).setPositiveButton("ঠিক আছে",null).show();
             });
         }).start();
     }
@@ -1441,5 +1381,5 @@ public class MainActivity extends Activity {
         values.clear();values.put(android.provider.MediaStore.Images.Media.IS_PENDING,0);if(getContentResolver().update(u,values,null,null)==0)throw new IOException("Cannot publish image");toast("HD PNG গ্যালারিতে সেভ হয়েছে");
         }catch(Exception e){getContentResolver().delete(u,null,null);throw e;}
     }
-    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==DRIVE_AUTH){if(result==RESULT_OK&&data!=null){try{uploadDriveBackup(com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(data));}catch(Exception e){driveAuthorizationFailed();}}else{driveBusy=false;toast("Google Drive অনুমতি দেওয়া হয়নি");}return;}if(req==BACKUP_CREATE||req==BACKUP_OPEN){if(result==RESULT_OK&&data!=null&&data.getData()!=null){final Uri uri=data.getData();if(req==BACKUP_CREATE)performBackup(uri,false);else new AlertDialog.Builder(this).setTitle("ব্যাকআপ ফিরিয়ে আনুন").setMessage("শুধু নতুন মেমো যোগ হবে। একই আইডির বর্তমান মেমো পরিবর্তন হবে না।").setPositiveButton("ফিরিয়ে আনুন",(d,w)->performBackup(uri,true)).setNegativeButton("বাতিল",null).show();}return;}if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("HD PNG সেভ হয়েছে");}catch(Exception e){toast("HD PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
+    @Override protected void onActivityResult(int req,int result,Intent data){super.onActivityResult(req,result,data);if(req==BACKUP_CREATE||req==BACKUP_OPEN){if(result==RESULT_OK&&data!=null&&data.getData()!=null){final Uri uri=data.getData();if(req==BACKUP_CREATE)performBackup(uri,false);else new AlertDialog.Builder(this).setTitle("ব্যাকআপ ফিরিয়ে আনুন").setMessage("শুধু নতুন মেমো যোগ হবে। একই আইডির বর্তমান মেমো পরিবর্তন হবে না।").setPositiveButton("ফিরিয়ে আনুন",(d,w)->performBackup(uri,true)).setNegativeButton("বাতিল",null).show();}return;}if(req==SAVE_PNG&&result==RESULT_OK&&data!=null&&pendingPng!=null){try(InputStream in=new FileInputStream(pendingPng);OutputStream out=getContentResolver().openOutputStream(data.getData())){if(out==null)throw new IOException();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1)out.write(b,0,n);toast("HD PNG সেভ হয়েছে");}catch(Exception e){toast("HD PNG সেভ হয়নি");}}if(req==SAVE_PNG)pendingPng=null;}
 }
