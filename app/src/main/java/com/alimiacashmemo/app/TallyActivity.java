@@ -32,6 +32,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.PopupMenu;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -65,7 +66,7 @@ public class TallyActivity extends Activity {
     Typeface font, boldFont;
     JSONObject database;
     LinearLayout root, peopleList;
-    TextView grandTotalLabel;
+    TextView grandTotalLabel, peopleCountLabel;
     String searchQuery="";
     String openedPersonId="";
     File pendingPdf;
@@ -309,21 +310,58 @@ public class TallyActivity extends Activity {
 
     void addHeader(String title,boolean back) {
         LinearLayout header=vertical();
-        header.setPadding(dp(10),dp(10),dp(10),dp(10));
+        header.setPadding(dp(10),dp(8),dp(10),dp(8));
         header.setBackground(rounded(GREEN,12));
         LinearLayout row=horizontal();
         if(back) {
             Button backButton=makeButton("‹",this::showPeople);
             backButton.setTextSize(25);
-            row.addView(backButton,new LinearLayout.LayoutParams(dp(48),dp(46)));
+            row.addView(backButton,new LinearLayout.LayoutParams(dp(44),dp(44)));
         }
         TextView heading=label(title,21,Color.WHITE,true);
         heading.setGravity(Gravity.CENTER);
         row.addView(heading,new LinearLayout.LayoutParams(0,-2,1));
+        TextView menu=label("⋮",27,Color.WHITE,true);
+        menu.setGravity(Gravity.CENTER);
+        menu.setContentDescription("আরও অপশন");
+        row.addView(menu,new LinearLayout.LayoutParams(dp(42),dp(44)));
+        menu.setOnClickListener(view->showHeaderMenu(menu));
         header.addView(row);
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
         params.bottomMargin=dp(12);
         root.addView(header,params);
+    }
+
+    void showHeaderMenu(View anchor) {
+        PopupMenu popup=new PopupMenu(this,anchor);
+        if(openedPersonId==null||openedPersonId.isEmpty()) {
+            popup.getMenu().add("সবার PDF শেয়ার").setOnMenuItemClickListener(item->{sharePdf(null);return true;});
+            popup.getMenu().add("সবার PDF ডাউনলোড").setOnMenuItemClickListener(item->{downloadPdf(null);return true;});
+        } else {
+            String id=openedPersonId;
+            JSONObject person=findPerson(id);
+            popup.getMenu().add("এই হিসাবের PDF শেয়ার").setOnMenuItemClickListener(item->{sharePdf(id);return true;});
+            popup.getMenu().add("এই হিসাবের PDF ডাউনলোড").setOnMenuItemClickListener(item->{downloadPdf(id);return true;});
+            if(person!=null) {
+                popup.getMenu().add("নাম ও গ্রাম সম্পাদনা").setOnMenuItemClickListener(item->{showPersonDialog(person);return true;});
+                popup.getMenu().add("এই ব্যক্তির হিসাব মুছুন").setOnMenuItemClickListener(item->{confirmDeletePerson(person);return true;});
+            }
+        }
+        popup.show();
+    }
+
+    void showPersonMenu(View anchor,JSONObject person) {
+        PopupMenu popup=new PopupMenu(this,anchor);
+        popup.getMenu().add("নাম ও গ্রাম সম্পাদনা").setOnMenuItemClickListener(item->{showPersonDialog(person);return true;});
+        popup.getMenu().add("এই ব্যক্তির হিসাব মুছুন").setOnMenuItemClickListener(item->{confirmDeletePerson(person);return true;});
+        popup.show();
+    }
+
+    void showEntryMenu(View anchor,String personId,JSONObject entry) {
+        PopupMenu popup=new PopupMenu(this,anchor);
+        popup.getMenu().add("টাকার তথ্য সম্পাদনা").setOnMenuItemClickListener(item->{showEntryDialog(personId,entry);return true;});
+        popup.getMenu().add("টাকার তথ্য মুছুন").setOnMenuItemClickListener(item->{confirmDeleteEntry(personId,entry);return true;});
+        popup.show();
     }
 
     void showPeople() {
@@ -333,21 +371,20 @@ public class TallyActivity extends Activity {
         addHeader("টালি হিসাব",false);
 
         LinearLayout controls=card();
-        LinearLayout searchRow=horizontal();
-        EditText search=input(searchQuery,"নাম বা গ্রাম দিয়ে খুঁজুন",InputType.TYPE_CLASS_TEXT,100);
-        searchRow.addView(search,new LinearLayout.LayoutParams(0,dp(52),1));
-        controls.addView(searchRow);
-        LinearLayout actions=horizontal();
-        addButton(actions,"+ নতুন নাম",()->showPersonDialog(null));
-        addButton(actions,"সবার PDF শেয়ার",()->sharePdf(null));
-        controls.addView(actions);
-        LinearLayout downloadRow=horizontal();
-        addButton(downloadRow,"সবার PDF ডাউনলোড",()->downloadPdf(null));
-        controls.addView(downloadRow);
+        Button addNew=makeButton("+ নতুন হিসাব যোগ করুন",()->showPersonDialog(null));
+        addNew.setTextSize(17);
+        controls.addView(addNew,new LinearLayout.LayoutParams(-1,dp(54)));
 
-        grandTotalLabel=label("সবার সর্বমোট: "+money(sumPeople(people())),18,GREEN,true);
-        grandTotalLabel.setPadding(dp(4),dp(8),dp(4),dp(4));
+        EditText search=input(searchQuery,"নাম বা গ্রাম লিখে খুঁজুন",InputType.TYPE_CLASS_TEXT,100);
+        LinearLayout.LayoutParams searchParams=new LinearLayout.LayoutParams(-1,dp(50));
+        searchParams.topMargin=dp(8);
+        controls.addView(search,searchParams);
+
+        grandTotalLabel=label("সর্বমোট জমা: "+money(sumPeople(people())),18,GREEN,true);
+        grandTotalLabel.setPadding(dp(3),dp(10),dp(3),dp(2));
         controls.addView(grandTotalLabel);
+        peopleCountLabel=label("মোট ব্যক্তি: "+bn(""+people().length())+" জন",13,MUTED,false);
+        controls.addView(peopleCountLabel);
 
         peopleList=vertical();
         screen.addView(peopleList,new LinearLayout.LayoutParams(-1,-2));
@@ -361,7 +398,7 @@ public class TallyActivity extends Activity {
         });
         if(storageBlocked) {
             LinearLayout warning=card();
-            warning.addView(label("টালির পুরোনো তথ্য পড়া যায়নি। মূল ফাইল নিরাপদে রাখা হয়েছে। নতুন করে সেভ বন্ধ আছে।",15,0xffb32626,true));
+            warning.addView(label("পুরোনো টালি তথ্য পড়া যায়নি। মূল তথ্য নিরাপদে রাখা হয়েছে; নতুন তথ্য সেভ বন্ধ আছে।",14,0xffb32626,true));
         }
         renderPeople();
     }
@@ -369,10 +406,12 @@ public class TallyActivity extends Activity {
     void renderPeople() {
         if(peopleList==null)return;
         peopleList.removeAllViews();
-        if(grandTotalLabel!=null)grandTotalLabel.setText("সবার সর্বমোট: "+money(sumPeople(people())));
+        JSONArray all=people();
+        if(grandTotalLabel!=null)grandTotalLabel.setText("সর্বমোট জমা: "+money(sumPeople(all)));
+        if(peopleCountLabel!=null)peopleCountLabel.setText("মোট ব্যক্তি: "+bn(""+all.length())+" জন");
+
         String query=searchQuery.trim().toLowerCase(Locale.ROOT);
         ArrayList<JSONObject> matches=new ArrayList<>();
-        JSONArray all=people();
         for(int i=0;i<all.length();i++) {
             JSONObject person=all.optJSONObject(i);
             if(person==null)continue;
@@ -383,24 +422,36 @@ public class TallyActivity extends Activity {
         }
         Collections.sort(matches,(a,b)->a.optString("name").compareToIgnoreCase(b.optString("name")));
         if(matches.isEmpty()) {
-            peopleList.addView(label(query.isEmpty()?"এখনো কোনো নাম যোগ করা হয়নি। “+ নতুন নাম” চাপুন।":"কোনো মিল পাওয়া যায়নি।",15,MUTED,false));
+            LinearLayout empty=card();
+            empty.addView(label(query.isEmpty()?"এখনো কোনো হিসাব নেই। শুরু করতে “নতুন হিসাব যোগ করুন” চাপুন।":"কোনো নাম বা গ্রাম পাওয়া যায়নি।",15,MUTED,false));
             return;
         }
         for(JSONObject person:matches) {
             LinearLayout item=vertical();
-            item.setPadding(dp(12),dp(10),dp(12),dp(8));
+            item.setPadding(dp(12),dp(10),dp(12),dp(10));
             item.setBackground(rounded(Color.WHITE,12));
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
             params.bottomMargin=dp(9);
             peopleList.addView(item,params);
-            item.addView(label(person.optString("name"),18,INK,true));
+
+            LinearLayout titleRow=horizontal();
+            TextView name=label(person.optString("name"),19,INK,true);
+            titleRow.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            TextView more=label("⋮",24,MUTED,true);
+            more.setGravity(Gravity.CENTER);
+            more.setContentDescription("এই ব্যক্তির অপশন");
+            titleRow.addView(more,new LinearLayout.LayoutParams(dp(40),dp(38)));
+            more.setOnClickListener(view->showPersonMenu(more,person));
+            item.addView(titleRow);
+
             item.addView(label("গ্রাম: "+person.optString("village"),14,MUTED,false));
             item.addView(label("মোট জমা: "+money(sumEntries(person.optJSONArray("entries"))),17,GREEN,true));
-            LinearLayout buttons=horizontal();
-            addButton(buttons,"খুলুন",()->showPerson(person.optString("id")));
-            addButton(buttons,"সম্পাদনা",()->showPersonDialog(person));
-            addButton(buttons,"মুছুন",()->confirmDeletePerson(person));
-            item.addView(buttons);
+
+            Button open=makeButton("হিসাব খুলুন",()->showPerson(person.optString("id")));
+            open.setTextSize(16);
+            LinearLayout.LayoutParams openParams=new LinearLayout.LayoutParams(-1,dp(48));
+            openParams.topMargin=dp(7);
+            item.addView(open,openParams);
         }
     }
 
@@ -408,36 +459,40 @@ public class TallyActivity extends Activity {
         if(storageBlocked){toast("টালি তথ্য সেভ করা যাচ্ছে না");return;}
         LinearLayout panel=vertical();
         panel.setPadding(dp(8),dp(4),dp(8),dp(4));
-        EditText name=input(existing==null?"":existing.optString("name"),"নাম লিখুন",InputType.TYPE_CLASS_TEXT,120);
+        EditText name=input(existing==null?"":existing.optString("name"),"ব্যক্তির নাম লিখুন",InputType.TYPE_CLASS_TEXT,120);
         EditText village=input(existing==null?"":existing.optString("village"),"গ্রামের নাম লিখুন",InputType.TYPE_CLASS_TEXT,120);
-        panel.addView(label("নাম",14,INK,true));
+        panel.addView(label("১. ব্যক্তির নাম",14,INK,true));
         panel.addView(name);
-        panel.addView(label("গ্রাম",14,INK,true));
+        panel.addView(label("২. গ্রামের নাম",14,INK,true));
         panel.addView(village);
         AlertDialog dialog=new AlertDialog.Builder(this)
-            .setTitle(existing==null?"নতুন নাম যোগ করুন":"নাম ও গ্রাম সম্পাদনা")
+            .setTitle(existing==null?"নতুন হিসাব যোগ করুন":"নাম ও গ্রাম পরিবর্তন")
             .setView(panel).setNegativeButton("বাতিল",null)
-            .setPositiveButton("সেভ করুন",null).create();
+            .setPositiveButton(existing==null?"পরের ধাপ":"সেভ করুন",null).create();
         dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view->{
             String personName=name.getText().toString().trim();
             String personVillage=village.getText().toString().trim();
-            if(personName.isEmpty()){name.setError("নাম লিখুন");return;}
+            if(personName.isEmpty()){name.setError("ব্যক্তির নাম লিখুন");return;}
             if(personVillage.isEmpty()){village.setError("গ্রামের নাম লিখুন");return;}
+            String personId;
             if(existing==null) {
                 JSONObject person=new JSONObject();
-                put(person,"id",UUID.randomUUID().toString());
+                personId=UUID.randomUUID().toString();
+                put(person,"id",personId);
                 put(person,"name",personName);
                 put(person,"village",personVillage);
                 put(person,"created",System.currentTimeMillis());
                 put(person,"entries",new JSONArray());
                 people().put(person);
             } else {
+                personId=existing.optString("id");
                 put(existing,"name",personName);
                 put(existing,"village",personVillage);
             }
             if(!saveDatabase()){toast("তথ্য সেভ হয়নি");return;}
             dialog.dismiss();
-            showPeople();
+            if(existing==null)showPerson(personId);
+            else showPeople();
         }));
         dialog.show();
         dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
@@ -467,23 +522,25 @@ public class TallyActivity extends Activity {
         openedPersonId=personId;
         LinearLayout screen=vertical();
         attachScreen(screen);
-        addHeader("টালির পাতা",true);
+        addHeader("ব্যক্তির হিসাব",true);
+
         LinearLayout summary=card();
         summary.addView(label(person.optString("name"),21,GREEN,true));
         summary.addView(label("গ্রাম: "+person.optString("village"),15,INK,false));
-        summary.addView(label("এই ব্যক্তির মোট: "+money(sumEntries(person.optJSONArray("entries"))),19,GREEN,true));
-        LinearLayout actions=horizontal();
-        addButton(actions,"+ টাকা যোগ করুন",()->showEntryDialog(personId,null));
-        addButton(actions,"PDF শেয়ার",()->sharePdf(personId));
-        summary.addView(actions);
-        LinearLayout download=horizontal();
-        addButton(download,"PDF ডাউনলোড",()->downloadPdf(personId));
-        summary.addView(download);
+        summary.addView(label("মোট জমা: "+money(sumEntries(person.optJSONArray("entries"))),20,GREEN,true));
 
+        Button addMoney=makeButton("+ টাকা যোগ করুন",()->showEntryDialog(personId,null));
+        addMoney.setTextSize(17);
+        LinearLayout.LayoutParams addParams=new LinearLayout.LayoutParams(-1,dp(54));
+        addParams.topMargin=dp(9);
+        summary.addView(addMoney,addParams);
+
+        LinearLayout heading=card();
+        heading.addView(label("টাকা জমার তালিকা",17,INK,true));
         JSONArray entries=person.optJSONArray("entries");
         if(entries==null||entries.length()==0) {
             LinearLayout empty=card();
-            empty.addView(label("এখনো টাকা যোগ করা হয়নি। “+ টাকা যোগ করুন” চাপুন।",15,MUTED,false));
+            empty.addView(label("এখনো টাকা যোগ করা হয়নি।\nপ্রথম টাকা যোগ করতে উপরের সবুজ বাটন চাপুন।",15,MUTED,false));
             return;
         }
         ArrayList<JSONObject> ordered=new ArrayList<>();
@@ -494,8 +551,17 @@ public class TallyActivity extends Activity {
         Collections.sort(ordered,(a,b)->Long.compare(b.optLong("created"),a.optLong("created")));
         for(JSONObject entry:ordered) {
             LinearLayout record=card();
-            record.addView(label("তারিখ: "+bn(entry.optString("date")),15,INK,false));
-            record.addView(label("টাকার পরিমাণ: "+money(parseMoney(entry.optString("amount"))),18,GREEN,true));
+            LinearLayout recordHeader=horizontal();
+            TextView date=label("তারিখ: "+bn(entry.optString("date")),14,MUTED,false);
+            recordHeader.addView(date,new LinearLayout.LayoutParams(0,-2,1));
+            TextView more=label("⋮",23,MUTED,true);
+            more.setGravity(Gravity.CENTER);
+            more.setContentDescription("টাকার তথ্যের অপশন");
+            recordHeader.addView(more,new LinearLayout.LayoutParams(dp(38),dp(34)));
+            more.setOnClickListener(view->showEntryMenu(more,personId,entry));
+            record.addView(recordHeader);
+            record.addView(label(money(parseMoney(entry.optString("amount"))),20,GREEN,true));
+
             Bitmap signature=decodeSignature(entry.optString("signature"));
             if(signature!=null) {
                 ImageView image=new ImageView(this);
@@ -503,16 +569,12 @@ public class TallyActivity extends Activity {
                 image.setAdjustViewBounds(true);
                 image.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 image.setBackground(rounded(0xfffafafa,6));
-                LinearLayout.LayoutParams imageParams=new LinearLayout.LayoutParams(-1,dp(76));
-                imageParams.topMargin=dp(5);
+                LinearLayout.LayoutParams imageParams=new LinearLayout.LayoutParams(-1,dp(48));
+                imageParams.topMargin=dp(4);
                 record.addView(image,imageParams);
             } else {
-                record.addView(label("স্বাক্ষর পাওয়া যায়নি",13,0xffb32626,false));
+                record.addView(label("ডিজিটাল স্বাক্ষর নেই",12,0xffb32626,false));
             }
-            LinearLayout buttons=horizontal();
-            addButton(buttons,"সম্পাদনা",()->showEntryDialog(personId,entry));
-            addButton(buttons,"মুছুন",()->confirmDeleteEntry(personId,entry));
-            record.addView(buttons);
         }
     }
 
@@ -550,12 +612,13 @@ public class TallyActivity extends Activity {
         date.setBackground(rounded(0xffe5eef0,8));
         EditText amount=input(existing==null?"":existing.optString("amount"),"টাকার পরিমাণ লিখুন",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL,20);
         SignaturePad signaturePad=new SignaturePad(this);
-        TextView instruction=label(existing==null?"নিচের ঘরে আঙুল দিয়ে স্বাক্ষর করুন":"টাকা/তারিখ সম্পাদনার জন্য নতুন স্বাক্ষর দিন",13,MUTED,false);
-        panel.addView(label("তারিখ",14,INK,true));
+        TextView instruction=label(existing==null?"৩টি কাজ: তারিখ দেখুন, টাকা লিখুন, নিচে স্বাক্ষর করুন।":"টাকা/তারিখ পরিবর্তন করলে নতুন স্বাক্ষর দিন।",13,MUTED,false);
+        panel.addView(label("১. তারিখ (আজকের তারিখ আগে থেকেই দেওয়া আছে)",14,INK,true));
         panel.addView(date,new LinearLayout.LayoutParams(-1,dp(48)));
-        panel.addView(label("টাকার পরিমাণ",14,INK,true));
+        panel.addView(label("২. কত টাকা জমা হয়েছে?",14,INK,true));
         panel.addView(amount);
         panel.addView(instruction);
+        panel.addView(label("৩. ডিজিটাল স্বাক্ষর",14,INK,true));
         LinearLayout signatureBox=vertical();
         signatureBox.setPadding(dp(4),dp(4),dp(4),dp(4));
         signatureBox.setBackground(rounded(0xfffafafa,8));

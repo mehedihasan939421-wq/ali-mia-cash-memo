@@ -36,8 +36,9 @@ public class TallyActivityTest {
         assertNotNull(activity);
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
         assertTrue("Tally heading must be visible",containsText(activity.getWindow().getDecorView(),"টালি হিসাব"));
-        assertTrue("New person action must be visible",containsText(activity.getWindow().getDecorView(),"+ নতুন নাম"));
-        assertTrue("Grand total must be visible",containsText(activity.getWindow().getDecorView(),"সবার সর্বমোট: ৳ ০"));
+        assertTrue("New person action must be visible",containsText(activity.getWindow().getDecorView(),"+ নতুন হিসাব যোগ করুন"));
+        assertTrue("Search should be simple and visible",containsText(activity.getWindow().getDecorView(),"নাম বা গ্রাম লিখে খুঁজুন"));
+        assertTrue("Grand total must be visible",containsText(activity.getWindow().getDecorView(),"সর্বমোট জমা: ৳ ০"));
         InstrumentationRegistry.getInstrumentation().runOnMainSync(activity::finish);
     }
 
