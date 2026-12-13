@@ -752,6 +752,7 @@ public class TallyActivity extends Activity {
         Paint fill=paint(0xffe5eef0,1f);
         canvas.drawRect(32,y,810,y+32,fill);
         Paint line=paint(BORDER,1f);
+        line.setStyle(Paint.Style.STROKE);
         canvas.drawRect(32,y,810,y+32,line);
         drawPdfText(canvas,"ক্রমিক",44,y+22,14,INK,true,false);
         drawPdfText(canvas,"তারিখ",96,y+22,14,INK,true,false);
@@ -761,6 +762,7 @@ public class TallyActivity extends Activity {
 
     void drawPdfEntry(Canvas canvas,int serial,JSONObject entry,int y) {
         Paint line=paint(BORDER,0.8f);
+        line.setStyle(Paint.Style.STROKE);
         canvas.drawRect(32,y,810,y+48,line);
         canvas.drawLine(88,y,88,y+48,line);
         canvas.drawLine(280,y,280,y+48,line);

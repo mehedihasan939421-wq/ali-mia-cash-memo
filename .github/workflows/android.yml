@@ -139,15 +139,20 @@ jobs:
           name: Electric-Hisab-APK-4.41-release
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
-      - name: Publish downloadable signed release APK
+      - name: Publish downloadable APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          APK=app/build/outputs/apk/release/app-release.apk
-          if [ ! -s "$APK" ]; then
-            echo "::notice::No signed release APK was created; configure all four repository signing secrets first."
-            exit 0
+          RELEASE_APK=app/build/outputs/apk/release/app-release.apk
+          if [ -s "$RELEASE_APK" ]; then
+            cp "$RELEASE_APK" Ali-Mia-Cash-Memo.apk
+            TAG="electric-hisab-v4.41-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.41 — Release APK"
+            NOTES="Signed release APK. Package name: com.alimiacashmemo.ap2."
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
+            TAG="electric-hisab-v4.41-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.41 — পরীক্ষামূলক APK"
+            NOTES="Debug-signed testing APK. It can be installed as a fresh app. A later APK built on another runner may need uninstall/reinstall because no permanent signing secrets were configured. Test the app before using it for important records."
           fi
-          cp "$APK" Ali-Mia-Cash-Memo.apk
-          TAG="electric-hisab-v4.41-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.41 — স্থায়ী Release Signing" --notes "Signed release APK built with the repository's configured permanent Android release keystore. Package name remains com.alimiacashmemo.ap2. Verify on a device before distribution." --latest
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
