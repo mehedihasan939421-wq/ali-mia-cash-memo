@@ -75,6 +75,7 @@ jobs:
           grep -F 'বাড়িওয়ালার নাম : ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'গ্রাম : ' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_CUSTOMER_PHONE_X=PDF_LEFT_X, PDF_CUSTOMER_PHONE_Y=378' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PDF_CUSTOMER_PHONE_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_DATE_X=PDF_RIGHT_X, PDF_DATE_Y=378' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_FIRST_TABLE_Y=440' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
@@ -97,7 +98,7 @@ jobs:
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.36
+          name: Electric-Hisab-APK-4.37
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - name: Publish downloadable test APK
@@ -105,5 +106,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="electric-hisab-v4.36-pdf-landlord-phone-date-layout-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.36 — PDF-এ মোবাইল ও তারিখের অবস্থান ঠিক করা" --notes "Version 4.36 updates the PDF information layout: landlord mobile number is placed below the village on the left; date is moved down to the right above the table. Shop mobile number, address, memo number, landlord name and village remain. The first PDF table is moved down to preserve spacing. HD PNG layout is unchanged. Existing memo data is preserved. Debug-signed test APK; real-device verification is still required." --latest
+          TAG="electric-hisab-v4.37-pdf-landlord-phone-date-layout-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.37 — PDF-এ বাড়িওয়ালার মোবাইল গ্রামের নিচে" --notes "Version 4.37 fixes PDF alignment: landlord mobile number is left-aligned directly below the village, at the same left margin. Date remains on the right above the table. Shop mobile number, address, memo number, landlord name and village remain unchanged. HD PNG layout is unchanged. Existing memo data is preserved. Debug-signed test APK; real-device verification is still required." --latest
