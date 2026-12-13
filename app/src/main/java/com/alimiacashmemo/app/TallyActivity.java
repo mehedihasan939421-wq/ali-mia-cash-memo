@@ -123,6 +123,22 @@ public class TallyActivity extends Activity {
         return total;
     }
 
+    static String personSignature(JSONObject person) {
+        if(person==null)return "";
+        String signature=person.optString("signature","");
+        if(signature!=null&&!signature.isEmpty())return signature;
+        JSONArray entries=person.optJSONArray("entries");
+        if(entries!=null) {
+            for(int i=0;i<entries.length();i++) {
+                JSONObject entry=entries.optJSONObject(i);
+                if(entry==null)continue;
+                signature=entry.optString("signature","");
+                if(signature!=null&&!signature.isEmpty())return signature;
+            }
+        }
+        return "";
+    }
+
     static BigDecimal sumPeople(JSONArray people) {
         BigDecimal total=BigDecimal.ZERO;
         if(people==null)return total;
@@ -131,6 +147,31 @@ public class TallyActivity extends Activity {
             if(person!=null)total=total.add(sumEntries(person.optJSONArray("entries")));
         }
         return total;
+    }
+
+    TextView tableCell(String text,float weight,int background,int foreground,int size,boolean bold) {
+        TextView cell=label(text,size,foreground,bold);
+        cell.setGravity(Gravity.CENTER);
+        cell.setPadding(dp(3),dp(5),dp(3),dp(5));
+        cell.setMinWidth(0);
+        android.graphics.drawable.GradientDrawable border=rounded(background,0);
+        border.setStroke(dp(1),BORDER);
+        cell.setBackground(border);
+        cell.setLayoutParams(new LinearLayout.LayoutParams(0,dp(44),weight));
+        return cell;
+    }
+
+    void addSignaturePreview(LinearLayout parent,String encoded,int height) {
+        Bitmap bitmap=decodeSignature(encoded);
+        if(bitmap==null)return;
+        ImageView image=new ImageView(this);
+        image.setImageBitmap(bitmap);
+        image.setAdjustViewBounds(true);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image.setBackground(rounded(0xfffafafa,6));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,dp(height));
+        params.topMargin=dp(4);
+        parent.addView(image,params);
     }
 
     String money(BigDecimal amount) {
@@ -167,6 +208,7 @@ public class TallyActivity extends Activity {
                 if(!saveDatabase())throw new IllegalStateException("Could not create tally data");
             }
             storageBlocked=false;
+            migrateLegacySignatures();
             return true;
         } catch(Exception e) {
             storageBlocked=true;
@@ -176,6 +218,23 @@ public class TallyActivity extends Activity {
             put(database,"version",1);
             put(database,"people",new JSONArray());
             return false;
+        }
+    }
+
+    void migrateLegacySignatures() {
+        boolean changed=false;
+        JSONArray all=people();
+        for(int i=0;i<all.length();i++) {
+            JSONObject person=all.optJSONObject(i);
+            if(person==null||!person.optString("signature","").isEmpty())continue;
+            String oldSignature=personSignature(person);
+            if(!oldSignature.isEmpty()) {
+                put(person,"signature",oldSignature);
+                changed=true;
+            }
+        }
+        if(changed&&!saveDatabase()) {
+            Log.w("TallyActivity","Legacy signatures remain available in old entries; migration save will retry later");
         }
     }
 
@@ -457,6 +516,7 @@ public class TallyActivity extends Activity {
 
     void showPersonDialog(JSONObject existing) {
         if(storageBlocked){toast("টালি তথ্য সেভ করা যাচ্ছে না");return;}
+        boolean needsSignature=existing==null||personSignature(existing).isEmpty();
         LinearLayout panel=vertical();
         panel.setPadding(dp(8),dp(4),dp(8),dp(4));
         EditText name=input(existing==null?"":existing.optString("name"),"ব্যক্তির নাম লিখুন",InputType.TYPE_CLASS_TEXT,120);
@@ -465,33 +525,58 @@ public class TallyActivity extends Activity {
         panel.addView(name);
         panel.addView(label("২. গ্রামের নাম",14,INK,true));
         panel.addView(village);
+
+        SignaturePad signaturePad=null;
+        if(needsSignature) {
+            panel.addView(label("৩. ব্যক্তির স্বাক্ষর (শুধু একবার)",14,INK,true));
+            panel.addView(label("এই স্বাক্ষর পরবর্তী সব টাকা জমার হিসাবের সঙ্গে থাকবে।",12,MUTED,false));
+            signaturePad=new SignaturePad(this);
+            LinearLayout signatureBox=vertical();
+            signatureBox.setPadding(dp(4),dp(4),dp(4),dp(4));
+            signatureBox.setBackground(rounded(0xfffafafa,8));
+            signatureBox.addView(signaturePad,new LinearLayout.LayoutParams(-1,dp(100)));
+            panel.addView(signatureBox,new LinearLayout.LayoutParams(-1,dp(108)));
+            LinearLayout clearRow=horizontal();
+            addButton(clearRow,"স্বাক্ষর মুছুন",signaturePad::clear);
+            panel.addView(clearRow);
+        } else {
+            panel.addView(label("এই ব্যক্তির স্বাক্ষর আগে থেকেই সংরক্ষিত আছে। আবার দিতে হবে না।",12,GREEN,false));
+        }
+        final SignaturePad pad=signaturePad;
         AlertDialog dialog=new AlertDialog.Builder(this)
-            .setTitle(existing==null?"নতুন হিসাব যোগ করুন":"নাম ও গ্রাম পরিবর্তন")
+            .setTitle(existing==null?"নতুন হিসাব যোগ করুন":(needsSignature?"একবার স্বাক্ষর যোগ করুন":"নাম ও গ্রাম পরিবর্তন"))
             .setView(panel).setNegativeButton("বাতিল",null)
-            .setPositiveButton(existing==null?"পরের ধাপ":"সেভ করুন",null).create();
+            .setPositiveButton(existing==null?"হিসাব তৈরি করুন":"সেভ করুন",null).create();
         dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view->{
             String personName=name.getText().toString().trim();
             String personVillage=village.getText().toString().trim();
             if(personName.isEmpty()){name.setError("ব্যক্তির নাম লিখুন");return;}
             if(personVillage.isEmpty()){village.setError("গ্রামের নাম লিখুন");return;}
-            String personId;
-            if(existing==null) {
-                JSONObject person=new JSONObject();
-                personId=UUID.randomUUID().toString();
-                put(person,"id",personId);
-                put(person,"name",personName);
-                put(person,"village",personVillage);
-                put(person,"created",System.currentTimeMillis());
-                put(person,"entries",new JSONArray());
-                people().put(person);
-            } else {
-                personId=existing.optString("id");
-                put(existing,"name",personName);
-                put(existing,"village",personVillage);
+            String newSignature=null;
+            if(needsSignature) {
+                if(pad==null||!pad.hasInk()){toast("এই ব্যক্তির স্বাক্ষর একবার দিন");return;}
+                newSignature=pad.signatureBase64();
+                if(newSignature.isEmpty()){toast("স্বাক্ষর সংরক্ষণ করা যায়নি");return;}
             }
+            String personId;
+            JSONObject target;
+            if(existing==null) {
+                target=new JSONObject();
+                personId=UUID.randomUUID().toString();
+                put(target,"id",personId);
+                put(target,"created",System.currentTimeMillis());
+                put(target,"entries",new JSONArray());
+                people().put(target);
+            } else {
+                target=existing;
+                personId=existing.optString("id");
+            }
+            put(target,"name",personName);
+            put(target,"village",personVillage);
+            if(needsSignature)put(target,"signature",newSignature);
             if(!saveDatabase()){toast("তথ্য সেভ হয়নি");return;}
             dialog.dismiss();
-            if(existing==null)showPerson(personId);
+            if(existing==null||needsSignature)showPerson(personId);
             else showPeople();
         }));
         dialog.show();
@@ -525,57 +610,62 @@ public class TallyActivity extends Activity {
         addHeader("ব্যক্তির হিসাব",true);
 
         LinearLayout summary=card();
-        summary.addView(label(person.optString("name"),21,GREEN,true));
+        summary.addView(label("নাম: "+person.optString("name"),20,GREEN,true));
         summary.addView(label("গ্রাম: "+person.optString("village"),15,INK,false));
-        summary.addView(label("মোট জমা: "+money(sumEntries(person.optJSONArray("entries"))),20,GREEN,true));
+        summary.addView(label("মোট জমা: "+money(sumEntries(person.optJSONArray("entries"))),19,GREEN,true));
+        String signature=personSignature(person);
+        if(!signature.isEmpty()) {
+            summary.addView(label("ব্যক্তির স্বাক্ষর",14,INK,true));
+            addSignaturePreview(summary,signature,64);
+        } else {
+            Button addSignature=makeButton("একবার স্বাক্ষর দিন",()->showPersonDialog(person));
+            LinearLayout.LayoutParams signatureParams=new LinearLayout.LayoutParams(-1,dp(46));
+            signatureParams.topMargin=dp(6);
+            summary.addView(addSignature,signatureParams);
+        }
 
         Button addMoney=makeButton("+ টাকা যোগ করুন",()->showEntryDialog(personId,null));
         addMoney.setTextSize(17);
-        LinearLayout.LayoutParams addParams=new LinearLayout.LayoutParams(-1,dp(54));
+        LinearLayout.LayoutParams addParams=new LinearLayout.LayoutParams(-1,dp(52));
         addParams.topMargin=dp(9);
         summary.addView(addMoney,addParams);
 
-        LinearLayout heading=card();
-        heading.addView(label("টাকা জমার তালিকা",17,INK,true));
+        LinearLayout table=card();
+        table.addView(label("টাকা জমার টেবিল",17,INK,true));
+        LinearLayout header=horizontal();
+        header.addView(tableCell("নং",0.55f,0xffe5eef0,INK,13,true));
+        header.addView(tableCell("তারিখ",1.25f,0xffe5eef0,INK,13,true));
+        header.addView(tableCell("টাকা",1.2f,0xffe5eef0,INK,13,true));
+        header.addView(tableCell("⋮",0.45f,0xffe5eef0,INK,15,true));
+        table.addView(header);
+
         JSONArray entries=person.optJSONArray("entries");
-        if(entries==null||entries.length()==0) {
-            LinearLayout empty=card();
-            empty.addView(label("এখনো টাকা যোগ করা হয়নি।\nপ্রথম টাকা যোগ করতে উপরের সবুজ বাটন চাপুন।",15,MUTED,false));
-            return;
-        }
         ArrayList<JSONObject> ordered=new ArrayList<>();
-        for(int i=0;i<entries.length();i++) {
+        if(entries!=null)for(int i=0;i<entries.length();i++) {
             JSONObject entry=entries.optJSONObject(i);
             if(entry!=null)ordered.add(entry);
         }
-        Collections.sort(ordered,(a,b)->Long.compare(b.optLong("created"),a.optLong("created")));
-        for(JSONObject entry:ordered) {
-            LinearLayout record=card();
-            LinearLayout recordHeader=horizontal();
-            TextView date=label("তারিখ: "+bn(entry.optString("date")),14,MUTED,false);
-            recordHeader.addView(date,new LinearLayout.LayoutParams(0,-2,1));
-            TextView more=label("⋮",23,MUTED,true);
-            more.setGravity(Gravity.CENTER);
-            more.setContentDescription("টাকার তথ্যের অপশন");
-            recordHeader.addView(more,new LinearLayout.LayoutParams(dp(38),dp(34)));
-            more.setOnClickListener(view->showEntryMenu(more,personId,entry));
-            record.addView(recordHeader);
-            record.addView(label(money(parseMoney(entry.optString("amount"))),20,GREEN,true));
-
-            Bitmap signature=decodeSignature(entry.optString("signature"));
-            if(signature!=null) {
-                ImageView image=new ImageView(this);
-                image.setImageBitmap(signature);
-                image.setAdjustViewBounds(true);
-                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                image.setBackground(rounded(0xfffafafa,6));
-                LinearLayout.LayoutParams imageParams=new LinearLayout.LayoutParams(-1,dp(48));
-                imageParams.topMargin=dp(4);
-                record.addView(image,imageParams);
-            } else {
-                record.addView(label("ডিজিটাল স্বাক্ষর নেই",12,0xffb32626,false));
+        Collections.sort(ordered,(a,b)->Long.compare(a.optLong("created"),b.optLong("created")));
+        if(ordered.isEmpty()) {
+            LinearLayout emptyRow=horizontal();
+            TextView empty=tableCell("এখনো টাকা যোগ করা হয়নি",3.45f,Color.WHITE,MUTED,13,false);
+            emptyRow.addView(empty);
+            table.addView(emptyRow);
+        } else {
+            for(int i=0;i<ordered.size();i++) {
+                JSONObject entry=ordered.get(i);
+                LinearLayout row=horizontal();
+                row.addView(tableCell(bn(""+(i+1)),0.55f,Color.WHITE,INK,13,false));
+                row.addView(tableCell(bn(entry.optString("date")),1.25f,Color.WHITE,INK,13,false));
+                row.addView(tableCell(money(parseMoney(entry.optString("amount"))),1.2f,Color.WHITE,GREEN,14,true));
+                TextView more=tableCell("⋮",0.45f,Color.WHITE,MUTED,17,true);
+                more.setContentDescription("এই জমার তথ্য সম্পাদনা বা মুছুন");
+                more.setOnClickListener(view->showEntryMenu(more,personId,entry));
+                row.addView(more);
+                table.addView(row);
             }
         }
+        table.addView(label("সর্বমোট: "+money(sumEntries(entries)),18,GREEN,true));
     }
 
     void confirmDeleteEntry(String personId,JSONObject entry) {
@@ -606,43 +696,27 @@ public class TallyActivity extends Activity {
         String initialDate=existing==null?new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()):existing.optString("date");
         final String[] selectedDate={initialDate};
         Button date=makeButton("📅  "+bn(initialDate)+" — তারিখ নির্বাচন",()->{});
-        // Replace the temporary button reference below after constructing the date control.
         date.setOnClickListener(view->chooseDate(selectedDate,date));
         date.setTextColor(INK);
         date.setBackground(rounded(0xffe5eef0,8));
         EditText amount=input(existing==null?"":existing.optString("amount"),"টাকার পরিমাণ লিখুন",InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_DECIMAL,20);
-        SignaturePad signaturePad=new SignaturePad(this);
-        TextView instruction=label(existing==null?"৩টি কাজ: তারিখ দেখুন, টাকা লিখুন, নিচে স্বাক্ষর করুন।":"টাকা/তারিখ পরিবর্তন করলে নতুন স্বাক্ষর দিন।",13,MUTED,false);
-        panel.addView(label("১. তারিখ (আজকের তারিখ আগে থেকেই দেওয়া আছে)",14,INK,true));
+        panel.addView(label("১. তারিখ",14,INK,true));
         panel.addView(date,new LinearLayout.LayoutParams(-1,dp(48)));
         panel.addView(label("২. কত টাকা জমা হয়েছে?",14,INK,true));
         panel.addView(amount);
-        panel.addView(instruction);
-        panel.addView(label("৩. ডিজিটাল স্বাক্ষর",14,INK,true));
-        LinearLayout signatureBox=vertical();
-        signatureBox.setPadding(dp(4),dp(4),dp(4),dp(4));
-        signatureBox.setBackground(rounded(0xfffafafa,8));
-        signatureBox.addView(signaturePad,new LinearLayout.LayoutParams(-1,dp(112)));
-        panel.addView(signatureBox,new LinearLayout.LayoutParams(-1,dp(120)));
-        LinearLayout clearRow=horizontal();
-        addButton(clearRow,"স্বাক্ষর মুছুন",signaturePad::clear);
-        panel.addView(clearRow);
+        panel.addView(label("এই ব্যক্তির স্বাক্ষর আগে একবার নেওয়া হয়েছে। নতুন করে স্বাক্ষর দিতে হবে না।",12,GREEN,false));
         AlertDialog dialog=new AlertDialog.Builder(this)
-            .setTitle(existing==null?"টাকা যোগ করুন":"টাকার তথ্য সম্পাদনা")
+            .setTitle(existing==null?"নতুন টাকা যোগ করুন":"টাকার তথ্য সম্পাদনা")
             .setView(panel).setNegativeButton("বাতিল",null)
             .setPositiveButton("সেভ করুন",null).create();
         dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view->{
             String normalized=normalizeDigits(amount.getText().toString()).trim();
             BigDecimal parsed=parseMoney(normalized);
             if(parsed.signum()<=0){amount.setError("সঠিক টাকার পরিমাণ লিখুন");return;}
-            if(!signaturePad.hasInk()){toast("আঙুল দিয়ে স্বাক্ষর করুন");return;}
-            String signature=signaturePad.signatureBase64();
-            if(signature.isEmpty()){toast("স্বাক্ষর সংরক্ষণ করা যায়নি");return;}
             JSONObject target=existing==null?new JSONObject():existing;
             if(existing==null)put(target,"id",UUID.randomUUID().toString());
             put(target,"date",selectedDate[0]);
             put(target,"amount",parsed.stripTrailingZeros().toPlainString());
-            put(target,"signature",signature);
             put(target,"updated",System.currentTimeMillis());
             if(existing==null) {
                 JSONArray list=person.optJSONArray("entries");
@@ -738,19 +812,23 @@ public class TallyActivity extends Activity {
                     Canvas canvas=page.getCanvas();
                     canvas.drawColor(Color.WHITE);
                     drawPdfText(canvas,"টালি হিসাব",421,36,26,GREEN,true,true);
-                    drawPdfText(canvas,"নাম: "+person.optString("name")+"     গ্রাম: "+person.optString("village"),32,76,19,INK,true,false);
-                    drawPdfText(canvas,"তারিখ: "+new SimpleDateFormat("dd/MM/yyyy",Locale.US).format(new Date()),810,76,13,MUTED,false,true);
-                    drawPdfTableHeader(canvas,110);
+                    drawPdfText(canvas,"নাম: "+person.optString("name"),32,76,18,INK,true,false);
+                    drawPdfText(canvas,"গ্রাম: "+person.optString("village"),32,101,16,INK,false,false);
+                    if(chunk==0) {
+                        drawPdfText(canvas,"একবারের স্বাক্ষর",810,55,13,MUTED,true,true);
+                        drawPdfSignature(canvas,personSignature(person),620,62,810,108);
+                    }
+                    drawPdfTableHeader(canvas,125);
                     int start=chunk*8;
                     int end=Math.min(count,start+8);
-                    int y=142;
+                    int y=157;
                     for(int i=start;i<end;i++) {
                         JSONObject entry=entries.optJSONObject(i);
                         if(entry==null)continue;
                         drawPdfEntry(canvas,i+1,entry,y);
                         y+=48;
                     }
-                    if(count==0)drawPdfText(canvas,"এখনো টাকা যোগ করা হয়নি",421,190,17,MUTED,false,true);
+                    if(count==0)drawPdfText(canvas,"এখনো টাকা যোগ করা হয়নি",421,210,17,MUTED,false,true);
                     if(chunk==chunks-1) {
                         drawPdfText(canvas,"এই ব্যক্তির সর্বমোট: "+money(sumEntries(entries)),810,565,20,GREEN,true,true);
                     } else {
@@ -769,18 +847,20 @@ public class TallyActivity extends Activity {
                     Canvas canvas=page.getCanvas();
                     canvas.drawColor(Color.WHITE);
                     drawPdfText(canvas,"সবার টালি হিসাবের সারসংক্ষেপ",421,45,25,GREEN,true,true);
-                    drawPdfText(canvas,"নাম",50,95,16,INK,true,false);
-                    drawPdfText(canvas,"গ্রাম",350,95,16,INK,true,false);
-                    drawPdfText(canvas,"মোট টাকা",800,95,16,INK,true,true);
+                    drawPdfText(canvas,"নাম",50,95,15,INK,true,false);
+                    drawPdfText(canvas,"গ্রাম",265,95,15,INK,true,false);
+                    drawPdfText(canvas,"মোট টাকা",570,95,15,INK,true,false);
+                    drawPdfText(canvas,"একবারের স্বাক্ষর",800,95,14,INK,true,true);
                     canvas.drawLine(32,105,810,105,paint(INK,1.2f));
                     int y=145;
                     int limit=Math.min(selected.size(),row+9);
                     for(;row<limit;row++) {
                         JSONObject person=selected.get(row);
-                        drawPdfText(canvas,bn(""+(row+1))+". "+person.optString("name"),50,y,15,INK,false,false);
-                        drawPdfText(canvas,person.optString("village"),350,y,15,INK,false,false);
-                        drawPdfText(canvas,money(sumEntries(person.optJSONArray("entries"))),800,y,15,GREEN,true,true);
-                        canvas.drawLine(32,y+10,810,y+10,paint(BORDER,0.8f));
+                        drawPdfText(canvas,bn(""+(row+1))+". "+person.optString("name"),50,y,14,INK,false,false);
+                        drawPdfText(canvas,person.optString("village"),265,y,14,INK,false,false);
+                        drawPdfText(canvas,money(sumEntries(person.optJSONArray("entries"))),570,y,14,GREEN,true,false);
+                        drawPdfSignature(canvas,personSignature(person),665,y-20,805,y+18);
+                        canvas.drawLine(32,y+23,810,y+23,paint(BORDER,0.8f));
                         y+=45;
                     }
                     if(row>=selected.size())drawPdfText(canvas,"সবার সর্বমোট: "+money(grand),800,555,20,GREEN,true,true);
@@ -794,6 +874,19 @@ public class TallyActivity extends Activity {
         } finally {
             pdf.close();
         }
+    }
+
+    void drawPdfSignature(Canvas canvas,String encoded,float left,float top,float right,float bottom) {
+        Bitmap signature=decodeSignature(encoded);
+        if(signature==null) {
+            drawPdfText(canvas,"স্বাক্ষর নেই",left,top+22,12,0xffb32626,false,false);
+            return;
+        }
+        RectF destination=new RectF(left,top,right,bottom);
+        Paint imagePaint=paint(Color.BLACK,1f);
+        imagePaint.setFilterBitmap(true);
+        canvas.drawBitmap(signature,null,destination,imagePaint);
+        signature.recycle();
     }
 
     Paint paint(int color,float width) {
@@ -817,32 +910,22 @@ public class TallyActivity extends Activity {
         Paint line=paint(BORDER,1f);
         line.setStyle(Paint.Style.STROKE);
         canvas.drawRect(32,y,810,y+32,line);
-        drawPdfText(canvas,"ক্রমিক",44,y+22,14,INK,true,false);
-        drawPdfText(canvas,"তারিখ",96,y+22,14,INK,true,false);
-        drawPdfText(canvas,"টাকার পরিমাণ",290,y+22,14,INK,true,false);
-        drawPdfText(canvas,"ডিজিটাল স্বাক্ষর",455,y+22,14,INK,true,false);
+        canvas.drawLine(90,y,90,y+32,line);
+        canvas.drawLine(370,y,370,y+32,line);
+        drawPdfText(canvas,"নং",48,y+22,14,INK,true,false);
+        drawPdfText(canvas,"তারিখ",105,y+22,14,INK,true,false);
+        drawPdfText(canvas,"টাকার পরিমাণ",390,y+22,14,INK,true,false);
     }
 
     void drawPdfEntry(Canvas canvas,int serial,JSONObject entry,int y) {
         Paint line=paint(BORDER,0.8f);
         line.setStyle(Paint.Style.STROKE);
         canvas.drawRect(32,y,810,y+48,line);
-        canvas.drawLine(88,y,88,y+48,line);
-        canvas.drawLine(280,y,280,y+48,line);
-        canvas.drawLine(440,y,440,y+48,line);
-        drawPdfText(canvas,bn(""+serial),44,y+29,14,INK,false,false);
-        drawPdfText(canvas,bn(entry.optString("date")),96,y+29,14,INK,false,false);
-        drawPdfText(canvas,money(parseMoney(entry.optString("amount"))),290,y+29,15,INK,true,false);
-        Bitmap signature=decodeSignature(entry.optString("signature"));
-        if(signature!=null) {
-            RectF destination=new RectF(450,y+5,795,y+43);
-            Paint imagePaint=paint(Color.BLACK,1f);
-            imagePaint.setFilterBitmap(true);
-            canvas.drawBitmap(signature,null,destination,imagePaint);
-            signature.recycle();
-        } else {
-            drawPdfText(canvas,"স্বাক্ষর নেই",455,y+29,13,0xffb32626,false,false);
-        }
+        canvas.drawLine(90,y,90,y+48,line);
+        canvas.drawLine(370,y,370,y+48,line);
+        drawPdfText(canvas,bn(""+serial),48,y+29,14,INK,false,false);
+        drawPdfText(canvas,bn(entry.optString("date")),105,y+29,14,INK,false,false);
+        drawPdfText(canvas,money(parseMoney(entry.optString("amount"))),390,y+29,15,INK,true,false);
     }
 
     void sharePdf(String personId) {

@@ -58,4 +58,24 @@ public class TallyActivityTest {
         assertEquals(new BigDecimal("125.75"),TallyActivity.parseMoney("১২৫.৭৫"));
         assertEquals(BigDecimal.ZERO,TallyActivity.parseMoney("ভুল"));
     }
+    @Test public void testOneSignatureBelongsToPersonAndIsReusedForAllEntries() throws Exception {
+        JSONObject person=new JSONObject();
+        person.put("signature","person-signature");
+        JSONArray entries=new JSONArray();
+        entries.put(new JSONObject().put("amount","100"));
+        entries.put(new JSONObject().put("amount","250"));
+        person.put("entries",entries);
+        assertEquals("person-signature",TallyActivity.personSignature(person));
+        assertEquals(2,person.getJSONArray("entries").length());
+        assertFalse(person.getJSONArray("entries").getJSONObject(0).has("signature"));
+        assertFalse(person.getJSONArray("entries").getJSONObject(1).has("signature"));
+    }
+
+    @Test public void testLegacyEntrySignatureIsUsedForPersonOnce() throws Exception {
+        JSONObject first=new JSONObject().put("amount","100").put("signature","old-signature");
+        JSONObject second=new JSONObject().put("amount","200");
+        JSONObject person=new JSONObject().put("entries",new JSONArray().put(first).put(second));
+        assertEquals("old-signature",TallyActivity.personSignature(person));
+    }
+
 }
