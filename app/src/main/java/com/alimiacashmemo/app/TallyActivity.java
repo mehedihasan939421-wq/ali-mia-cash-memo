@@ -178,6 +178,10 @@ public class TallyActivity extends Activity {
         return "৳ "+bn(amount.stripTrailingZeros().toPlainString());
     }
 
+    String moneySuffix(BigDecimal amount) {
+        return bn(amount.stripTrailingZeros().toPlainString())+"৳";
+    }
+
     void put(JSONObject object,String key,Object value) {
         try { object.put(key,value); }
         catch(Exception e) { throw new IllegalStateException(e); }
@@ -611,17 +615,6 @@ public class TallyActivity extends Activity {
         LinearLayout summary=card();
         summary.addView(label("নাম: "+person.optString("name"),20,GREEN,true));
         summary.addView(label("গ্রাম: "+person.optString("village"),15,INK,false));
-        summary.addView(label("মোট জমা: "+money(sumEntries(person.optJSONArray("entries"))),19,GREEN,true));
-        String signature=personSignature(person);
-        if(!signature.isEmpty()) {
-            summary.addView(label("ব্যক্তির স্বাক্ষর",14,INK,true));
-            addSignaturePreview(summary,signature,64);
-        } else {
-            Button addSignature=makeButton("একবার স্বাক্ষর দিন",()->showPersonDialog(person));
-            LinearLayout.LayoutParams signatureParams=new LinearLayout.LayoutParams(-1,dp(46));
-            signatureParams.topMargin=dp(6);
-            summary.addView(addSignature,signatureParams);
-        }
 
         Button addMoney=makeButton("+ টাকা যোগ করুন",()->showEntryDialog(personId,null));
         addMoney.setTextSize(17);
@@ -656,7 +649,7 @@ public class TallyActivity extends Activity {
                 LinearLayout row=horizontal();
                 row.addView(tableCell(bn(""+(i+1)),0.55f,Color.WHITE,INK,13,false));
                 row.addView(tableCell(bn(entry.optString("date")),1.25f,Color.WHITE,INK,13,false));
-                row.addView(tableCell(money(parseMoney(entry.optString("amount"))),1.2f,Color.WHITE,GREEN,14,true));
+                row.addView(tableCell(moneySuffix(parseMoney(entry.optString("amount"))),1.2f,Color.WHITE,GREEN,14,true));
                 TextView more=tableCell("⋮",0.45f,Color.WHITE,MUTED,17,true);
                 more.setContentDescription("এই জমার তথ্য সম্পাদনা বা মুছুন");
                 more.setOnClickListener(view->showEntryMenu(more,personId,entry));
@@ -664,17 +657,40 @@ public class TallyActivity extends Activity {
                 table.addView(row);
             }
         }
+
+        // Keep the label and amount together, directly below the amount column.
         LinearLayout totalRow=horizontal();
-        TextView totalLabel=label("সর্বমোট:",15,INK,true);
-        totalLabel.setGravity(Gravity.CENTER_VERTICAL|Gravity.END);
-        totalLabel.setPadding(dp(2),dp(2),dp(8),dp(2));
-        totalRow.addView(totalLabel,new LinearLayout.LayoutParams(0,dp(42),1.8f));
-        TextView totalAmount=label(money(sumEntries(entries)),16,GREEN,true);
+        View totalLeft=new View(this);
+        totalRow.addView(totalLeft,new LinearLayout.LayoutParams(0,dp(42),1.8f));
+        TextView totalAmount=label("সর্বমোট: "+moneySuffix(sumEntries(entries)),13,GREEN,true);
         totalAmount.setGravity(Gravity.CENTER);
+        totalAmount.setSingleLine(true);
         totalRow.addView(totalAmount,new LinearLayout.LayoutParams(0,dp(42),1.2f));
-        View totalSpacer=new View(this);
-        totalRow.addView(totalSpacer,new LinearLayout.LayoutParams(0,dp(42),0.45f));
+        View totalRight=new View(this);
+        totalRow.addView(totalRight,new LinearLayout.LayoutParams(0,dp(42),0.45f));
         table.addView(totalRow);
+
+        // Show the person's one-time signature below the table, aligned to the left.
+        LinearLayout signatureCard=card();
+        signatureCard.addView(label("ব্যক্তির স্বাক্ষর",14,INK,true));
+        String signature=personSignature(person);
+        if(!signature.isEmpty()) {
+            Bitmap signatureBitmap=decodeSignature(signature);
+            if(signatureBitmap!=null) {
+                ImageView signatureImage=new ImageView(this);
+                signatureImage.setImageBitmap(signatureBitmap);
+                signatureImage.setAdjustViewBounds(true);
+                signatureImage.setScaleType(ImageView.ScaleType.FIT_START);
+                LinearLayout.LayoutParams signatureParams=new LinearLayout.LayoutParams(dp(190),dp(64));
+                signatureParams.topMargin=dp(4);
+                signatureCard.addView(signatureImage,signatureParams);
+            }
+        } else {
+            Button addSignature=makeButton("একবার স্বাক্ষর দিন",()->showPersonDialog(person));
+            LinearLayout.LayoutParams signatureParams=new LinearLayout.LayoutParams(-1,dp(46));
+            signatureParams.topMargin=dp(6);
+            signatureCard.addView(addSignature,signatureParams);
+        }
     }
 
     void confirmDeleteEntry(String personId,JSONObject entry) {
@@ -823,10 +839,6 @@ public class TallyActivity extends Activity {
                     drawPdfText(canvas,"টালি হিসাব",421,36,26,GREEN,true,true);
                     drawPdfText(canvas,"নাম: "+person.optString("name"),32,76,18,INK,true,false);
                     drawPdfText(canvas,"গ্রাম: "+person.optString("village"),32,101,16,INK,false,false);
-                    if(chunk==0) {
-                        drawPdfText(canvas,"একবারের স্বাক্ষর",810,55,13,MUTED,true,true);
-                        drawPdfSignature(canvas,personSignature(person),620,62,810,108);
-                    }
                     drawPdfTableHeader(canvas,125);
                     int start=chunk*8;
                     int end=Math.min(count,start+8);
@@ -839,7 +851,9 @@ public class TallyActivity extends Activity {
                     }
                     if(count==0)drawPdfText(canvas,"এখনো টাকা যোগ করা হয়নি",421,210,17,MUTED,false,true);
                     if(chunk==chunks-1) {
-                        drawPdfText(canvas,"এই ব্যক্তির সর্বমোট: "+money(sumEntries(entries)),810,565,20,GREEN,true,true);
+                        drawPdfText(canvas,"সর্বমোট: "+moneySuffix(sumEntries(entries)),810,565,17,GREEN,true,true);
+                        drawPdfText(canvas,"ব্যক্তির স্বাক্ষর",32,550,12,INK,true,false);
+                        drawPdfSignature(canvas,personSignature(person),32,553,210,580);
                     } else {
                         drawPdfText(canvas,"চলমান…",810,565,13,MUTED,false,true);
                     }
@@ -867,12 +881,12 @@ public class TallyActivity extends Activity {
                         JSONObject person=selected.get(row);
                         drawPdfText(canvas,bn(""+(row+1))+". "+person.optString("name"),50,y,14,INK,false,false);
                         drawPdfText(canvas,person.optString("village"),265,y,14,INK,false,false);
-                        drawPdfText(canvas,money(sumEntries(person.optJSONArray("entries"))),570,y,14,GREEN,true,false);
+                        drawPdfText(canvas,moneySuffix(sumEntries(person.optJSONArray("entries"))),570,y,14,GREEN,true,false);
                         drawPdfSignature(canvas,personSignature(person),665,y-20,805,y+18);
                         canvas.drawLine(32,y+23,810,y+23,paint(BORDER,0.8f));
                         y+=45;
                     }
-                    if(row>=selected.size())drawPdfText(canvas,"সবার সর্বমোট: "+money(grand),800,555,20,GREEN,true,true);
+                    if(row>=selected.size())drawPdfText(canvas,"সবার সর্বমোট: "+moneySuffix(grand),800,555,18,GREEN,true,true);
                     drawPdfText(canvas,"পৃষ্ঠা "+pageNumber,32,565,11,MUTED,false,false);
                     pdf.finishPage(page);
                 } while(row<selected.size());
@@ -934,7 +948,7 @@ public class TallyActivity extends Activity {
         canvas.drawLine(370,y,370,y+48,line);
         drawPdfText(canvas,bn(""+serial),48,y+29,14,INK,false,false);
         drawPdfText(canvas,bn(entry.optString("date")),105,y+29,14,INK,false,false);
-        drawPdfText(canvas,money(parseMoney(entry.optString("amount"))),390,y+29,15,INK,true,false);
+        drawPdfText(canvas,moneySuffix(parseMoney(entry.optString("amount"))),390,y+29,15,INK,true,false);
     }
 
     void sharePdf(String personId) {
