@@ -110,15 +110,44 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging app/build/outputs/apk/debug/app-debug.apk | grep -Fx "application-label:'ইলেকট্রিক হিসাব'"
       - name: Android runtime emulator tests are unavailable in this hosted runner
         run: echo "Instrumentation test sources were compiled successfully; runtime verification requires an Android device or available emulator."
+      - name: Build signed release APK when signing secrets are configured
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ] || [ -z "$ANDROID_KEY_PASSWORD" ]; then
+            echo "::notice::Release signing secrets are not configured. Debug checks will run; signed release APK will be skipped."
+            exit 0
+          fi
+          KEYSTORE="$RUNNER_TEMP/ali-mia-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          export ANDROID_KEYSTORE_FILE="$KEYSTORE"
+          gradle --no-daemon :app:assembleRelease
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.40
+          name: Electric-Hisab-APK-4.40-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Publish downloadable test APK
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Electric-Hisab-APK-4.40-release
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: ignore
+      - name: Publish downloadable signed release APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-          TAG="electric-hisab-v4.40-pdf-craftsman-phone-green-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.40 — PDF-এ মিস্ত্রির নম্বর সবুজ" --notes "Version 4.40 changes only the PDF craftsman mobile number line to green (#008000). The PDF shop title remains blue and the address line remains pink. HD PNG colors and layout remain unchanged. Other app behavior and existing memo data are preserved. Debug-signed test APK; real-device verification is still required." --latest
+          APK=app/build/outputs/apk/release/app-release.apk
+          if [ ! -s "$APK" ]; then
+            echo "::notice::No signed release APK was created; configure all four repository signing secrets first."
+            exit 0
+          fi
+          cp "$APK" Ali-Mia-Cash-Memo.apk
+          TAG="electric-hisab-v4.40-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "ইলেকট্রিক হিসাব 4.40 — স্থায়ী Release Signing" --notes "Signed release APK built with the repository's configured permanent Android release keystore. Package name remains com.alimiacashmemo.ap2. Verify on a device before distribution." --latest
