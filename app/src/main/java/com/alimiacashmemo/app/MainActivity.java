@@ -1064,7 +1064,7 @@ public class MainActivity extends Activity {
         drawShopTitle(c,Color.WHITE);
         fit(c,"অভিজ্ঞ মিস্ত্রি দ্বারা\nইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।",31,Color.WHITE,210,170,636,91,false,Layout.Alignment.ALIGN_CENTER);
         fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
-        fit(c,"মোবাইল: "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
+        fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
         round(c,30,390,280,47,14,navy);round(c,700,390,329,47,14,navy);
         round(c,177,393,129,41,9,Color.WHITE);round(c,846,393,178,41,9,Color.WHITE);
         fit(c,"মেমো নং :",26,Color.WHITE,38,390,134,47,true,Layout.Alignment.ALIGN_CENTER);
@@ -1143,7 +1143,7 @@ public class MainActivity extends Activity {
             // Landlord name, village and landlord phone are stacked on the left; date sits lower-right above the table.
             fitSingleLine(c,"ঠিকানা : "+memo.optString("address"),
                 PDF_INFO_FONT_SIZE,black,PDF_LEFT_X,PDF_ADDRESS_Y,PDF_LEFT_WIDTH,48,true,Layout.Alignment.ALIGN_NORMAL);
-            fitSingleLine(c,"মোবাইল : "+memo.optString("shopPhone"),
+            fitSingleLine(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),
                 PDF_INFO_FONT_SIZE,black,PDF_RIGHT_X,PDF_ADDRESS_Y,PDF_RIGHT_WIDTH,48,true,Layout.Alignment.ALIGN_OPPOSITE);
 
             fitSingleLine(c,"মেমো নং : "+id().substring(0,8).toUpperCase(Locale.US),
