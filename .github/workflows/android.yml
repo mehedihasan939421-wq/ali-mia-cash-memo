@@ -54,7 +54,7 @@ jobs:
               for i in range(1, 6)
           )
           data = base64.b64decode(encoded, validate=True)
-          assert data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"), "Circuit breaker asset is not PNG"
+          assert data.startswith(b"\x89PNG\r\n\x1a\n"), "Circuit breaker asset is not PNG"
           width, height = struct.unpack(">II", data[16:24])
           assert (width, height) == (320, 508), f"Unexpected breaker image size: {width}x{height}"
           assert data[25] == 3 and b"tRNS" in data, "Circuit breaker PNG must retain transparency"
