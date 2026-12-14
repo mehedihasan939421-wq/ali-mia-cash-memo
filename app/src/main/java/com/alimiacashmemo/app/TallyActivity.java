@@ -62,6 +62,8 @@ public class TallyActivity extends Activity {
     static final int PDF_SAVE=741;
     static final String STORE_FORMAT="electric-hisab-tally";
     static final int SIGNATURE_WIDTH=900, SIGNATURE_HEIGHT=260;
+    static final int TALLY_PDF_WIDTH=595, TALLY_PDF_HEIGHT=842;
+    static final int TALLY_PDF_LEFT=36, TALLY_PDF_COL1=210, TALLY_PDF_COL2=385, TALLY_PDF_RIGHT=559;
 
     Typeface font, boldFont;
     JSONObject database;
@@ -437,6 +439,11 @@ public class TallyActivity extends Activity {
 
     void showPersonMenu(View anchor,JSONObject person) {
         PopupMenu popup=new PopupMenu(this,anchor);
+        String id=person.optString("id");
+        popup.getMenu().add("হিসাব খুলুন").setOnMenuItemClickListener(item->{showPerson(id);return true;});
+        popup.getMenu().add("+ টাকা যোগ করুন").setOnMenuItemClickListener(item->{showEntryDialog(id,null);return true;});
+        popup.getMenu().add("এই হিসাবের PDF শেয়ার").setOnMenuItemClickListener(item->{sharePdf(id);return true;});
+        popup.getMenu().add("এই হিসাবের PDF ডাউনলোড").setOnMenuItemClickListener(item->{downloadPdf(id);return true;});
         popup.getMenu().add("নাম ও গ্রাম সম্পাদনা").setOnMenuItemClickListener(item->{showPersonDialog(person);return true;});
         popup.getMenu().add("এই ব্যক্তির হিসাব মুছুন").setOnMenuItemClickListener(item->{confirmDeletePerson(person);return true;});
         popup.show();
@@ -465,7 +472,7 @@ public class TallyActivity extends Activity {
         searchParams.topMargin=dp(8);
         controls.addView(search,searchParams);
 
-        grandTotalLabel=label("সর্বমোট জমা: "+money(sumPeople(people())),18,GREEN,true);
+        grandTotalLabel=label("সবার "+formatGrandTotal(sumPeople(people())),18,GREEN,true);
         grandTotalLabel.setPadding(dp(3),dp(10),dp(3),dp(2));
         controls.addView(grandTotalLabel);
         peopleCountLabel=label("মোট ব্যক্তি: "+bn(""+people().length())+" জন",13,MUTED,false);
@@ -492,7 +499,7 @@ public class TallyActivity extends Activity {
         if(peopleList==null)return;
         peopleList.removeAllViews();
         JSONArray all=people();
-        if(grandTotalLabel!=null)grandTotalLabel.setText("সর্বমোট জমা: "+money(sumPeople(all)));
+        if(grandTotalLabel!=null)grandTotalLabel.setText("সবার "+formatGrandTotal(sumPeople(all)));
         if(peopleCountLabel!=null)peopleCountLabel.setText("মোট ব্যক্তি: "+bn(""+all.length())+" জন");
 
         String query=searchQuery.trim().toLowerCase(Locale.ROOT);
@@ -511,17 +518,21 @@ public class TallyActivity extends Activity {
             empty.addView(label(query.isEmpty()?"এখনো কোনো হিসাব নেই। শুরু করতে “নতুন হিসাব যোগ করুন” চাপুন।":"কোনো নাম বা গ্রাম পাওয়া যায়নি।",15,MUTED,false));
             return;
         }
+
         for(JSONObject person:matches) {
+            String personId=person.optString("id");
             LinearLayout item=vertical();
-            item.setPadding(dp(12),dp(10),dp(12),dp(10));
+            item.setPadding(dp(12),dp(12),dp(12),dp(12));
             item.setBackground(rounded(Color.WHITE,12));
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(-1,-2);
-            params.bottomMargin=dp(9);
+            params.bottomMargin=dp(12);
             peopleList.addView(item,params);
 
             LinearLayout titleRow=horizontal();
-            TextView name=label(person.optString("name"),19,INK,true);
-            titleRow.addView(name,new LinearLayout.LayoutParams(0,-2,1));
+            TextView name=label("নাম: "+person.optString("name"),19,Color.BLACK,true);
+            name.setContentDescription("হিসাব খুলুন");
+            name.setOnClickListener(view->showPerson(personId));
+            titleRow.addView(name,new LinearLayout.LayoutParams(0,-2,1f));
             TextView more=label("⋮",24,MUTED,true);
             more.setGravity(Gravity.CENTER);
             more.setContentDescription("এই ব্যক্তির অপশন");
@@ -529,14 +540,71 @@ public class TallyActivity extends Activity {
             more.setOnClickListener(view->showPersonMenu(more,person));
             item.addView(titleRow);
 
-            item.addView(label("গ্রাম: "+person.optString("village"),14,MUTED,false));
-            item.addView(label("মোট জমা: "+money(sumEntries(person.optJSONArray("entries"))),17,GREEN,true));
+            TextView village=label("গ্রাম: "+person.optString("village"),17,Color.BLACK,true);
+            LinearLayout.LayoutParams villageParams=new LinearLayout.LayoutParams(-1,-2);
+            villageParams.topMargin=dp(3);
+            item.addView(village,villageParams);
 
-            Button open=makeButton("হিসাব খুলুন",()->showPerson(person.optString("id")));
-            open.setTextSize(16);
-            LinearLayout.LayoutParams openParams=new LinearLayout.LayoutParams(-1,dp(48));
-            openParams.topMargin=dp(7);
-            item.addView(open,openParams);
+            LinearLayout table=vertical();
+            LinearLayout.LayoutParams tableParams=new LinearLayout.LayoutParams(-1,-2);
+            tableParams.topMargin=dp(14);
+            item.addView(table,tableParams);
+            LinearLayout header=horizontal();
+            header.addView(tableCell("নং",1f,Color.WHITE,Color.BLACK,15,true));
+            header.addView(tableCell("তারিখ",1f,Color.WHITE,Color.BLACK,15,true));
+            header.addView(tableCell("টাকা",1f,Color.WHITE,Color.BLACK,15,true));
+            table.addView(header);
+
+            JSONArray entries=person.optJSONArray("entries");
+            ArrayList<JSONObject> ordered=new ArrayList<>();
+            if(entries!=null)for(int i=0;i<entries.length();i++) {
+                JSONObject entry=entries.optJSONObject(i);
+                if(entry!=null)ordered.add(entry);
+            }
+            Collections.sort(ordered,(a,b)->Long.compare(a.optLong("created"),b.optLong("created")));
+            if(ordered.isEmpty()) {
+                LinearLayout emptyRow=horizontal();
+                emptyRow.addView(tableCell("—",1f,Color.WHITE,Color.BLACK,14,false));
+                emptyRow.addView(tableCell("এখনো টাকা যোগ হয়নি",1f,Color.WHITE,MUTED,13,false));
+                emptyRow.addView(tableCell("—",1f,Color.WHITE,Color.BLACK,14,false));
+                table.addView(emptyRow);
+            } else {
+                for(int i=0;i<ordered.size();i++) {
+                    JSONObject entry=ordered.get(i);
+                    LinearLayout row=horizontal();
+                    row.addView(tableCell(bn(""+(i+1)),1f,Color.WHITE,Color.BLACK,15,false));
+                    row.addView(tableCell(bn(entry.optString("date")),1f,Color.WHITE,Color.BLACK,15,false));
+                    row.addView(tableCell(moneySuffix(parseMoney(entry.optString("amount"))),1f,Color.WHITE,Color.BLACK,15,true));
+                    row.setOnClickListener(view->showEntryMenu(row,personId,entry));
+                    table.addView(row);
+                }
+            }
+
+            LinearLayout footer=horizontal();
+            footer.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout signatureBox=vertical();
+            signatureBox.addView(label("ব্যক্তির স্বাক্ষর।",14,Color.BLACK,true));
+            Bitmap signatureBitmap=decodeSignature(personSignature(person));
+            if(signatureBitmap!=null) {
+                ImageView signatureImage=new ImageView(this);
+                signatureImage.setImageBitmap(signatureBitmap);
+                signatureImage.setAdjustViewBounds(true);
+                signatureImage.setScaleType(ImageView.ScaleType.FIT_START);
+                LinearLayout.LayoutParams signatureParams=new LinearLayout.LayoutParams(dp(155),dp(54));
+                signatureParams.topMargin=dp(3);
+                signatureBox.addView(signatureImage,signatureParams);
+            } else {
+                Button addSignature=makeButton("একবার স্বাক্ষর দিন",()->showPersonDialog(person));
+                signatureBox.addView(addSignature,new LinearLayout.LayoutParams(dp(155),dp(42)));
+            }
+            footer.addView(signatureBox,new LinearLayout.LayoutParams(0,-2,1.15f));
+            TextView total=label(formatGrandTotal(sumEntries(entries)),14,Color.BLACK,true);
+            total.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+            total.setSingleLine(true);
+            footer.addView(total,new LinearLayout.LayoutParams(0,dp(62),1f));
+            LinearLayout.LayoutParams footerParams=new LinearLayout.LayoutParams(-1,-2);
+            footerParams.topMargin=dp(12);
+            item.addView(footer,footerParams);
         }
     }
 
@@ -840,84 +908,66 @@ public class TallyActivity extends Activity {
         int pageNumber=1;
         try {
             if(selected.isEmpty()) {
-                PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(842,595,pageNumber++).create());
+                PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT,pageNumber++).create());
                 Canvas canvas=page.getCanvas();
                 canvas.drawColor(Color.WHITE);
-                drawPdfCenteredText(canvas,"টালি হিসাব",421,55,28,Color.BLACK,true);
-                drawPdfCenteredText(canvas,"এখনো কোনো নাম যোগ করা হয়নি",421,180,22,Color.BLACK,false);
+                drawPdfCenteredText(canvas,"টালি হিসাব",TALLY_PDF_WIDTH/2f,70,28,Color.BLACK,true);
+                drawPdfCenteredText(canvas,"এখনো কোনো নাম যোগ করা হয়নি",TALLY_PDF_WIDTH/2f,180,20,Color.BLACK,false);
                 pdf.finishPage(page);
             }
+
+            final int rowsPerPage=12;
             for(JSONObject person:selected) {
                 JSONArray entries=person.optJSONArray("entries");
                 int count=entries==null?0:entries.length();
-                int chunks=Math.max(1,(count+5)/6);
+                int chunks=Math.max(1,(count+rowsPerPage-1)/rowsPerPage);
                 for(int chunk=0;chunk<chunks;chunk++) {
-                    PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(842,595,pageNumber++).create());
+                    PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT,pageNumber++).create());
                     Canvas canvas=page.getCanvas();
                     canvas.drawColor(Color.WHITE);
 
-                    drawPdfText(canvas,"নাম: "+person.optString("name"),32,70,21,Color.BLACK,true,false);
-                    drawPdfText(canvas,"গ্রাম: "+person.optString("village"),32,103,19,Color.BLACK,true,false);
-                    drawPdfTableHeader(canvas,132);
+                    drawPdfText(canvas,"নাম: "+person.optString("name"),TALLY_PDF_LEFT,68,21,Color.BLACK,true,false);
+                    drawPdfText(canvas,"গ্রাম: "+person.optString("village"),TALLY_PDF_LEFT,103,19,Color.BLACK,true,false);
+                    drawPdfTableHeader(canvas,140);
 
-                    int start=chunk*6;
-                    int end=Math.min(count,start+6);
-                    int y=172;
+                    int start=chunk*rowsPerPage;
+                    int end=Math.min(count,start+rowsPerPage);
+                    int y=182;
                     for(int i=start;i<end;i++) {
                         JSONObject entry=entries.optJSONObject(i);
                         if(entry==null)continue;
                         drawPdfEntry(canvas,i+1,entry,y);
                         y+=42;
                     }
-                    if(count==0)drawPdfCenteredText(canvas,"এখনো টাকা যোগ করা হয়নি",421,230,17,Color.BLACK,false);
+                    if(count==0)drawPdfCenteredText(canvas,"এখনো টাকা যোগ করা হয়নি",TALLY_PDF_WIDTH/2f,230,17,Color.BLACK,false);
 
                     if(chunk==chunks-1) {
-                        drawPdfText(canvas,"ব্যক্তির স্বাক্ষর।",32,478,16,Color.BLACK,true,false);
-                        drawPdfSignature(canvas,personSignature(person),32,486,225,548);
-                        drawPdfText(canvas,formatGrandTotal(sumEntries(entries)),810,528,18,Color.BLACK,true,true);
+                        drawPdfText(canvas,"ব্যক্তির স্বাক্ষর।",TALLY_PDF_LEFT,750,16,Color.BLACK,true,false);
+                        drawPdfSignature(canvas,personSignature(person),TALLY_PDF_LEFT,756,220,808);
+                        drawPdfText(canvas,formatGrandTotal(sumEntries(entries)),TALLY_PDF_RIGHT,750,17,Color.BLACK,true,true);
                     } else {
-                        drawPdfText(canvas,"চলমান…",810,528,14,Color.BLACK,false,true);
+                        drawPdfText(canvas,"চলমান…",TALLY_PDF_RIGHT,750,14,Color.BLACK,false,true);
                     }
-                    drawPdfText(canvas,"পৃষ্ঠা "+pageNumber,32,578,11,Color.BLACK,false,false);
+                    drawPdfText(canvas,"পৃষ্ঠা "+pageNumber,TALLY_PDF_LEFT,827,11,Color.BLACK,false,false);
                     pdf.finishPage(page);
                 }
             }
-            if(onlyPersonId==null) {
-                BigDecimal grand=BigDecimal.ZERO;
-                for(JSONObject person:selected)grand=grand.add(sumEntries(person.optJSONArray("entries")));
-                int row=0;
-                do {
-                    PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(842,595,pageNumber++).create());
-                    Canvas canvas=page.getCanvas();
-                    canvas.drawColor(Color.WHITE);
-                    drawPdfCenteredText(canvas,"সবার টালি হিসাবের সারসংক্ষেপ",421,45,25,Color.BLACK,true);
-                    drawPdfText(canvas,"নাম",50,95,15,Color.BLACK,true,false);
-                    drawPdfText(canvas,"গ্রাম",265,95,15,Color.BLACK,true,false);
-                    drawPdfText(canvas,"মোট টাকা",570,95,15,Color.BLACK,true,false);
-                    drawPdfText(canvas,"একবারের স্বাক্ষর",800,95,14,Color.BLACK,true,true);
-                    canvas.drawLine(32,105,810,105,paint(BORDER,1f));
-                    int y=145;
-                    int limit=Math.min(selected.size(),row+9);
-                    for(;row<limit;row++) {
-                        JSONObject person=selected.get(row);
-                        drawPdfText(canvas,bn(""+(row+1))+". "+person.optString("name"),50,y,14,Color.BLACK,false,false);
-                        drawPdfText(canvas,person.optString("village"),265,y,14,Color.BLACK,false,false);
-                        drawPdfText(canvas,moneySuffix(sumEntries(person.optJSONArray("entries"))),570,y,14,Color.BLACK,true,false);
-                        drawPdfSignature(canvas,personSignature(person),665,y-20,805,y+18);
-                        canvas.drawLine(32,y+23,810,y+23,paint(BORDER,0.8f));
-                        y+=45;
-                    }
-                    if(row>=selected.size())drawPdfText(canvas,"সবার সর্বমোট: "+formatMoneyTaka(grand),800,555,18,Color.BLACK,true,true);
-                    drawPdfText(canvas,"পৃষ্ঠা "+pageNumber,32,578,11,Color.BLACK,false,false);
-                    pdf.finishPage(page);
-                } while(row<selected.size());
-            }
+
             File output=new File(pdfDirectory(),"memo-tally-"+UUID.randomUUID()+".pdf");
             try(FileOutputStream stream=new FileOutputStream(output)){pdf.writeTo(stream);}
             return output;
         } finally {
             pdf.close();
         }
+    }
+
+    void drawPdfSignature(Canvas canvas,String encoded,float left,float top,float right,float bottom) {
+        Bitmap bitmap=decodeSignature(encoded);
+        if(bitmap==null)return;
+        Paint signaturePaint=paint(Color.BLACK,1f);
+        signaturePaint.setFilterBitmap(true);
+        canvas.drawBitmap(bitmap,null,new RectF(left,top,right,bottom),signaturePaint);
+        bitmap.recycle();
     }
 
     void drawPdfCenteredText(Canvas canvas,String text,float x,float y,float size,int color,boolean bold) {
@@ -946,23 +996,23 @@ public class TallyActivity extends Activity {
     void drawPdfTableHeader(Canvas canvas,int y) {
         Paint line=paint(BORDER,0.9f);
         line.setStyle(Paint.Style.STROKE);
-        canvas.drawRect(32,y,810,y+40,line);
-        canvas.drawLine(291,y,291,y+40,line);
-        canvas.drawLine(550,y,550,y+40,line);
-        drawPdfCenteredText(canvas,"নং",161,y+27,17,Color.BLACK,true);
-        drawPdfCenteredText(canvas,"তারিখ",420,y+27,17,Color.BLACK,true);
-        drawPdfCenteredText(canvas,"টাকা",680,y+27,17,Color.BLACK,true);
+        canvas.drawRect(TALLY_PDF_LEFT,y,TALLY_PDF_RIGHT,y+40,line);
+        canvas.drawLine(TALLY_PDF_COL1,y,TALLY_PDF_COL1,y+40,line);
+        canvas.drawLine(TALLY_PDF_COL2,y,TALLY_PDF_COL2,y+40,line);
+        drawPdfCenteredText(canvas,"নং",(TALLY_PDF_LEFT+TALLY_PDF_COL1)/2f,y+27,17,Color.BLACK,true);
+        drawPdfCenteredText(canvas,"তারিখ",(TALLY_PDF_COL1+TALLY_PDF_COL2)/2f,y+27,17,Color.BLACK,true);
+        drawPdfCenteredText(canvas,"টাকা",(TALLY_PDF_COL2+TALLY_PDF_RIGHT)/2f,y+27,17,Color.BLACK,true);
     }
 
     void drawPdfEntry(Canvas canvas,int serial,JSONObject entry,int y) {
         Paint line=paint(BORDER,0.9f);
         line.setStyle(Paint.Style.STROKE);
-        canvas.drawRect(32,y,810,y+42,line);
-        canvas.drawLine(291,y,291,y+42,line);
-        canvas.drawLine(550,y,550,y+42,line);
-        drawPdfCenteredText(canvas,bn(""+serial),161,y+28,16,Color.BLACK,false);
-        drawPdfCenteredText(canvas,bn(entry.optString("date")),420,y+28,16,Color.BLACK,false);
-        drawPdfCenteredText(canvas,moneySuffix(parseMoney(entry.optString("amount"))),680,y+28,16,Color.BLACK,true);
+        canvas.drawRect(TALLY_PDF_LEFT,y,TALLY_PDF_RIGHT,y+42,line);
+        canvas.drawLine(TALLY_PDF_COL1,y,TALLY_PDF_COL1,y+42,line);
+        canvas.drawLine(TALLY_PDF_COL2,y,TALLY_PDF_COL2,y+42,line);
+        drawPdfCenteredText(canvas,bn(""+serial),(TALLY_PDF_LEFT+TALLY_PDF_COL1)/2f,y+28,16,Color.BLACK,false);
+        drawPdfCenteredText(canvas,bn(entry.optString("date")),(TALLY_PDF_COL1+TALLY_PDF_COL2)/2f,y+28,16,Color.BLACK,false);
+        drawPdfCenteredText(canvas,moneySuffix(parseMoney(entry.optString("amount"))),(TALLY_PDF_COL2+TALLY_PDF_RIGHT)/2f,y+28,16,Color.BLACK,true);
     }
 
     void sharePdf(String personId) {

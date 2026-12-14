@@ -38,7 +38,7 @@ public class TallyActivityTest {
         assertTrue("Tally heading must be visible",containsText(activity.getWindow().getDecorView(),"টালি হিসাব"));
         assertTrue("New person action must be visible",containsText(activity.getWindow().getDecorView(),"+ নতুন হিসাব যোগ করুন"));
         assertTrue("Search should be simple and visible",containsText(activity.getWindow().getDecorView(),"নাম বা গ্রাম লিখে খুঁজুন"));
-        assertTrue("Grand total must be visible",containsText(activity.getWindow().getDecorView(),"সর্বমোট জমা: ৳ ০"));
+        assertTrue("All-people total must be visible",containsText(activity.getWindow().getDecorView(),"সবার সর্বমোট: ০টাকা"));
         InstrumentationRegistry.getInstrumentation().runOnMainSync(activity::finish);
     }
 
@@ -82,6 +82,12 @@ public class TallyActivityTest {
         assertEquals("৬০০৳",TallyActivity.formatMoneySuffix(new BigDecimal("600")));
         assertEquals("৯০০টাকা",TallyActivity.formatMoneyTaka(new BigDecimal("900")));
         assertEquals("সর্বমোট: ৯০০টাকা",TallyActivity.formatGrandTotal(new BigDecimal("900")));
+    }
+
+    @Test public void testPdfUsesA4PortraitPageDimensions() {
+        assertEquals(595,TallyActivity.TALLY_PDF_WIDTH);
+        assertEquals(842,TallyActivity.TALLY_PDF_HEIGHT);
+        assertTrue("A4 PDF must be portrait",TallyActivity.TALLY_PDF_HEIGHT>TallyActivity.TALLY_PDF_WIDTH);
     }
 
 }
