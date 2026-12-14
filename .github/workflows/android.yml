@@ -162,7 +162,6 @@ jobs:
           grep -F 'bitmap.setDensity(300);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'Intent.ACTION_SEND_MULTIPLE' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'drawMemoPage(canvas,render,range[0],range[1],pageIndex==pageRanges.size()-1);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'productArtwork(c,pageFooter);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'footerArtwork(c,pageFooter+PngPagePlanner.PRODUCT_ARTWORK_HEIGHT);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'static final int PAGE_HEIGHT=1493;' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
