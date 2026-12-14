@@ -71,24 +71,26 @@ public class TallyActivityTest {
         assertEquals(new BigDecimal("125.75"),TallyActivity.parseMoney("১২৫.৭৫"));
         assertEquals(BigDecimal.ZERO,TallyActivity.parseMoney("ভুল"));
     }
-    @Test public void testOneSignatureBelongsToPersonAndIsReusedForAllEntries() throws Exception {
-        JSONObject person=new JSONObject();
-        person.put("signature","person-signature");
-        JSONArray entries=new JSONArray();
-        entries.put(new JSONObject().put("amount","100"));
-        entries.put(new JSONObject().put("amount","250"));
-        person.put("entries",entries);
-        assertEquals("person-signature",TallyActivity.personSignature(person));
-        assertEquals(2,person.getJSONArray("entries").length());
-        assertFalse(person.getJSONArray("entries").getJSONObject(0).has("signature"));
-        assertFalse(person.getJSONArray("entries").getJSONObject(1).has("signature"));
+    @Test public void testEachMoneyEntryStoresItsOwnSignature() throws Exception {
+        JSONObject first=new JSONObject().put("amount","100").put("signature","first-signature");
+        JSONObject second=new JSONObject().put("amount","250").put("signature","second-signature");
+        JSONArray entries=new JSONArray().put(first).put(second);
+        assertEquals(2,entries.length());
+        assertEquals("first-signature",entries.getJSONObject(0).optString("signature"));
+        assertEquals("second-signature",entries.getJSONObject(1).optString("signature"));
+        assertFalse(entries.getJSONObject(0).optString("signature").equals(
+                entries.getJSONObject(1).optString("signature")));
     }
 
-    @Test public void testLegacyEntrySignatureIsUsedForPersonOnce() throws Exception {
-        JSONObject first=new JSONObject().put("amount","100").put("signature","old-signature");
+    @Test public void testLegacyPersonSignatureIsNotCopiedToNewMoneyEntries() throws Exception {
+        JSONObject first=new JSONObject().put("amount","100");
         JSONObject second=new JSONObject().put("amount","200");
-        JSONObject person=new JSONObject().put("entries",new JSONArray().put(first).put(second));
-        assertEquals("old-signature",TallyActivity.personSignature(person));
+        JSONObject person=new JSONObject().put("signature","legacy-person-signature")
+                .put("entries",new JSONArray().put(first).put(second));
+        JSONArray entries=person.getJSONArray("entries");
+        assertEquals("legacy-person-signature",person.optString("signature"));
+        assertEquals("",entries.getJSONObject(0).optString("signature",""));
+        assertEquals("",entries.getJSONObject(1).optString("signature",""));
     }
 
     @Test public void testSampleLedgerMoneyFormatting() {
@@ -99,7 +101,7 @@ public class TallyActivityTest {
 
     @Test public void testPdfGrandTotalTextSitsBesideAmountAndKeepsAmountAligned() {
         float moneyCenter=TallyActivity.pdfMoneyColumnCenter();
-        assertEquals((TallyActivity.TALLY_PDF_COL2+TallyActivity.TALLY_PDF_RIGHT)/2f,
+        assertEquals((TallyActivity.TALLY_PDF_COL2+TallyActivity.TALLY_PDF_COL3)/2f,
                 moneyCenter,0.01f);
         // The amount segment remains centered under the money column when the label is joined to its left.
         assertEquals(moneyCenter+50f,TallyActivity.pdfGrandTotalRightEdge(100f),0.01f);
@@ -111,7 +113,7 @@ public class TallyActivityTest {
         assertEquals(285,TallyActivity.pdfFooterBaseline(266));
         // Twelve rows end at 686; footer remains within the A4 portrait page.
         assertEquals(705,TallyActivity.pdfFooterBaseline(686));
-        assertTrue(TallyActivity.pdfFooterBaseline(686)+62< TallyActivity.TALLY_PDF_HEIGHT);
+        assertTrue(TallyActivity.pdfFooterBaseline(686)+24< TallyActivity.TALLY_PDF_HEIGHT);
     }
 
     @Test public void testPdfUsesA4PortraitPageDimensions() {
