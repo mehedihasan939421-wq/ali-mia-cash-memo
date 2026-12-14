@@ -1094,43 +1094,50 @@ public class MainActivity extends Activity {
         }
     }
 
-    void drawMemoPage(Canvas c,MemoRender r,int startRow,int endRow,boolean finalPage){
+    void drawMemoPage(Canvas c,MemoRender r,int startRow,int endRow,boolean firstPage,boolean finalPage){
         final int navy=0xff062866,blue=0xff0b4b9d,black=0xff101820;
         final int[] xs=r.xs;
-        int pageTableBottom=r.tableY+r.headH;
+        int tableTop=firstPage?r.tableY:PngPagePlanner.CONTINUATION_TABLE_Y;
+        int tableHeaderHeight=firstPage?r.headH:0;
+        int rowStartY=tableTop+tableHeaderHeight;
+        int pageTableBottom=rowStartY;
         for(int i=startRow;i<endRow;i++)pageTableBottom+=r.rowHeights[i];
         int pageFooter=PngPagePlanner.footerTop();
 
-        // Repeat the shop header, memo/date and customer information on every A4 page.
-        headerArtwork(c);
-        round(c,202,271,359,51,25,0xffffd221);round(c,569,271,285,51,25,0xffffd221);
-        drawShopTitle(c,Color.WHITE);
-        fit(c,"অভিজ্ঞ মিস্ত্রি দ্বারা\nইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।",31,Color.WHITE,210,170,636,91,false,Layout.Alignment.ALIGN_CENTER);
-        fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
-        fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
-        round(c,30,390,280,47,14,navy);round(c,700,390,329,47,14,navy);
-        round(c,177,393,129,41,9,Color.WHITE);round(c,846,393,178,41,9,Color.WHITE);
-        fit(c,"মেমো নং :",26,Color.WHITE,38,390,134,47,true,Layout.Alignment.ALIGN_CENTER);
-        fit(c,id().substring(0,8).toUpperCase(Locale.US),18,navy,182,394,119,38,true,Layout.Alignment.ALIGN_CENTER);
-        fit(c,"তারিখ :",26,Color.WHITE,707,390,132,47,true,Layout.Alignment.ALIGN_CENTER);
-        fit(c,bn(memo.optString("date")),23,black,849,394,171,38,false,Layout.Alignment.ALIGN_CENTER);
-        round(c,24,448,1008,90,13,Color.WHITE);border(c,24,448,1008,90,13,0xffa8bacb);
-        fit(c,"বাড়িওয়ালার নাম : "+memo.optString("customer"),28,black,42,452,973,41,true,Layout.Alignment.ALIGN_NORMAL);
-        fit(c,"গ্রাম : "+memo.optString("village"),28,black,42,494,470,40,false,Layout.Alignment.ALIGN_NORMAL);
-        fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,535,494,485,40,false,Layout.Alignment.ALIGN_OPPOSITE);
+        // The complete shop header, memo/date and customer information appear only on page one.
+        if(firstPage){
+            headerArtwork(c);
+            round(c,202,271,359,51,25,0xffffd221);round(c,569,271,285,51,25,0xffffd221);
+            drawShopTitle(c,Color.WHITE);
+            fit(c,"অভিজ্ঞ মিস্ত্রি দ্বারা\nইলেকট্রিক ও প্লাম্বার কাজ করানো হয়।",31,Color.WHITE,210,170,636,91,false,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"ঠিকানা: "+memo.optString("address"),23,black,212,273,340,47,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black,577,273,268,47,true,Layout.Alignment.ALIGN_CENTER);
+            round(c,30,390,280,47,14,navy);round(c,700,390,329,47,14,navy);
+            round(c,177,393,129,41,9,Color.WHITE);round(c,846,393,178,41,9,Color.WHITE);
+            fit(c,"মেমো নং :",26,Color.WHITE,38,390,134,47,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,id().substring(0,8).toUpperCase(Locale.US),18,navy,182,394,119,38,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,"তারিখ :",26,Color.WHITE,707,390,132,47,true,Layout.Alignment.ALIGN_CENTER);
+            fit(c,bn(memo.optString("date")),23,black,849,394,171,38,false,Layout.Alignment.ALIGN_CENTER);
+            round(c,24,448,1008,90,13,Color.WHITE);border(c,24,448,1008,90,13,0xffa8bacb);
+            fit(c,"বাড়িওয়ালার নাম : "+memo.optString("customer"),28,black,42,452,973,41,true,Layout.Alignment.ALIGN_NORMAL);
+            fit(c,"গ্রাম : "+memo.optString("village"),28,black,42,494,470,40,false,Layout.Alignment.ALIGN_NORMAL);
+            fit(c,"মোবাইল নং : "+memo.optString("phone"),28,black,535,494,485,40,false,Layout.Alignment.ALIGN_OPPOSITE);
+        }
 
-        // Table heading and all row text/lines are drawn as vector PDF content.
-        round(c,xs[0],r.tableY,xs[3]-xs[0],pageTableBottom-r.tableY,18,Color.WHITE);
+        // The table heading is drawn only on page one; later pages continue with product rows.
+        round(c,xs[0],tableTop,xs[3]-xs[0],pageTableBottom-tableTop,18,Color.WHITE);
         c.save();
         Path clip=new Path();
-        clip.addRoundRect(new RectF(xs[0],r.tableY,xs[3],pageTableBottom),18,18,Path.Direction.CW);
+        clip.addRoundRect(new RectF(xs[0],tableTop,xs[3],pageTableBottom),18,18,Path.Direction.CW);
         c.clipPath(clip);
-        gradient(c,xs[0],r.tableY,xs[3]-xs[0],r.headH,blue,navy);
-        for(int j=0;j<3;j++){
-            draw(c,r.headerCells[j],xs[j]+r.padX,
-                r.tableY+(r.headH-r.headerCells[j].getHeight())/2f);
+        if(firstPage){
+            gradient(c,xs[0],tableTop,xs[3]-xs[0],r.headH,blue,navy);
+            for(int j=0;j<3;j++){
+                draw(c,r.headerCells[j],xs[j]+r.padX,
+                    tableTop+(r.headH-r.headerCells[j].getHeight())/2f);
+            }
         }
-        int y=r.tableY+r.headH;
+        int y=rowStartY;
         for(int i=startRow;i<endRow;i++){
             rect(c,xs[0],y,xs[3]-xs[0],r.rowHeights[i],
                 i%2==0?0xfff4faff:0xffa5d3f7);
@@ -1145,17 +1152,17 @@ public class MainActivity extends Activity {
         }
         Paint grid=paint(navy);
         grid.setStyle(Paint.Style.STROKE);grid.setStrokeWidth(2f);grid.setStrokeCap(Paint.Cap.BUTT);
-        for(int j=1;j<3;j++)c.drawLine(xs[j],r.tableY,xs[j],pageTableBottom,grid);
-        y=r.tableY+r.headH;
-        c.drawLine(xs[0],y,xs[3],y,grid);
+        for(int j=1;j<3;j++)c.drawLine(xs[j],tableTop,xs[j],pageTableBottom,grid);
+        if(firstPage)c.drawLine(xs[0],rowStartY,xs[3],rowStartY,grid);
+        y=rowStartY;
         for(int i=startRow;i<endRow-1;i++){
             y+=r.rowHeights[i];
             c.drawLine(xs[0],y,xs[3],y,grid);
         }
         c.restore();
-        border(c,xs[0],r.tableY,xs[3]-xs[0],pageTableBottom-r.tableY,18,navy);
+        border(c,xs[0],tableTop,xs[3]-xs[0],pageTableBottom-tableTop,18,navy);
 
-        // Keep the product artwork and decorative footer; no money summary is drawn.
+        // The four finishing pictures and footer appear only after the final product row.
         if(finalPage){
             productArtwork(c,pageFooter);
             footerArtwork(c,pageFooter+PngPagePlanner.PRODUCT_ARTWORK_HEIGHT);
@@ -1258,7 +1265,7 @@ public class MainActivity extends Activity {
                 canvas.drawColor(0xfff8fcff);
                 canvas.scale(2480f/render.width,3508f/PngPagePlanner.PAGE_HEIGHT);
                 int[] range=pageRanges.get(pageIndex);
-                drawMemoPage(canvas,render,range[0],range[1],pageIndex==pageRanges.size()-1);
+                drawMemoPage(canvas,render,range[0],range[1],pageIndex==0,pageIndex==pageRanges.size()-1);
                 String page=String.format(Locale.US,"%02d",pageIndex+1);
                 File file=new File(directory,"memo-"+id()+"-"+exportId+"-page-"+page+".png");
                 try(FileOutputStream out=new FileOutputStream(file)){
