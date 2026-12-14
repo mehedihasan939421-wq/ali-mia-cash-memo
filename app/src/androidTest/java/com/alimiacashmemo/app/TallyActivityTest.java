@@ -78,4 +78,10 @@ public class TallyActivityTest {
         assertEquals("old-signature",TallyActivity.personSignature(person));
     }
 
+    @Test public void testSampleLedgerMoneyFormatting() {
+        assertEquals("৬০০৳",TallyActivity.formatMoneySuffix(new BigDecimal("600")));
+        assertEquals("৯০০টাকা",TallyActivity.formatMoneyTaka(new BigDecimal("900")));
+        assertEquals("সর্বমোট: ৯০০টাকা",TallyActivity.formatGrandTotal(new BigDecimal("900")));
+    }
+
 }
