@@ -168,7 +168,7 @@ jobs:
           grep -F 'static final int PAGE_HEIGHT=1493;' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
           grep -F 'Page one has the full header, customer details and table column heading.' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
           grep -F 'Middle pages contain only the next product rows, without repeating the header.' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
-          grep -F 'longListIsSplitWithoutSkippingOrDuplicatingRows' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
+          grep -F 'longListUsesFirstPageMiddlePagesAndFinalFinishingPage' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
           grep -F 'java.util.ArrayList<File> pngPages = main.makePngPages();' app/src/androidTest/java/com/alimiacashmemo/app/StartupSmokeTest.java
           grep -F "versionCode 90; versionName '4.62'" app/build.gradle
       - name: Verify PDF-only header colors and unchanged PNG colors
