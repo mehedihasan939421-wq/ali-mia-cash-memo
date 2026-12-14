@@ -43,7 +43,11 @@ final class PngPagePlanner {
                 used+=rowHeights[end];
                 end++;
             }
-            if(end==start)throw new IOException("A product row is too tall for an A4 PNG page");
+            if(end==start){
+                if(start==rowHeights.length-1&&rowHeights[start]>finalCapacity)
+                    throw new IOException("A product row is too tall for the final PNG page");
+                throw new IOException("A product row is too tall for an A4 PNG page");
+            }
             pages.add(new int[]{start,end});
             start=end;
             remainingHeight-=used;
