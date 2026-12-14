@@ -104,8 +104,10 @@ public class TallyActivityTest {
         assertEquals(1.45f,TallyActivity.TALLY_DATE_WEIGHT,0.001f);
         assertEquals(0.8f,TallyActivity.TALLY_AMOUNT_WEIGHT,0.001f);
         assertEquals(1.15f,TallyActivity.TALLY_SIGNATURE_WEIGHT,0.001f);
-        assertEquals(4.1f,TallyActivity.TALLY_SERIAL_WEIGHT+TallyActivity.TALLY_DATE_WEIGHT
-                +TallyActivity.TALLY_AMOUNT_WEIGHT+TallyActivity.TALLY_SIGNATURE_WEIGHT,0.001f);
+        assertEquals(4.1f,TallyActivity.TALLY_TOTAL_WEIGHT,0.001f);
+        assertEquals(TallyActivity.TALLY_TOTAL_WEIGHT,TallyActivity.TALLY_SERIAL_WEIGHT
+                +TallyActivity.TALLY_DATE_WEIGHT+TallyActivity.TALLY_AMOUNT_WEIGHT
+                +TallyActivity.TALLY_SIGNATURE_WEIGHT,0.001f);
     }
 
     @Test public void testPdfDateColumnIsWiderThanSerialColumnForFullDate() {
