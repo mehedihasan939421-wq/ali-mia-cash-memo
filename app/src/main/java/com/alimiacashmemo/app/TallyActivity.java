@@ -68,7 +68,6 @@ public class TallyActivity extends Activity {
     Typeface font, boldFont;
     JSONObject database;
     LinearLayout root, peopleList;
-    TextView grandTotalLabel, peopleCountLabel;
     String searchQuery="";
     String openedPersonId="";
     File pendingPdf;
@@ -472,11 +471,6 @@ public class TallyActivity extends Activity {
         searchParams.topMargin=dp(8);
         controls.addView(search,searchParams);
 
-        grandTotalLabel=label("সবার "+formatGrandTotal(sumPeople(people())),18,GREEN,true);
-        grandTotalLabel.setPadding(dp(3),dp(10),dp(3),dp(2));
-        controls.addView(grandTotalLabel);
-        peopleCountLabel=label("মোট ব্যক্তি: "+bn(""+people().length())+" জন",13,MUTED,false);
-        controls.addView(peopleCountLabel);
 
         peopleList=vertical();
         screen.addView(peopleList,new LinearLayout.LayoutParams(-1,-2));
@@ -499,8 +493,6 @@ public class TallyActivity extends Activity {
         if(peopleList==null)return;
         peopleList.removeAllViews();
         JSONArray all=people();
-        if(grandTotalLabel!=null)grandTotalLabel.setText("সবার "+formatGrandTotal(sumPeople(all)));
-        if(peopleCountLabel!=null)peopleCountLabel.setText("মোট ব্যক্তি: "+bn(""+all.length())+" জন");
 
         String query=searchQuery.trim().toLowerCase(Locale.ROOT);
         ArrayList<JSONObject> matches=new ArrayList<>();

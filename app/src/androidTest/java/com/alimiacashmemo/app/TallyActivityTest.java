@@ -21,10 +21,22 @@ import static org.junit.Assert.*;
 @RunWith(AndroidJUnit4.class)
 public class TallyActivityTest {
     private boolean containsText(View view,String expected) {
-        if(view instanceof TextView&&expected.contentEquals(((TextView)view).getText()))return true;
+        if(view instanceof TextView) {
+            TextView text=(TextView)view;
+            if(expected.contentEquals(text.getText())||(text.getHint()!=null&&expected.contentEquals(text.getHint())))return true;
+        }
         if(view instanceof ViewGroup) {
             ViewGroup group=(ViewGroup)view;
             for(int i=0;i<group.getChildCount();i++)if(containsText(group.getChildAt(i),expected))return true;
+        }
+        return false;
+    }
+
+    private boolean containsTextPrefix(View view,String prefix) {
+        if(view instanceof TextView&&((TextView)view).getText().toString().startsWith(prefix))return true;
+        if(view instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++)if(containsTextPrefix(group.getChildAt(i),prefix))return true;
         }
         return false;
     }
@@ -38,7 +50,8 @@ public class TallyActivityTest {
         assertTrue("Tally heading must be visible",containsText(activity.getWindow().getDecorView(),"টালি হিসাব"));
         assertTrue("New person action must be visible",containsText(activity.getWindow().getDecorView(),"+ নতুন হিসাব যোগ করুন"));
         assertTrue("Search should be simple and visible",containsText(activity.getWindow().getDecorView(),"নাম বা গ্রাম লিখে খুঁজুন"));
-        assertTrue("All-people total must be visible",containsText(activity.getWindow().getDecorView(),"সবার সর্বমোট: ০টাকা"));
+        assertFalse("All-people total must not be visible",containsTextPrefix(activity.getWindow().getDecorView(),"সবার সর্বমোট:"));
+        assertFalse("Person count must not be visible",containsTextPrefix(activity.getWindow().getDecorView(),"মোট ব্যক্তি:"));
         InstrumentationRegistry.getInstrumentation().runOnMainSync(activity::finish);
     }
 

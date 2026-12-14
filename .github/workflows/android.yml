@@ -97,6 +97,7 @@ jobs:
 
           grep -F 'static int pdfFooterBaseline(int tableBottom)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'return tableBottom+19;' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          if grep -E 'grandTotalLabel|peopleCountLabel' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java; then exit 1; fi
           test "$(grep -Fc 'footerParams.topMargin=0;' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java)" -eq 2
           test "$(grep -Fc 'total.setGravity(Gravity.END|Gravity.TOP);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java)" -eq 2
           test "$(grep -Fc 'footer.addView(total,new LinearLayout.LayoutParams(0,-2,1f));' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java)" -eq 2
@@ -118,7 +119,7 @@ jobs:
           grep -F 'drawShopTitle(c,Color.WHITE);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"ঠিকানা: "+memo.optString("address"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F "versionCode 79; versionName '4.51'" app/build.gradle
+          grep -F "versionCode 80; versionName '4.52'" app/build.gradle
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -158,12 +159,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.51-debug
+          name: Electric-Hisab-APK-4.52-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.51-release
+          name: Electric-Hisab-APK-4.52-release
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
       - name: Publish downloadable APK
@@ -173,13 +174,13 @@ jobs:
           RELEASE_APK=app/build/outputs/apk/release/app-release.apk
           if [ -s "$RELEASE_APK" ]; then
             cp "$RELEASE_APK" Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.51-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.51 — Release APK"
+            TAG="electric-hisab-v4.52-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.52 — Release APK"
             NOTES="Signed release APK. Package name: com.alimiacashmemo.ap2."
           else
             cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.51-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.51 — পরীক্ষামূলক APK"
+            TAG="electric-hisab-v4.52-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.52 — পরীক্ষামূলক APK"
             NOTES="Debug-signed testing APK. It can be installed as a fresh app. A later APK built on another runner may need uninstall/reinstall because no permanent signing secrets were configured. Test the app before using it for important records."
           fi
           gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
