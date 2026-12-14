@@ -84,6 +84,14 @@ public class TallyActivityTest {
         assertEquals("সর্বমোট: ৯০০টাকা",TallyActivity.formatGrandTotal(new BigDecimal("900")));
     }
 
+    @Test public void testPdfGrandTotalAmountAlignsWithMoneyColumn() {
+        assertEquals(TallyActivity.TALLY_PDF_COL2-8,TallyActivity.pdfTotalLabelRightEdge());
+        assertEquals((TallyActivity.TALLY_PDF_COL2+TallyActivity.TALLY_PDF_RIGHT)/2f,
+                TallyActivity.pdfMoneyColumnCenter(),0.01f);
+        assertEquals((TallyActivity.TALLY_PDF_COL2+TallyActivity.TALLY_PDF_RIGHT)/2f,
+                TallyActivity.pdfMoneyColumnCenter(),0.01f);
+    }
+
     @Test public void testPdfFooterFollowsTheEndOfTheTable() {
         // Header ends at 180; two 42-point rows end at 266.
         assertEquals(300,TallyActivity.pdfFooterBaseline(266));

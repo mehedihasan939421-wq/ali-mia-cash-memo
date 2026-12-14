@@ -946,9 +946,10 @@ public class TallyActivity extends Activity {
                     if(chunk==chunks-1) {
                         drawPdfText(canvas,"ব্যক্তির স্বাক্ষর।",TALLY_PDF_LEFT,footerBaseline,16,Color.BLACK,true,false);
                         drawPdfSignature(canvas,personSignature(person),TALLY_PDF_LEFT,footerBaseline+8,220,footerBaseline+62);
-                        drawPdfText(canvas,formatGrandTotal(sumEntries(entries)),TALLY_PDF_RIGHT,footerBaseline,17,Color.BLACK,true,true);
+                        drawPdfText(canvas,"সর্বমোট:",pdfTotalLabelRightEdge(),footerBaseline,17,Color.BLACK,true,true);
+                        drawPdfCenteredText(canvas,formatMoneyTaka(sumEntries(entries)),pdfMoneyColumnCenter(),footerBaseline,17,Color.BLACK,true);
                     } else {
-                        drawPdfText(canvas,"চলমান…",TALLY_PDF_RIGHT,footerBaseline,14,Color.BLACK,false,true);
+                        drawPdfCenteredText(canvas,"চলমান…",pdfMoneyColumnCenter(),footerBaseline,14,Color.BLACK,false);
                     }
                     drawPdfText(canvas,"পৃষ্ঠা "+pageNumber,TALLY_PDF_LEFT,827,11,Color.BLACK,false,false);
                     pdf.finishPage(page);
@@ -974,6 +975,14 @@ public class TallyActivity extends Activity {
 
     static int pdfFooterBaseline(int tableBottom) {
         return tableBottom+34;
+    }
+
+    static int pdfTotalLabelRightEdge() {
+        return TALLY_PDF_COL2-8;
+    }
+
+    static float pdfMoneyColumnCenter() {
+        return (TALLY_PDF_COL2+TALLY_PDF_RIGHT)/2f;
     }
 
     void drawPdfCenteredText(Canvas canvas,String text,float x,float y,float size,int color,boolean bold) {
