@@ -63,7 +63,7 @@ public class TallyActivity extends Activity {
     static final String STORE_FORMAT="electric-hisab-tally";
     static final int SIGNATURE_WIDTH=900, SIGNATURE_HEIGHT=260;
     static final int TALLY_PDF_WIDTH=595, TALLY_PDF_HEIGHT=842;
-    static final int TALLY_PDF_LEFT=36, TALLY_PDF_COL1=132, TALLY_PDF_COL2=292, TALLY_PDF_COL3=414, TALLY_PDF_RIGHT=559;
+    static final int TALLY_PDF_LEFT=36, TALLY_PDF_COL1=122, TALLY_PDF_COL2=302, TALLY_PDF_COL3=407, TALLY_PDF_RIGHT=559;
 
     Typeface font, boldFont;
     JSONObject database;
@@ -151,6 +151,13 @@ public class TallyActivity extends Activity {
         return cell;
     }
 
+    TextView dateCell(String text,float weight,int size) {
+        TextView cell=tableCell(text,weight,Color.WHITE,Color.BLACK,size,false);
+        cell.setSingleLine(true);
+        cell.setHorizontallyScrolling(true);
+        return cell;
+    }
+
     void alignGrandTotalAmountToFirstCell(LinearLayout table,TextView total,TextView firstAmountCell) {
         total.setGravity(Gravity.START|Gravity.TOP);
         Runnable align=()->{
@@ -160,7 +167,7 @@ public class TallyActivity extends Activity {
                 float amountWidth=firstAmountCell.getPaint().measureText(firstAmount);
                 amountStart=firstAmountCell.getLeft()+(firstAmountCell.getWidth()-amountWidth)/2f;
             } else {
-                amountStart=table.getWidth()*(0.7f+1.25f)/4f;
+                amountStart=table.getWidth()*(0.6f+1.45f)/4f;
             }
             float labelWidth=total.getPaint().measureText("সর্বমোট: ");
             int leftPadding=Math.max(0,Math.round(amountStart-labelWidth));
@@ -549,9 +556,9 @@ public class TallyActivity extends Activity {
             tableParams.topMargin=dp(14);
             item.addView(table,tableParams);
             LinearLayout header=horizontal();
-            header.addView(tableCell("নং",0.7f,Color.WHITE,Color.BLACK,15,true));
-            header.addView(tableCell("তারিখ",1.25f,Color.WHITE,Color.BLACK,15,true));
-            header.addView(tableCell("টাকা",0.9f,Color.WHITE,Color.BLACK,15,true));
+            header.addView(tableCell("নং",0.6f,Color.WHITE,Color.BLACK,15,true));
+            header.addView(tableCell("তারিখ",1.45f,Color.WHITE,Color.BLACK,15,true));
+            header.addView(tableCell("টাকা",0.8f,Color.WHITE,Color.BLACK,15,true));
             header.addView(tableCell("স্বাক্ষর",1.15f,Color.WHITE,Color.BLACK,15,true));
             table.addView(header);
 
@@ -565,9 +572,9 @@ public class TallyActivity extends Activity {
             TextView firstAmountCell=null;
             if(ordered.isEmpty()) {
                 LinearLayout emptyRow=horizontal();
-                emptyRow.addView(tableCell("—",0.7f,Color.WHITE,Color.BLACK,14,false));
-                emptyRow.addView(tableCell("এখনো টাকা যোগ হয়নি",1.25f,Color.WHITE,MUTED,13,false));
-                TextView amountCell=tableCell("—",0.9f,Color.WHITE,Color.BLACK,14,false);
+                emptyRow.addView(tableCell("—",0.6f,Color.WHITE,Color.BLACK,14,false));
+                emptyRow.addView(tableCell("এখনো টাকা যোগ হয়নি",1.45f,Color.WHITE,MUTED,13,false));
+                TextView amountCell=tableCell("—",0.8f,Color.WHITE,Color.BLACK,14,false);
                 emptyRow.addView(amountCell);
                 firstAmountCell=amountCell;
                 emptyRow.addView(signatureCell("",1.15f,58));
@@ -577,8 +584,8 @@ public class TallyActivity extends Activity {
                     JSONObject entry=ordered.get(i);
                     LinearLayout row=horizontal();
                     row.addView(tableCell(bn(""+(i+1)),0.7f,Color.WHITE,Color.BLACK,15,false));
-                    row.addView(tableCell(bn(entry.optString("date")),1.25f,Color.WHITE,Color.BLACK,15,false));
-                    TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.9f,Color.WHITE,Color.BLACK,15,true);
+                    row.addView(dateCell(bn(entry.optString("date")),1.45f,14));
+                    TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.8f,Color.WHITE,Color.BLACK,15,true);
                     row.addView(amountCell);
                     if(firstAmountCell==null)firstAmountCell=amountCell;
                     row.addView(signatureCell(entry.optString("signature",""),1.15f,58));
@@ -709,8 +716,8 @@ public class TallyActivity extends Activity {
                 JSONObject entry=ordered.get(i);
                 LinearLayout row=horizontal();
                 row.addView(tableCell(bn(""+(i+1)),0.7f,Color.WHITE,Color.BLACK,16,false));
-                row.addView(tableCell(bn(entry.optString("date")),1.25f,Color.WHITE,Color.BLACK,16,false));
-                TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.9f,Color.WHITE,Color.BLACK,16,true);
+                row.addView(dateCell(bn(entry.optString("date")),1.45f,14));
+                TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.8f,Color.WHITE,Color.BLACK,16,true);
                 row.addView(amountCell);
                 if(firstAmountCell==null)firstAmountCell=amountCell;
                 row.addView(signatureCell(entry.optString("signature",""),1.15f,58));
@@ -1027,6 +1034,19 @@ public class TallyActivity extends Activity {
         drawPdfCenteredText(canvas,"স্বাক্ষর",(TALLY_PDF_COL3+TALLY_PDF_RIGHT)/2f,y+27,17,Color.BLACK,true);
     }
 
+    void drawPdfCenteredTextFit(Canvas canvas,String text,float x,float y,float maxWidth,float size,int color,boolean bold) {
+        String value=text==null?"":text;
+        Paint textPaint=paint(color,1f);
+        textPaint.setTextSize(size);
+        textPaint.setTypeface(bold?boldFont:font);
+        float measured=textPaint.measureText(value);
+        if(measured>maxWidth&&measured>0) {
+            textPaint.setTextSize(size*maxWidth/measured);
+        }
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        canvas.drawText(value,x,y,textPaint);
+    }
+
     void drawPdfEntry(Canvas canvas,int serial,JSONObject entry,int y) {
         Paint line=paint(BORDER,0.9f);
         line.setStyle(Paint.Style.STROKE);
@@ -1035,7 +1055,7 @@ public class TallyActivity extends Activity {
         canvas.drawLine(TALLY_PDF_COL2,y,TALLY_PDF_COL2,y+42,line);
         canvas.drawLine(TALLY_PDF_COL3,y,TALLY_PDF_COL3,y+42,line);
         drawPdfCenteredText(canvas,bn(""+serial),(TALLY_PDF_LEFT+TALLY_PDF_COL1)/2f,y+28,16,Color.BLACK,false);
-        drawPdfCenteredText(canvas,bn(entry.optString("date")),(TALLY_PDF_COL1+TALLY_PDF_COL2)/2f,y+28,16,Color.BLACK,false);
+        drawPdfCenteredTextFit(canvas,bn(entry.optString("date")),(TALLY_PDF_COL1+TALLY_PDF_COL2)/2f,y+28,TALLY_PDF_COL2-TALLY_PDF_COL1-12,16,Color.BLACK,false);
         drawPdfCenteredText(canvas,moneySuffix(parseMoney(entry.optString("amount"))),(TALLY_PDF_COL2+TALLY_PDF_COL3)/2f,y+28,16,Color.BLACK,true);
         String signature=entry.optString("signature","");
         if(signature.isEmpty()) {

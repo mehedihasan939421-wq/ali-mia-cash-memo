@@ -99,6 +99,12 @@ public class TallyActivityTest {
         assertEquals("সর্বমোট: ৯০০টাকা",TallyActivity.formatGrandTotal(new BigDecimal("900")));
     }
 
+    @Test public void testPdfDateColumnIsWiderThanSerialColumnForFullDate() {
+        assertEquals(180,TallyActivity.TALLY_PDF_COL2-TallyActivity.TALLY_PDF_COL1);
+        assertTrue(TallyActivity.TALLY_PDF_COL2-TallyActivity.TALLY_PDF_COL1
+                > TallyActivity.TALLY_PDF_COL1-TallyActivity.TALLY_PDF_LEFT);
+    }
+
     @Test public void testPdfGrandTotalAmountStartsAtFirstAmountCellDigit() {
         float moneyCenter=TallyActivity.pdfMoneyColumnCenter();
         assertEquals((TallyActivity.TALLY_PDF_COL2+TallyActivity.TALLY_PDF_COL3)/2f,
