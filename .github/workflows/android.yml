@@ -43,6 +43,23 @@ jobs:
           assert data[20] & 0x10, "Motor transparency/alpha channel is missing"
           print(f"Verified transparent motor asset: {width}x{height}")
           PY
+      - name: Verify transparent circuit breaker PNG source
+        run: |
+          python3 - <<'PY'
+          import base64, struct
+          from pathlib import Path
+          image_dir = Path("app/src/main/assets/images")
+          encoded = "".join(
+              (image_dir / f"cnc-breaker-part-{i:02}.b64").read_text().strip()
+              for i in range(1, 6)
+          )
+          data = base64.b64decode(encoded, validate=True)
+          assert data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"), "Circuit breaker asset is not PNG"
+          width, height = struct.unpack(">II", data[16:24])
+          assert (width, height) == (320, 508), f"Unexpected breaker image size: {width}x{height}"
+          assert data[25] == 3 and b"tRNS" in data, "Circuit breaker PNG must retain transparency"
+          print(f"Verified transparent circuit breaker cutout: {width}x{height}")
+          PY
       - name: Verify custom launcher icon source resources
         run: |
           test -f app/src/main/res/mipmap-anydpi/ic_launcher.xml
@@ -143,14 +160,20 @@ jobs:
           grep -F 'PDF_INFO_FONT_SIZE,PDF_ADDRESS_COLOR' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PDF_INFO_FONT_SIZE,PDF_SHOP_PHONE_COLOR' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'drawShopTitle(c,Color.WHITE);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'Bitmap toiletArtwork, waterPumpArtwork, breakerArtwork;' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'breakerArtwork=loadArtworkBase64Safely(' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'drawContain(c,breakerArtwork,610,0,420,255);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"ঠিকানা: "+memo.optString("address"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F "versionCode 86; versionName '4.58'" app/build.gradle
+          grep -F "versionCode 87; versionName '4.59'" app/build.gradle
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/fonts/kalpurush.ttf'
           unzip -l app/build/outputs/apk/debug/app-debug.apk | grep 'assets/images/toilet.webp'
+          for part in 01 02 03 04 05; do
+            unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "assets/images/cnc-breaker-part-$part.b64"
+          done
           for part in 01 02 03 04 05 06; do
             unzip -l app/build/outputs/apk/debug/app-debug.apk | grep "assets/images/water-pump-part-$part.b64"
           done
@@ -185,12 +208,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.58-debug
+          name: Electric-Hisab-APK-4.59-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.58-release
+          name: Electric-Hisab-APK-4.59-release
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
       - name: Publish downloadable APK
@@ -200,13 +223,13 @@ jobs:
           RELEASE_APK=app/build/outputs/apk/release/app-release.apk
           if [ -s "$RELEASE_APK" ]; then
             cp "$RELEASE_APK" Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.58-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.58 — Release APK"
+            TAG="electric-hisab-v4.59-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.59 — Release APK"
             NOTES="Signed release APK. Package name: com.alimiacashmemo.ap2."
           else
             cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.58-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.58 — পরীক্ষামূলক APK"
+            TAG="electric-hisab-v4.59-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.59 — পরীক্ষামূলক APK"
             NOTES="Debug-signed testing APK. It can be installed as a fresh app. A later APK built on another runner may need uninstall/reinstall because no permanent signing secrets were configured. Test the app before using it for important records."
           fi
           gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest

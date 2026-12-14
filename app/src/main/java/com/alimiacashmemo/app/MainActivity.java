@@ -55,7 +55,7 @@ public class MainActivity extends Activity {
     static final String[] SEVENTH_PAGE_PRODUCTS={"১.১তার লাল","১.১তার কালো","১.৩তার কালো","১.৩তার লাল","১.৫তার হলুদ","১.৫ তার লাল","১.৫তার সবুজ সিঙ্গেল কভার","২.০তার লাল","২.০তার কালো","২.০তার হলুদ","২.৫তার লাল","২.৫তার কালো","৩.০তার লাল","৩.০কালো","লাল কসটিপ","কসটিপ কালো","কসটিপ হলুদ","কসটিপ সাদা","কসটিপ সবুজ","wifi তার","ডিস তার","১৬নাম্বার গুনা"};
     static final String[] EIGHTH_PAGE_PRODUCTS={"mk ১গ্যাং সুইচ","mk ২গেং সুইচ","mk৩গেং সুইচ","mk৪গংসুইচ","mk  ডিমার","mk৩ pinসকেট","mk৬pinসকেট","mk ১০সকেট","mk acসকেট","mkবেল পোষ","mk  ডিপি সুইচ","mkরিমোট কন্ট্রোল সুইচ","wifi সকেট","ডিস সকেট","mk ফ্লোসছ বোড","Hp৬ ampr mcb সার্কিট বেকার","Hp৭ ampr mcb সার্কিট বেকার","Hp10ampr mcb সার্কিট বেকার","Hp12 ampr mcb সার্কিট বেকার","Hp16 ampr mcb সার্কিট বেকার","Hp20 ampr mcb সার্কিট বেকার","32ampr RRCB","40ampr RRCB","63ampr RRCB","Dp32 ampr mcb সার্কিট বেকার","Dp40ampr mcb সার্কিট বেকার","Dp 63ampr mcb সার্কিট বেকার","৷বাটাম ফোল্ডার","সিলিংক লুস","কলিং বেল","৬x১২এবোনাট বোড","৭x৭এবোনাট বোড","৫x৫এবোনাট বোড","৩/৪ স্ক্রপ","১\" স্ক্রপ","১১/২\"স্ক্রপ","১১/৪স্ক্রপ","২\"স্ক্রপ","২.৫স্ক্রপ","রয়েল প্লাগ","রয়েল প্লাক","১২ what প্যানেল লাইট","১৫whatপ্যানেল লাইট","৪০what টিউবলাইট","৩x৩স্পটলাইট","টয়লেট সেট গ্লাস লাইট"};
     Typeface kalpurush, kalpurushBold;
-    Bitmap toiletArtwork, waterPumpArtwork;
+    Bitmap toiletArtwork, waterPumpArtwork, breakerArtwork;
     JSONObject memo; LinearLayout root, rows; int currentPage=0; EditText firstEmptyDescription;
     File pendingPng; boolean loading=false, storageBlocked=false, pristineDraft=false, startupUiFailed=false;
     String num(BigDecimal x){ return x.stripTrailingZeros().toPlainString(); }
@@ -303,6 +303,7 @@ public class MainActivity extends Activity {
         kalpurushBold=Typeface.create(kalpurush,Typeface.BOLD);
         toiletArtwork=loadArtworkSafely("images/toilet.webp");
         waterPumpArtwork=loadArtworkBase64("images/water-pump-part-01.b64","images/water-pump-part-02.b64","images/water-pump-part-03.b64","images/water-pump-part-04.b64","images/water-pump-part-05.b64","images/water-pump-part-06.b64");
+        breakerArtwork=loadArtworkBase64Safely("images/cnc-breaker-part-01.b64","images/cnc-breaker-part-02.b64","images/cnc-breaker-part-03.b64","images/cnc-breaker-part-04.b64","images/cnc-breaker-part-05.b64");
         boolean recoveredMemo=false;
         String active=getPreferences(MODE_PRIVATE).getString("active","");
         if(active.matches("[a-f0-9-]{36}")){
@@ -902,6 +903,25 @@ public class MainActivity extends Activity {
         // This older WebP asset was already bundled in previous working builds.
         return loadArtworkSafely("images/water-pump.webp");
     }
+    Bitmap loadArtworkBase64Safely(String... assetNames){
+        try{
+            ByteArrayOutputStream encoded=new ByteArrayOutputStream();
+            byte[] buffer=new byte[8192];
+            for(String assetName:assetNames){
+                try(InputStream in=getAssets().open(assetName)){
+                    int n;
+                    while((n=in.read(buffer))!=-1)encoded.write(buffer,0,n);
+                }
+            }
+            byte[] bytes=android.util.Base64.decode(encoded.toByteArray(),android.util.Base64.DEFAULT);
+            Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length);
+            if(bitmap!=null)return bitmap;
+            Log.e("AliMiaCashMemo","Transparent circuit breaker image could not be decoded");
+        }catch(Exception e){
+            Log.e("AliMiaCashMemo","Transparent circuit breaker image could not be loaded",e);
+        }
+        return null;
+    }
     void drawContain(Canvas c,Bitmap bitmap,float x,float y,float width,float height){
         if(bitmap==null)return;
         float scale=Math.min(width/bitmap.getWidth(),height/bitmap.getHeight());
@@ -918,6 +938,8 @@ public class MainActivity extends Activity {
         // No image panels, borders, background fills, or ground/drop shadows.
         drawContain(c,toiletArtwork,14,8,205,207);
         drawContain(c,waterPumpArtwork,224,8,205,207);
+        // The customer's real transparent circuit-breaker photo sits in the reserved lower-right PNG area.
+        drawContain(c,breakerArtwork,610,0,420,255);
         Path ribbon=new Path();ribbon.moveTo(460,151);ribbon.lineTo(447,220);ribbon.lineTo(478,207);ribbon.lineTo(490,238);ribbon.lineTo(509,173);ribbon.lineTo(528,237);ribbon.lineTo(542,209);ribbon.lineTo(568,219);ribbon.lineTo(546,151);ribbon.close();fillPath(c,ribbon,0xffc31928);
         Path seal=new Path();for(int i=0;i<40;i++){double a=-Math.PI/2+i*Math.PI/20;float rr=i%2==0?78:68;float x=505+(float)Math.cos(a)*rr, yy=101+(float)Math.sin(a)*rr;if(i==0)seal.moveTo(x,yy);else seal.lineTo(x,yy);}seal.close();fillPath(c,seal,0xffffca20);oval(c,441,37,128,128,0xff062c69);bolt(c,480,62,1.15f,0xffffd832);c.restore();
     }
