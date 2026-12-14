@@ -927,7 +927,7 @@ public class TallyActivity extends Activity {
         try {
             if(selected.isEmpty()) {
                 pageNumber++;
-                PdfDocument.Page emptyPage=startTallyPdfPage(pdf);
+                PdfDocument.Page emptyPage=startTallyPdfPage(pdf,pageNumber);
                 Canvas emptyCanvas=emptyPage.getCanvas();
                 drawPdfCenteredText(emptyCanvas,"টালি হিসাব",TALLY_PDF_WIDTH/2f,70,28,Color.BLACK,true);
                 drawPdfCenteredText(emptyCanvas,"এখনো কোনো নাম যোগ করা হয়নি",TALLY_PDF_WIDTH/2f,180,20,Color.BLACK,false);
@@ -962,7 +962,7 @@ public class TallyActivity extends Activity {
                     }
                     if(currentPage==null) {
                         pageNumber++;
-                        currentPage=startTallyPdfPage(pdf);
+                        currentPage=startTallyPdfPage(pdf,pageNumber);
                         canvas=currentPage.getCanvas();
                         currentY=TALLY_PDF_FIRST_NAME_Y;
                     }
@@ -975,7 +975,7 @@ public class TallyActivity extends Activity {
                     while(start<count) {
                         if(currentPage==null) {
                             pageNumber++;
-                            currentPage=startTallyPdfPage(pdf);
+                            currentPage=startTallyPdfPage(pdf,pageNumber);
                             canvas=currentPage.getCanvas();
                             currentY=TALLY_PDF_FIRST_NAME_Y;
                             pageHasPerson=false;
@@ -1009,8 +1009,9 @@ public class TallyActivity extends Activity {
         }
     }
 
-    PdfDocument.Page startTallyPdfPage(PdfDocument pdf) {
-        PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT,1).create());
+    PdfDocument.Page startTallyPdfPage(PdfDocument pdf,int pageNumber) {
+        PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(
+                TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT,pageNumber).create());
         page.getCanvas().drawColor(Color.WHITE);
         return page;
     }
