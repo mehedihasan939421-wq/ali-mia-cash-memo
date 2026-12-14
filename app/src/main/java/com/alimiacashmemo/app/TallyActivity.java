@@ -61,6 +61,8 @@ public class TallyActivity extends Activity {
     static final int PAPER=0xfff1f5f3, MUTED=0xff657873, BORDER=0xffcbd8d3;
     static final int PDF_SAVE=741;
     static final String STORE_FORMAT="electric-hisab-tally";
+    static final float TALLY_SERIAL_WEIGHT=0.7f, TALLY_DATE_WEIGHT=1.45f;
+    static final float TALLY_AMOUNT_WEIGHT=0.8f, TALLY_SIGNATURE_WEIGHT=1.15f;
     static final int SIGNATURE_WIDTH=900, SIGNATURE_HEIGHT=260;
     static final int TALLY_PDF_WIDTH=595, TALLY_PDF_HEIGHT=842;
     static final int TALLY_PDF_LEFT=36, TALLY_PDF_COL1=122, TALLY_PDF_COL2=302, TALLY_PDF_COL3=407, TALLY_PDF_RIGHT=559;
@@ -167,7 +169,8 @@ public class TallyActivity extends Activity {
                 float amountWidth=firstAmountCell.getPaint().measureText(firstAmount);
                 amountStart=firstAmountCell.getLeft()+(firstAmountCell.getWidth()-amountWidth)/2f;
             } else {
-                amountStart=table.getWidth()*(0.6f+1.45f)/4f;
+                amountStart=table.getWidth()*(TALLY_SERIAL_WEIGHT+TALLY_DATE_WEIGHT+TALLY_AMOUNT_WEIGHT/2f)
+                        /(TALLY_SERIAL_WEIGHT+TALLY_DATE_WEIGHT+TALLY_AMOUNT_WEIGHT+TALLY_SIGNATURE_WEIGHT);
             }
             float labelWidth=total.getPaint().measureText("সর্বমোট: ");
             int leftPadding=Math.max(0,Math.round(amountStart-labelWidth));
@@ -556,10 +559,10 @@ public class TallyActivity extends Activity {
             tableParams.topMargin=dp(14);
             item.addView(table,tableParams);
             LinearLayout header=horizontal();
-            header.addView(tableCell("নং",0.6f,Color.WHITE,Color.BLACK,15,true));
-            header.addView(tableCell("তারিখ",1.45f,Color.WHITE,Color.BLACK,15,true));
-            header.addView(tableCell("টাকা",0.8f,Color.WHITE,Color.BLACK,15,true));
-            header.addView(tableCell("স্বাক্ষর",1.15f,Color.WHITE,Color.BLACK,15,true));
+            header.addView(tableCell("নং",TALLY_SERIAL_WEIGHT,Color.WHITE,Color.BLACK,15,true));
+            header.addView(tableCell("তারিখ",TALLY_DATE_WEIGHT,Color.WHITE,Color.BLACK,15,true));
+            header.addView(tableCell("টাকা",TALLY_AMOUNT_WEIGHT,Color.WHITE,Color.BLACK,15,true));
+            header.addView(tableCell("স্বাক্ষর",TALLY_SIGNATURE_WEIGHT,Color.WHITE,Color.BLACK,15,true));
             table.addView(header);
 
             JSONArray entries=person.optJSONArray("entries");
@@ -572,23 +575,23 @@ public class TallyActivity extends Activity {
             TextView firstAmountCell=null;
             if(ordered.isEmpty()) {
                 LinearLayout emptyRow=horizontal();
-                emptyRow.addView(tableCell("—",0.6f,Color.WHITE,Color.BLACK,14,false));
-                emptyRow.addView(tableCell("এখনো টাকা যোগ হয়নি",1.45f,Color.WHITE,MUTED,13,false));
-                TextView amountCell=tableCell("—",0.8f,Color.WHITE,Color.BLACK,14,false);
+                emptyRow.addView(tableCell("—",TALLY_SERIAL_WEIGHT,Color.WHITE,Color.BLACK,14,false));
+                emptyRow.addView(tableCell("এখনো টাকা যোগ হয়নি",TALLY_DATE_WEIGHT,Color.WHITE,MUTED,13,false));
+                TextView amountCell=tableCell("—",TALLY_AMOUNT_WEIGHT,Color.WHITE,Color.BLACK,14,false);
                 emptyRow.addView(amountCell);
                 firstAmountCell=amountCell;
-                emptyRow.addView(signatureCell("",1.15f,58));
+                emptyRow.addView(signatureCell("",TALLY_SIGNATURE_WEIGHT,58));
                 table.addView(emptyRow);
             } else {
                 for(int i=0;i<ordered.size();i++) {
                     JSONObject entry=ordered.get(i);
                     LinearLayout row=horizontal();
-                    row.addView(tableCell(bn(""+(i+1)),0.7f,Color.WHITE,Color.BLACK,15,false));
-                    row.addView(dateCell(bn(entry.optString("date")),1.45f,14));
-                    TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.8f,Color.WHITE,Color.BLACK,15,true);
+                    row.addView(tableCell(bn(""+(i+1)),TALLY_SERIAL_WEIGHT,Color.WHITE,Color.BLACK,15,false));
+                    row.addView(dateCell(bn(entry.optString("date")),TALLY_DATE_WEIGHT,14));
+                    TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),TALLY_AMOUNT_WEIGHT,Color.WHITE,Color.BLACK,15,true);
                     row.addView(amountCell);
                     if(firstAmountCell==null)firstAmountCell=amountCell;
-                    row.addView(signatureCell(entry.optString("signature",""),1.15f,58));
+                    row.addView(signatureCell(entry.optString("signature",""),TALLY_SIGNATURE_WEIGHT,58));
                     row.setOnClickListener(view->showEntryMenu(row,personId,entry));
                     table.addView(row);
                 }
@@ -688,10 +691,10 @@ public class TallyActivity extends Activity {
         ledger.addView(table,tableParams);
 
         LinearLayout header=horizontal();
-        header.addView(tableCell("নং",0.7f,Color.WHITE,Color.BLACK,16,true));
-        header.addView(tableCell("তারিখ",1.25f,Color.WHITE,Color.BLACK,16,true));
-        header.addView(tableCell("টাকা",0.9f,Color.WHITE,Color.BLACK,16,true));
-        header.addView(tableCell("স্বাক্ষর",1.15f,Color.WHITE,Color.BLACK,16,true));
+        header.addView(tableCell("নং",TALLY_SERIAL_WEIGHT,Color.WHITE,Color.BLACK,16,true));
+        header.addView(tableCell("তারিখ",TALLY_DATE_WEIGHT,Color.WHITE,Color.BLACK,16,true));
+        header.addView(tableCell("টাকা",TALLY_AMOUNT_WEIGHT,Color.WHITE,Color.BLACK,16,true));
+        header.addView(tableCell("স্বাক্ষর",TALLY_SIGNATURE_WEIGHT,Color.WHITE,Color.BLACK,16,true));
         table.addView(header);
 
         JSONArray entries=person.optJSONArray("entries");
@@ -704,23 +707,23 @@ public class TallyActivity extends Activity {
         TextView firstAmountCell=null;
         if(ordered.isEmpty()) {
             LinearLayout emptyRow=horizontal();
-            emptyRow.addView(tableCell("—",0.7f,Color.WHITE,Color.BLACK,15,false));
-            emptyRow.addView(tableCell("এখনো টাকা যোগ হয়নি",1.25f,Color.WHITE,MUTED,14,false));
-            TextView amountCell=tableCell("—",0.9f,Color.WHITE,Color.BLACK,15,false);
+            emptyRow.addView(tableCell("—",TALLY_SERIAL_WEIGHT,Color.WHITE,Color.BLACK,15,false));
+            emptyRow.addView(tableCell("এখনো টাকা যোগ হয়নি",TALLY_DATE_WEIGHT,Color.WHITE,MUTED,14,false));
+            TextView amountCell=tableCell("—",TALLY_AMOUNT_WEIGHT,Color.WHITE,Color.BLACK,15,false);
             emptyRow.addView(amountCell);
             firstAmountCell=amountCell;
-            emptyRow.addView(signatureCell("",1.15f,58));
+            emptyRow.addView(signatureCell("",TALLY_SIGNATURE_WEIGHT,58));
             table.addView(emptyRow);
         } else {
             for(int i=0;i<ordered.size();i++) {
                 JSONObject entry=ordered.get(i);
                 LinearLayout row=horizontal();
-                row.addView(tableCell(bn(""+(i+1)),0.7f,Color.WHITE,Color.BLACK,16,false));
-                row.addView(dateCell(bn(entry.optString("date")),1.45f,14));
-                TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.8f,Color.WHITE,Color.BLACK,16,true);
+                row.addView(tableCell(bn(""+(i+1)),TALLY_SERIAL_WEIGHT,Color.WHITE,Color.BLACK,16,false));
+                row.addView(dateCell(bn(entry.optString("date")),TALLY_DATE_WEIGHT,14));
+                TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),TALLY_AMOUNT_WEIGHT,Color.WHITE,Color.BLACK,16,true);
                 row.addView(amountCell);
                 if(firstAmountCell==null)firstAmountCell=amountCell;
-                row.addView(signatureCell(entry.optString("signature",""),1.15f,58));
+                row.addView(signatureCell(entry.optString("signature",""),TALLY_SIGNATURE_WEIGHT,58));
                 row.setContentDescription("টাকার তথ্য সম্পাদনা বা মুছতে চাপ দিন");
                 row.setOnClickListener(view->showEntryMenu(row,personId,entry));
                 table.addView(row);

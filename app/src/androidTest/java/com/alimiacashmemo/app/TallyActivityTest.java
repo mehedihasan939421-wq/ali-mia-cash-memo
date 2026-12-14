@@ -99,6 +99,15 @@ public class TallyActivityTest {
         assertEquals("সর্বমোট: ৯০০টাকা",TallyActivity.formatGrandTotal(new BigDecimal("900")));
     }
 
+    @Test public void testTallyTableUsesOneSharedWidthForEveryColumn() {
+        assertEquals(0.7f,TallyActivity.TALLY_SERIAL_WEIGHT,0.001f);
+        assertEquals(1.45f,TallyActivity.TALLY_DATE_WEIGHT,0.001f);
+        assertEquals(0.8f,TallyActivity.TALLY_AMOUNT_WEIGHT,0.001f);
+        assertEquals(1.15f,TallyActivity.TALLY_SIGNATURE_WEIGHT,0.001f);
+        assertEquals(4.1f,TallyActivity.TALLY_SERIAL_WEIGHT+TallyActivity.TALLY_DATE_WEIGHT
+                +TallyActivity.TALLY_AMOUNT_WEIGHT+TallyActivity.TALLY_SIGNATURE_WEIGHT,0.001f);
+    }
+
     @Test public void testPdfDateColumnIsWiderThanSerialColumnForFullDate() {
         assertEquals(180,TallyActivity.TALLY_PDF_COL2-TallyActivity.TALLY_PDF_COL1);
         assertTrue(TallyActivity.TALLY_PDF_COL2-TallyActivity.TALLY_PDF_COL1
