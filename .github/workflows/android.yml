@@ -104,7 +104,7 @@ jobs:
           grep -F 'TextView dateCell(String text,float weight,int size)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'cell.setSingleLine(true);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'cell.setHorizontallyScrolling(true);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
-          grep -F 'dateCell(bn(entry.optString("date")),1.45f,14)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'dateCell(bn(entry.optString("date")),TALLY_DATE_WEIGHT,14)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'TALLY_PDF_COL1=122, TALLY_PDF_COL2=302, TALLY_PDF_COL3=407' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'drawPdfCenteredTextFit(canvas,bn(entry.optString("date"))' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'new PdfDocument.PageInfo.Builder(TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
