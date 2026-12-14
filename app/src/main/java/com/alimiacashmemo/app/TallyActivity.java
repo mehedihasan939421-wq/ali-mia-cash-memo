@@ -581,9 +581,12 @@ public class TallyActivity extends Activity {
             }
 
             LinearLayout footer=horizontal();
-            footer.setGravity(Gravity.CENTER_VERTICAL);
+            footer.setGravity(Gravity.TOP);
+            footer.setBaselineAligned(false);
             LinearLayout signatureBox=vertical();
-            signatureBox.addView(label("ব্যক্তির স্বাক্ষর।",14,Color.BLACK,true));
+            TextView signatureLabel=label("ব্যক্তির স্বাক্ষর।",14,Color.BLACK,true);
+            signatureLabel.setIncludeFontPadding(false);
+            signatureBox.addView(signatureLabel);
             Bitmap signatureBitmap=decodeSignature(personSignature(person));
             if(signatureBitmap!=null) {
                 ImageView signatureImage=new ImageView(this);
@@ -599,11 +602,12 @@ public class TallyActivity extends Activity {
             }
             footer.addView(signatureBox,new LinearLayout.LayoutParams(0,-2,1.15f));
             TextView total=label(formatGrandTotal(sumEntries(entries)),14,Color.BLACK,true);
-            total.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+            total.setGravity(Gravity.END|Gravity.TOP);
+            total.setIncludeFontPadding(false);
             total.setSingleLine(true);
-            footer.addView(total,new LinearLayout.LayoutParams(0,dp(62),1f));
+            footer.addView(total,new LinearLayout.LayoutParams(0,-2,1f));
             LinearLayout.LayoutParams footerParams=new LinearLayout.LayoutParams(-1,-2);
-            footerParams.topMargin=dp(12);
+            footerParams.topMargin=0;
             item.addView(footer,footerParams);
         }
     }
@@ -750,9 +754,12 @@ public class TallyActivity extends Activity {
 
         // Signature at bottom-left and total at bottom-right, as in the sample.
         LinearLayout footer=horizontal();
-        footer.setGravity(Gravity.CENTER_VERTICAL);
+        footer.setGravity(Gravity.TOP);
+        footer.setBaselineAligned(false);
         LinearLayout signatureBox=vertical();
-        signatureBox.addView(label("ব্যক্তির স্বাক্ষর।",15,Color.BLACK,true));
+        TextView signatureLabel=label("ব্যক্তির স্বাক্ষর।",14,Color.BLACK,true);
+        signatureLabel.setIncludeFontPadding(false);
+        signatureBox.addView(signatureLabel);
         String signature=personSignature(person);
         Bitmap signatureBitmap=signature.isEmpty()?null:decodeSignature(signature);
         if(signatureBitmap!=null) {
@@ -772,11 +779,12 @@ public class TallyActivity extends Activity {
         footer.addView(signatureBox,new LinearLayout.LayoutParams(0,-2,1.15f));
 
         TextView total=label(formatGrandTotal(sumEntries(entries)),14,Color.BLACK,true);
-        total.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        total.setGravity(Gravity.END|Gravity.TOP);
+        total.setIncludeFontPadding(false);
         total.setSingleLine(true);
-        footer.addView(total,new LinearLayout.LayoutParams(0,dp(62),1f));
+        footer.addView(total,new LinearLayout.LayoutParams(0,-2,1f));
         LinearLayout.LayoutParams footerParams=new LinearLayout.LayoutParams(-1,-2);
-        footerParams.topMargin=dp(14);
+        footerParams.topMargin=0;
         ledger.addView(footer,footerParams);
     }
 
@@ -973,7 +981,7 @@ public class TallyActivity extends Activity {
     }
 
     static int pdfFooterBaseline(int tableBottom) {
-        return tableBottom+34;
+        return tableBottom+19;
     }
 
     static float pdfMoneyColumnCenter() {

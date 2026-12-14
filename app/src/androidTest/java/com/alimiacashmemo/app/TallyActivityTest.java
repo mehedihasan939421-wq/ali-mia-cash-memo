@@ -95,9 +95,9 @@ public class TallyActivityTest {
 
     @Test public void testPdfFooterFollowsTheEndOfTheTable() {
         // Header ends at 180; two 42-point rows end at 266.
-        assertEquals(300,TallyActivity.pdfFooterBaseline(266));
+        assertEquals(285,TallyActivity.pdfFooterBaseline(266));
         // Twelve rows end at 686; footer remains within the A4 portrait page.
-        assertEquals(720,TallyActivity.pdfFooterBaseline(686));
+        assertEquals(705,TallyActivity.pdfFooterBaseline(686));
         assertTrue(TallyActivity.pdfFooterBaseline(686)+62< TallyActivity.TALLY_PDF_HEIGHT);
     }
 
