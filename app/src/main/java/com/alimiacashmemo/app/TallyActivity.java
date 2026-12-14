@@ -151,6 +151,24 @@ public class TallyActivity extends Activity {
         return cell;
     }
 
+    void alignGrandTotalAmountToFirstCell(LinearLayout table,TextView total,TextView firstAmountCell) {
+        total.setGravity(Gravity.START|Gravity.TOP);
+        Runnable align=()->{
+            float amountStart;
+            if(firstAmountCell!=null&&firstAmountCell.getWidth()>0) {
+                String firstAmount=firstAmountCell.getText()==null?"":firstAmountCell.getText().toString();
+                float amountWidth=firstAmountCell.getPaint().measureText(firstAmount);
+                amountStart=firstAmountCell.getLeft()+(firstAmountCell.getWidth()-amountWidth)/2f;
+            } else {
+                amountStart=table.getWidth()*(0.7f+1.25f)/4f;
+            }
+            float labelWidth=total.getPaint().measureText("সর্বমোট: ");
+            int leftPadding=Math.max(0,Math.round(amountStart-labelWidth));
+            total.setPadding(leftPadding,total.getPaddingTop(),total.getPaddingRight(),total.getPaddingBottom());
+        };
+        table.post(align);
+    }
+
     LinearLayout signatureCell(String encoded,float weight,int height) {
         LinearLayout cell=vertical();
         cell.setGravity(Gravity.CENTER);
@@ -544,11 +562,14 @@ public class TallyActivity extends Activity {
                 if(entry!=null)ordered.add(entry);
             }
             Collections.sort(ordered,(a,b)->Long.compare(a.optLong("created"),b.optLong("created")));
+            TextView firstAmountCell=null;
             if(ordered.isEmpty()) {
                 LinearLayout emptyRow=horizontal();
                 emptyRow.addView(tableCell("—",0.7f,Color.WHITE,Color.BLACK,14,false));
                 emptyRow.addView(tableCell("এখনো টাকা যোগ হয়নি",1.25f,Color.WHITE,MUTED,13,false));
-                emptyRow.addView(tableCell("—",0.9f,Color.WHITE,Color.BLACK,14,false));
+                TextView amountCell=tableCell("—",0.9f,Color.WHITE,Color.BLACK,14,false);
+                emptyRow.addView(amountCell);
+                firstAmountCell=amountCell;
                 emptyRow.addView(signatureCell("",1.15f,58));
                 table.addView(emptyRow);
             } else {
@@ -557,7 +578,9 @@ public class TallyActivity extends Activity {
                     LinearLayout row=horizontal();
                     row.addView(tableCell(bn(""+(i+1)),0.7f,Color.WHITE,Color.BLACK,15,false));
                     row.addView(tableCell(bn(entry.optString("date")),1.25f,Color.WHITE,Color.BLACK,15,false));
-                    row.addView(tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.9f,Color.WHITE,Color.BLACK,15,true));
+                    TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.9f,Color.WHITE,Color.BLACK,15,true);
+                    row.addView(amountCell);
+                    if(firstAmountCell==null)firstAmountCell=amountCell;
                     row.addView(signatureCell(entry.optString("signature",""),1.15f,58));
                     row.setOnClickListener(view->showEntryMenu(row,personId,entry));
                     table.addView(row);
@@ -565,12 +588,12 @@ public class TallyActivity extends Activity {
             }
 
             TextView total=label(formatGrandTotal(sumEntries(entries)),14,Color.BLACK,true);
-            total.setGravity(Gravity.END|Gravity.TOP);
             total.setIncludeFontPadding(false);
             total.setSingleLine(true);
             LinearLayout.LayoutParams footerParams=new LinearLayout.LayoutParams(-1,-2);
             footerParams.topMargin=0;
             item.addView(total,footerParams);
+            alignGrandTotalAmountToFirstCell(table,total,firstAmountCell);
         }
     }
 
@@ -671,11 +694,14 @@ public class TallyActivity extends Activity {
             if(entry!=null)ordered.add(entry);
         }
         Collections.sort(ordered,(a,b)->Long.compare(a.optLong("created"),b.optLong("created")));
+        TextView firstAmountCell=null;
         if(ordered.isEmpty()) {
             LinearLayout emptyRow=horizontal();
             emptyRow.addView(tableCell("—",0.7f,Color.WHITE,Color.BLACK,15,false));
             emptyRow.addView(tableCell("এখনো টাকা যোগ হয়নি",1.25f,Color.WHITE,MUTED,14,false));
-            emptyRow.addView(tableCell("—",0.9f,Color.WHITE,Color.BLACK,15,false));
+            TextView amountCell=tableCell("—",0.9f,Color.WHITE,Color.BLACK,15,false);
+            emptyRow.addView(amountCell);
+            firstAmountCell=amountCell;
             emptyRow.addView(signatureCell("",1.15f,58));
             table.addView(emptyRow);
         } else {
@@ -684,7 +710,9 @@ public class TallyActivity extends Activity {
                 LinearLayout row=horizontal();
                 row.addView(tableCell(bn(""+(i+1)),0.7f,Color.WHITE,Color.BLACK,16,false));
                 row.addView(tableCell(bn(entry.optString("date")),1.25f,Color.WHITE,Color.BLACK,16,false));
-                row.addView(tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.9f,Color.WHITE,Color.BLACK,16,true));
+                TextView amountCell=tableCell(moneySuffix(parseMoney(entry.optString("amount"))),0.9f,Color.WHITE,Color.BLACK,16,true);
+                row.addView(amountCell);
+                if(firstAmountCell==null)firstAmountCell=amountCell;
                 row.addView(signatureCell(entry.optString("signature",""),1.15f,58));
                 row.setContentDescription("টাকার তথ্য সম্পাদনা বা মুছতে চাপ দিন");
                 row.setOnClickListener(view->showEntryMenu(row,personId,entry));
@@ -693,12 +721,12 @@ public class TallyActivity extends Activity {
         }
 
         TextView total=label(formatGrandTotal(sumEntries(entries)),14,Color.BLACK,true);
-        total.setGravity(Gravity.END|Gravity.TOP);
         total.setIncludeFontPadding(false);
         total.setSingleLine(true);
         LinearLayout.LayoutParams footerParams=new LinearLayout.LayoutParams(-1,-2);
         footerParams.topMargin=0;
         ledger.addView(total,footerParams);
+        alignGrandTotalAmountToFirstCell(table,total,firstAmountCell);
     }
 
     void confirmDeleteEntry(String personId,JSONObject entry) {
@@ -878,6 +906,8 @@ public class TallyActivity extends Activity {
                 JSONArray entries=person.optJSONArray("entries");
                 int count=entries==null?0:entries.length();
                 int chunks=Math.max(1,(count+rowsPerPage-1)/rowsPerPage);
+                JSONObject firstEntry=count==0?null:entries.optJSONObject(0);
+                String firstAmountText=firstEntry==null?"—":moneySuffix(parseMoney(firstEntry.optString("amount")));
                 for(int chunk=0;chunk<chunks;chunk++) {
                     PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT,pageNumber++).create());
                     Canvas canvas=page.getCanvas();
@@ -901,7 +931,7 @@ public class TallyActivity extends Activity {
                     int tableBottom=count==0?240:y;
                     int footerBaseline=pdfFooterBaseline(tableBottom);
                     if(chunk==chunks-1) {
-                        drawPdfGrandTotal(canvas,sumEntries(entries),footerBaseline);
+                        drawPdfGrandTotal(canvas,sumEntries(entries),footerBaseline,firstAmountText);
                     } else {
                         drawPdfCenteredText(canvas,"চলমান…",pdfMoneyColumnCenter(),footerBaseline,14,Color.BLACK,false);
                     }
@@ -940,19 +970,25 @@ public class TallyActivity extends Activity {
         return (TALLY_PDF_COL2+TALLY_PDF_COL3)/2f;
     }
 
-    static float pdfGrandTotalRightEdge(float amountWidth) {
-        return pdfMoneyColumnCenter()+amountWidth/2f;
+    static float pdfGrandTotalAmountStart(float firstAmountWidth) {
+        return pdfMoneyColumnCenter()-firstAmountWidth/2f;
     }
 
-    void drawPdfGrandTotal(Canvas canvas,BigDecimal amount,float baseline) {
+    void drawPdfGrandTotal(Canvas canvas,BigDecimal amount,float baseline,String firstAmountText) {
         String amountText=formatMoneyTaka(amount);
         String totalText="সর্বমোট: "+amountText;
+        Paint firstAmountPaint=paint(Color.BLACK,1f);
+        firstAmountPaint.setTextSize(16);
+        firstAmountPaint.setTypeface(boldFont);
+        float firstAmountWidth=firstAmountPaint.measureText(firstAmountText==null?"—":firstAmountText);
+        float amountStart=pdfGrandTotalAmountStart(firstAmountWidth);
+
         Paint totalPaint=paint(Color.BLACK,1f);
         totalPaint.setTextSize(17);
         totalPaint.setTypeface(boldFont);
-        totalPaint.setTextAlign(Paint.Align.RIGHT);
-        float amountWidth=totalPaint.measureText(amountText);
-        canvas.drawText(totalText,pdfGrandTotalRightEdge(amountWidth),baseline,totalPaint);
+        totalPaint.setTextAlign(Paint.Align.LEFT);
+        float labelWidth=totalPaint.measureText("সর্বমোট: ");
+        canvas.drawText(totalText,amountStart-labelWidth,baseline,totalPaint);
     }
 
     void drawPdfCenteredText(Canvas canvas,String text,float x,float y,float size,int color,boolean bold) {

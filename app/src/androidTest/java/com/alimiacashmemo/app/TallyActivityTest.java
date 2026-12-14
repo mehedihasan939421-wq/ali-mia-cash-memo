@@ -99,12 +99,12 @@ public class TallyActivityTest {
         assertEquals("সর্বমোট: ৯০০টাকা",TallyActivity.formatGrandTotal(new BigDecimal("900")));
     }
 
-    @Test public void testPdfGrandTotalTextSitsBesideAmountAndKeepsAmountAligned() {
+    @Test public void testPdfGrandTotalAmountStartsAtFirstAmountCellDigit() {
         float moneyCenter=TallyActivity.pdfMoneyColumnCenter();
         assertEquals((TallyActivity.TALLY_PDF_COL2+TallyActivity.TALLY_PDF_COL3)/2f,
                 moneyCenter,0.01f);
-        // The amount segment remains centered under the money column when the label is joined to its left.
-        assertEquals(moneyCenter+50f,TallyActivity.pdfGrandTotalRightEdge(100f),0.01f);
+        // Grand-total amount starts exactly where the first money-cell value starts.
+        assertEquals(moneyCenter-40f,TallyActivity.pdfGrandTotalAmountStart(80f),0.01f);
         assertEquals("সর্বমোট: ৫০০টাকা",TallyActivity.formatGrandTotal(new java.math.BigDecimal("500")));
     }
 
