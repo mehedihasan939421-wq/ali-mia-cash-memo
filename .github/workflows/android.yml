@@ -107,14 +107,15 @@ jobs:
           grep -F 'dateCell(bn(entry.optString("date")),TALLY_DATE_WEIGHT,14)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'TALLY_PDF_COL1=122, TALLY_PDF_COL2=302, TALLY_PDF_COL3=407' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'drawPdfCenteredTextFit(canvas,bn(entry.optString("date"))' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
-          grep -F 'new PdfDocument.PageInfo.Builder(TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT,pageNumber).create());' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'startTallyPdfPage(PdfDocument pdf,int pageNumber)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'void drawPdfSignature(Canvas canvas,String encoded,float left,float top,float right,float bottom)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'drawPdfSignature(canvas,signature,TALLY_PDF_COL3+6,y+5,TALLY_PDF_RIGHT-6,y+37);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'drawPdfCenteredText(canvas,"স্বাক্ষর",(TALLY_PDF_COL3+TALLY_PDF_RIGHT)/2f,y+27,17,Color.BLACK,true);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'return (TALLY_PDF_COL2+TALLY_PDF_COL3)/2f;' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'static float pdfGrandTotalAmountStart(float firstAmountWidth)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'alignGrandTotalAmountToFirstCell(table,total,firstAmountCell);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
-          grep -F 'drawPdfGrandTotal(canvas,sumEntries(entries),footerBaseline,firstAmountText);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'drawPdfGrandTotal(canvas,personTotal,footerBaseline,firstAmountText);' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'formatGrandTotal(sumEntries(entries))' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'static int pdfFooterBaseline(int tableBottom)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'return tableBottom+19;' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
