@@ -163,8 +163,9 @@ jobs:
           grep -F 'productArtwork(c,pageFooter);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'footerArtwork(c,pageFooter+PngPagePlanner.PRODUCT_ARTWORK_HEIGHT);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'static final int PAGE_HEIGHT=1493;' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
-          grep -F 'Fill the final page from the end first' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
+          grep -F 'Fill each page from the beginning in list order' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
           grep -F 'longListIsSplitWithoutSkippingOrDuplicatingRows' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
+          grep -F 'java.util.ArrayList<File> pngPages = main.makePngPages();' app/src/androidTest/java/com/alimiacashmemo/app/StartupSmokeTest.java
           grep -F "versionCode 89; versionName '4.61'" app/build.gradle
       - name: Verify PDF-only header colors and unchanged PNG colors
         run: |

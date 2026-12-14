@@ -27,8 +27,8 @@ public class PngPagePlannerTest {
     @Test public void listJustOverFinalCapacityMovesOnlyOverflowToPreviousPage()throws Exception{
         ArrayList<int[]> pages=PngPagePlanner.plan(rows(10,54),552,66);
         assertEquals(2,pages.size());
-        assertArrayEquals(new int[]{0,1},pages.get(0));
-        assertArrayEquals(new int[]{1,10},pages.get(1));
+        assertArrayEquals(new int[]{0,9},pages.get(0));
+        assertArrayEquals(new int[]{9,10},pages.get(1));
     }
 
     @Test public void longListIsSplitWithoutSkippingOrDuplicatingRows()throws Exception{

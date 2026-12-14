@@ -32,30 +32,25 @@ final class PngPagePlanner {
             return pages;
         }
 
-        // Fill the final page from the end first, reserving its bottom finishing artwork.
-        int finalStart=rowHeights.length;
-        long finalUsed=0;
-        while(finalStart>0&&finalUsed+rowHeights[finalStart-1]<=finalCapacity){
-            finalUsed+=rowHeights[finalStart-1];
-            finalStart--;
-        }
-        if(finalStart==rowHeights.length)
-            throw new IOException("A product row is too tall for the final PNG page");
-
-        // Fill earlier pages to their available height; every row remains intact.
+        // Fill each page from the beginning in list order, reserving the last page's finishing area.
         int start=0;
-        while(start<finalStart){
+        long remainingHeight=totalHeight;
+        while(remainingHeight>finalCapacity){
             int end=start;
             long used=0;
-            while(end<finalStart&&used+rowHeights[end]<=normalCapacity){
+            // Keep at least one complete product row for the final page.
+            while(end<rowHeights.length-1&&used+rowHeights[end]<=normalCapacity){
                 used+=rowHeights[end];
                 end++;
             }
             if(end==start)throw new IOException("A product row is too tall for an A4 PNG page");
             pages.add(new int[]{start,end});
             start=end;
+            remainingHeight-=used;
         }
-        pages.add(new int[]{finalStart,rowHeights.length});
+        if(remainingHeight>finalCapacity)
+            throw new IOException("Final PNG page would clip product rows");
+        pages.add(new int[]{start,rowHeights.length});
         return pages;
     }
 }

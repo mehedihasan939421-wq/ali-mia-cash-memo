@@ -645,16 +645,19 @@ public class StartupSmokeTest {
             row.put("amount", "10");
         }
 
-        File png = main.makePng();
-        assertTrue("HD PNG file must be created", png.isFile() && png.length() > 0);
-        BitmapFactory.Options bounds = new BitmapFactory.Options();
-        bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeFile(png.getAbsolutePath(), bounds);
-        assertEquals("Normal long-list PNG should render at 3x width", 3168, bounds.outWidth);
-        assertTrue("Long-list PNG must retain high-resolution height", bounds.outHeight > 9000);
-        assertTrue("HD PNG must stay within the safe bitmap height", bounds.outHeight <= 30000);
+        java.util.ArrayList<File> pngPages = main.makePngPages();
+        assertTrue("Long product list must split into multiple PNG pages", pngPages.size() > 1);
+        assertTrue("PNG page count must not exceed the number of selected products", pngPages.size() <= 56);
+        for (File png : pngPages) {
+            assertTrue("Every HD PNG page must be created", png.isFile() && png.length() > 0);
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(png.getAbsolutePath(), bounds);
+            assertEquals("Every PNG page must use A4 300-DPI width", 2480, bounds.outWidth);
+            assertEquals("Every PNG page must use A4 300-DPI height", 3508, bounds.outHeight);
+            assertTrue("Every temporary HD PNG must be removable", png.delete());
+        }
         assertTrue("PNG must preserve all selected rows", rows.length() >= 56);
-        assertTrue("Temporary HD PNG must be removable after verification", png.delete());
         InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 }
