@@ -941,12 +941,14 @@ public class TallyActivity extends Activity {
                     }
                     if(count==0)drawPdfCenteredText(canvas,"এখনো টাকা যোগ করা হয়নি",TALLY_PDF_WIDTH/2f,230,17,Color.BLACK,false);
 
+                    int tableBottom=count==0?240:y;
+                    int footerBaseline=pdfFooterBaseline(tableBottom);
                     if(chunk==chunks-1) {
-                        drawPdfText(canvas,"ব্যক্তির স্বাক্ষর।",TALLY_PDF_LEFT,750,16,Color.BLACK,true,false);
-                        drawPdfSignature(canvas,personSignature(person),TALLY_PDF_LEFT,756,220,808);
-                        drawPdfText(canvas,formatGrandTotal(sumEntries(entries)),TALLY_PDF_RIGHT,750,17,Color.BLACK,true,true);
+                        drawPdfText(canvas,"ব্যক্তির স্বাক্ষর।",TALLY_PDF_LEFT,footerBaseline,16,Color.BLACK,true,false);
+                        drawPdfSignature(canvas,personSignature(person),TALLY_PDF_LEFT,footerBaseline+8,220,footerBaseline+62);
+                        drawPdfText(canvas,formatGrandTotal(sumEntries(entries)),TALLY_PDF_RIGHT,footerBaseline,17,Color.BLACK,true,true);
                     } else {
-                        drawPdfText(canvas,"চলমান…",TALLY_PDF_RIGHT,750,14,Color.BLACK,false,true);
+                        drawPdfText(canvas,"চলমান…",TALLY_PDF_RIGHT,footerBaseline,14,Color.BLACK,false,true);
                     }
                     drawPdfText(canvas,"পৃষ্ঠা "+pageNumber,TALLY_PDF_LEFT,827,11,Color.BLACK,false,false);
                     pdf.finishPage(page);
@@ -968,6 +970,10 @@ public class TallyActivity extends Activity {
         signaturePaint.setFilterBitmap(true);
         canvas.drawBitmap(bitmap,null,new RectF(left,top,right,bottom),signaturePaint);
         bitmap.recycle();
+    }
+
+    static int pdfFooterBaseline(int tableBottom) {
+        return tableBottom+34;
     }
 
     void drawPdfCenteredText(Canvas canvas,String text,float x,float y,float size,int color,boolean bold) {
