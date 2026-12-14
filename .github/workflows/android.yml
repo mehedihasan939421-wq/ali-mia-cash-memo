@@ -118,6 +118,17 @@ jobs:
           grep -F 'formatGrandTotal(sumEntries(entries))' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'static int pdfFooterBaseline(int tableBottom)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           grep -F 'return tableBottom+19;' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'TALLY_PDF_CONTENT_BOTTOM=790' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'static int pdfPersonFooterBaseline(int nameBaseline,int entryCount)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'static boolean pdfPersonBlockFits(int nameBaseline,int entryCount)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'static int pdfPersonRowsPerPage()' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'static int pdfPersonNextTop(int footerBaseline)' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'void drawPdfPersonBlock(Canvas canvas,JSONObject person,JSONArray entries,int start,int end,int nameBaseline,' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'drawPdfText(canvas,"নাম: "+person.optString("name"),TALLY_PDF_LEFT,nameBaseline' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'drawPdfText(canvas,"গ্রাম: "+person.optString("village"),TALLY_PDF_LEFT,nameBaseline+TALLY_PDF_VILLAGE_OFFSET' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
+          grep -F 'testPdfPacksMultiplePeopleWhenTheirFullBlocksFit' app/src/androidTest/java/com/alimiacashmemo/app/TallyActivityTest.java
+          grep -F 'testPdfMovesWholePersonToNextPageWhenRemainingSpaceIsInsufficient' app/src/androidTest/java/com/alimiacashmemo/app/TallyActivityTest.java
+          grep -F 'testPdfLongPersonUsesNamedContinuationPages' app/src/androidTest/java/com/alimiacashmemo/app/TallyActivityTest.java
           if grep -E 'personSignature|migrateLegacySignatures|একবার স্বাক্ষর|ব্যক্তির স্বাক্ষর' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java; then exit 1; fi
           ! grep -F 'TALLY_PDF_LEFT,750' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           ! grep -F 'new PdfDocument.PageInfo.Builder(842,595' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
@@ -133,7 +144,7 @@ jobs:
           grep -F 'drawShopTitle(c,Color.WHITE);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"ঠিকানা: "+memo.optString("address"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F "versionCode 85; versionName '4.57'" app/build.gradle
+          grep -F "versionCode 86; versionName '4.58'" app/build.gradle
       - run: gradle --no-daemon :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -173,12 +184,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.57-debug
+          name: Electric-Hisab-APK-4.58-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.57-release
+          name: Electric-Hisab-APK-4.58-release
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
       - name: Publish downloadable APK
@@ -188,13 +199,13 @@ jobs:
           RELEASE_APK=app/build/outputs/apk/release/app-release.apk
           if [ -s "$RELEASE_APK" ]; then
             cp "$RELEASE_APK" Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.57-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.57 — Release APK"
+            TAG="electric-hisab-v4.58-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.58 — Release APK"
             NOTES="Signed release APK. Package name: com.alimiacashmemo.ap2."
           else
             cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.57-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.57 — পরীক্ষামূলক APK"
+            TAG="electric-hisab-v4.58-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.58 — পরীক্ষামূলক APK"
             NOTES="Debug-signed testing APK. It can be installed as a fresh app. A later APK built on another runner may need uninstall/reinstall because no permanent signing secrets were configured. Test the app before using it for important records."
           fi
           gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest

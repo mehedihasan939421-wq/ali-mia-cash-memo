@@ -133,6 +133,29 @@ public class TallyActivityTest {
         assertTrue(TallyActivity.pdfFooterBaseline(686)+24< TallyActivity.TALLY_PDF_HEIGHT);
     }
 
+    @Test public void testPdfPacksMultiplePeopleWhenTheirFullBlocksFit() {
+        int firstFooter=TallyActivity.pdfPersonFooterBaseline(TallyActivity.TALLY_PDF_FIRST_NAME_Y,2);
+        assertEquals(285,firstFooter);
+        int secondTop=TallyActivity.pdfPersonNextTop(firstFooter);
+        assertEquals(329,secondTop);
+        assertTrue(TallyActivity.pdfPersonBlockFits(secondTop,3));
+    }
+
+    @Test public void testPdfMovesWholePersonToNextPageWhenRemainingSpaceIsInsufficient() {
+        int firstFooter=TallyActivity.pdfPersonFooterBaseline(TallyActivity.TALLY_PDF_FIRST_NAME_Y,8);
+        int remainingTop=TallyActivity.pdfPersonNextTop(firstFooter);
+        assertFalse(TallyActivity.pdfPersonBlockFits(remainingTop,3));
+        assertTrue(TallyActivity.pdfPersonBlockFits(TallyActivity.TALLY_PDF_FIRST_NAME_Y,3));
+    }
+
+    @Test public void testPdfLongPersonUsesNamedContinuationPages() {
+        assertEquals(14,TallyActivity.pdfPersonRowsPerPage());
+        assertTrue(TallyActivity.pdfPersonBlockFits(TallyActivity.TALLY_PDF_FIRST_NAME_Y,
+                TallyActivity.pdfPersonRowsPerPage()));
+        assertFalse(TallyActivity.pdfPersonBlockFits(TallyActivity.TALLY_PDF_FIRST_NAME_Y,
+                TallyActivity.pdfPersonRowsPerPage()+1));
+    }
+
     @Test public void testPdfUsesA4PortraitPageDimensions() {
         assertEquals(595,TallyActivity.TALLY_PDF_WIDTH);
         assertEquals(842,TallyActivity.TALLY_PDF_HEIGHT);

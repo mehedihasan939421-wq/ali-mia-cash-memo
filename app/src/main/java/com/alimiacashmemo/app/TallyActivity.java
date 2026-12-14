@@ -67,6 +67,10 @@ public class TallyActivity extends Activity {
     static final int SIGNATURE_WIDTH=900, SIGNATURE_HEIGHT=260;
     static final int TALLY_PDF_WIDTH=595, TALLY_PDF_HEIGHT=842;
     static final int TALLY_PDF_LEFT=36, TALLY_PDF_COL1=122, TALLY_PDF_COL2=302, TALLY_PDF_COL3=407, TALLY_PDF_RIGHT=559;
+    static final int TALLY_PDF_FIRST_NAME_Y=68, TALLY_PDF_CONTENT_BOTTOM=790;
+    static final int TALLY_PDF_PERSON_GAP=44, TALLY_PDF_VILLAGE_OFFSET=35;
+    static final int TALLY_PDF_TABLE_OFFSET=72, TALLY_PDF_ENTRY_OFFSET=114;
+    static final int TALLY_PDF_EMPTY_MESSAGE_OFFSET=162, TALLY_PDF_EMPTY_BOTTOM_OFFSET=172;
 
     Typeface font, boldFont;
     JSONObject database;
@@ -915,61 +919,132 @@ public class TallyActivity extends Activity {
             if(person!=null&&(onlyPersonId==null||onlyPersonId.equals(person.optString("id"))))selected.add(person);
         }
         PdfDocument pdf=new PdfDocument();
-        int pageNumber=1;
+        int pageNumber=0;
+        PdfDocument.Page currentPage=null;
+        Canvas canvas=null;
+        int currentY=TALLY_PDF_FIRST_NAME_Y;
+        boolean pageHasPerson=false;
         try {
             if(selected.isEmpty()) {
-                PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT,pageNumber++).create());
-                Canvas canvas=page.getCanvas();
-                canvas.drawColor(Color.WHITE);
-                drawPdfCenteredText(canvas,"টালি হিসাব",TALLY_PDF_WIDTH/2f,70,28,Color.BLACK,true);
-                drawPdfCenteredText(canvas,"এখনো কোনো নাম যোগ করা হয়নি",TALLY_PDF_WIDTH/2f,180,20,Color.BLACK,false);
-                pdf.finishPage(page);
+                pageNumber++;
+                PdfDocument.Page emptyPage=startTallyPdfPage(pdf);
+                Canvas emptyCanvas=emptyPage.getCanvas();
+                drawPdfCenteredText(emptyCanvas,"টালি হিসাব",TALLY_PDF_WIDTH/2f,70,28,Color.BLACK,true);
+                drawPdfCenteredText(emptyCanvas,"এখনো কোনো নাম যোগ করা হয়নি",TALLY_PDF_WIDTH/2f,180,20,Color.BLACK,false);
+                finishTallyPdfPage(pdf,emptyPage,pageNumber);
             }
 
-            final int rowsPerPage=12;
+            final int rowsPerPage=pdfPersonRowsPerPage();
             for(JSONObject person:selected) {
                 JSONArray entries=person.optJSONArray("entries");
                 int count=entries==null?0:entries.length();
-                int chunks=Math.max(1,(count+rowsPerPage-1)/rowsPerPage);
                 JSONObject firstEntry=count==0?null:entries.optJSONObject(0);
                 String firstAmountText=firstEntry==null?"—":moneySuffix(parseMoney(firstEntry.optString("amount")));
-                for(int chunk=0;chunk<chunks;chunk++) {
-                    PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT,pageNumber++).create());
-                    Canvas canvas=page.getCanvas();
-                    canvas.drawColor(Color.WHITE);
+                BigDecimal personTotal=sumEntries(entries);
 
-                    drawPdfText(canvas,"নাম: "+person.optString("name"),TALLY_PDF_LEFT,68,21,Color.BLACK,true,false);
-                    drawPdfText(canvas,"গ্রাম: "+person.optString("village"),TALLY_PDF_LEFT,103,19,Color.BLACK,true,false);
-                    drawPdfTableHeader(canvas,140);
+                // A long ledger starts on a fresh page, then repeats the person's name on each continuation page.
+                if(count>rowsPerPage&&pageHasPerson) {
+                    finishTallyPdfPage(pdf,currentPage,pageNumber);
+                    currentPage=null;
+                    canvas=null;
+                    currentY=TALLY_PDF_FIRST_NAME_Y;
+                    pageHasPerson=false;
+                }
 
-                    int start=chunk*rowsPerPage;
-                    int end=Math.min(count,start+rowsPerPage);
-                    int y=182;
-                    for(int i=start;i<end;i++) {
-                        JSONObject entry=entries.optJSONObject(i);
-                        if(entry==null)continue;
-                        drawPdfEntry(canvas,i+1,entry,y);
-                        y+=42;
+                if(count<=rowsPerPage) {
+                    // Keep the person's name, village and complete table together when the remaining page is too short.
+                    if(pageHasPerson&&!pdfPersonBlockFits(currentY,count)) {
+                        finishTallyPdfPage(pdf,currentPage,pageNumber);
+                        currentPage=null;
+                        canvas=null;
+                        currentY=TALLY_PDF_FIRST_NAME_Y;
+                        pageHasPerson=false;
                     }
-                    if(count==0)drawPdfCenteredText(canvas,"এখনো টাকা যোগ করা হয়নি",TALLY_PDF_WIDTH/2f,230,17,Color.BLACK,false);
-
-                    int tableBottom=count==0?240:y;
-                    int footerBaseline=pdfFooterBaseline(tableBottom);
-                    if(chunk==chunks-1) {
-                        drawPdfGrandTotal(canvas,sumEntries(entries),footerBaseline,firstAmountText);
-                    } else {
-                        drawPdfCenteredText(canvas,"চলমান…",pdfMoneyColumnCenter(),footerBaseline,14,Color.BLACK,false);
+                    if(currentPage==null) {
+                        pageNumber++;
+                        currentPage=startTallyPdfPage(pdf);
+                        canvas=currentPage.getCanvas();
+                        currentY=TALLY_PDF_FIRST_NAME_Y;
                     }
-                    drawPdfText(canvas,"পৃষ্ঠা "+pageNumber,TALLY_PDF_LEFT,827,11,Color.BLACK,false,false);
-                    pdf.finishPage(page);
+                    int footerBaseline=pdfPersonFooterBaseline(currentY,count);
+                    drawPdfPersonBlock(canvas,person,entries,0,count,currentY,true,personTotal,firstAmountText);
+                    currentY=pdfPersonNextTop(footerBaseline);
+                    pageHasPerson=true;
+                } else {
+                    int start=0;
+                    while(start<count) {
+                        if(currentPage==null) {
+                            pageNumber++;
+                            currentPage=startTallyPdfPage(pdf);
+                            canvas=currentPage.getCanvas();
+                            currentY=TALLY_PDF_FIRST_NAME_Y;
+                            pageHasPerson=false;
+                        }
+                        int end=Math.min(count,start+rowsPerPage);
+                        int chunkRows=end-start;
+                        boolean finalChunk=end==count;
+                        int footerBaseline=pdfPersonFooterBaseline(currentY,chunkRows);
+                        drawPdfPersonBlock(canvas,person,entries,start,end,currentY,finalChunk,personTotal,firstAmountText);
+                        if(finalChunk) {
+                            currentY=pdfPersonNextTop(footerBaseline);
+                            pageHasPerson=true;
+                        } else {
+                            finishTallyPdfPage(pdf,currentPage,pageNumber);
+                            currentPage=null;
+                            canvas=null;
+                            currentY=TALLY_PDF_FIRST_NAME_Y;
+                            pageHasPerson=false;
+                        }
+                        start=end;
+                    }
                 }
             }
 
+            if(currentPage!=null)finishTallyPdfPage(pdf,currentPage,pageNumber);
             File output=new File(pdfDirectory(),"memo-tally-"+UUID.randomUUID()+".pdf");
             try(FileOutputStream stream=new FileOutputStream(output)){pdf.writeTo(stream);}
             return output;
         } finally {
             pdf.close();
+        }
+    }
+
+    PdfDocument.Page startTallyPdfPage(PdfDocument pdf) {
+        PdfDocument.Page page=pdf.startPage(new PdfDocument.PageInfo.Builder(TALLY_PDF_WIDTH,TALLY_PDF_HEIGHT,1).create());
+        page.getCanvas().drawColor(Color.WHITE);
+        return page;
+    }
+
+    void finishTallyPdfPage(PdfDocument pdf,PdfDocument.Page page,int pageNumber) {
+        drawPdfText(page.getCanvas(),"পৃষ্ঠা "+pageNumber,TALLY_PDF_LEFT,827,11,Color.BLACK,false,false);
+        pdf.finishPage(page);
+    }
+
+    void drawPdfPersonBlock(Canvas canvas,JSONObject person,JSONArray entries,int start,int end,int nameBaseline,
+                            boolean finalChunk,BigDecimal personTotal,String firstAmountText) {
+        drawPdfText(canvas,"নাম: "+person.optString("name"),TALLY_PDF_LEFT,nameBaseline,21,Color.BLACK,true,false);
+        drawPdfText(canvas,"গ্রাম: "+person.optString("village"),TALLY_PDF_LEFT,nameBaseline+TALLY_PDF_VILLAGE_OFFSET,19,Color.BLACK,true,false);
+        drawPdfTableHeader(canvas,nameBaseline+TALLY_PDF_TABLE_OFFSET);
+
+        int y=nameBaseline+TALLY_PDF_ENTRY_OFFSET;
+        for(int i=start;i<end;i++) {
+            JSONObject entry=entries==null?null:entries.optJSONObject(i);
+            if(entry!=null)drawPdfEntry(canvas,i+1,entry,y);
+            y+=42;
+        }
+        int tableBottom;
+        if(start==end) {
+            drawPdfCenteredText(canvas,"এখনো টাকা যোগ করা হয়নি",TALLY_PDF_WIDTH/2f,
+                    nameBaseline+TALLY_PDF_EMPTY_MESSAGE_OFFSET,17,Color.BLACK,false);
+            tableBottom=nameBaseline+TALLY_PDF_EMPTY_BOTTOM_OFFSET;
+        } else {
+            tableBottom=y;
+        }
+        int footerBaseline=pdfFooterBaseline(tableBottom);
+        if(finalChunk) {
+            drawPdfGrandTotal(canvas,personTotal,footerBaseline,firstAmountText);
+        } else {
+            drawPdfCenteredText(canvas,"চলমান…",pdfMoneyColumnCenter(),footerBaseline,14,Color.BLACK,false);
         }
     }
 
@@ -989,6 +1064,25 @@ public class TallyActivity extends Activity {
 
     static int pdfFooterBaseline(int tableBottom) {
         return tableBottom+19;
+    }
+
+    static int pdfPersonFooterBaseline(int nameBaseline,int entryCount) {
+        int tableBottom=entryCount<=0
+                ?nameBaseline+TALLY_PDF_EMPTY_BOTTOM_OFFSET
+                :nameBaseline+TALLY_PDF_ENTRY_OFFSET+entryCount*42;
+        return pdfFooterBaseline(tableBottom);
+    }
+
+    static boolean pdfPersonBlockFits(int nameBaseline,int entryCount) {
+        return pdfPersonFooterBaseline(nameBaseline,entryCount)<=TALLY_PDF_CONTENT_BOTTOM;
+    }
+
+    static int pdfPersonRowsPerPage() {
+        return Math.max(1,(TALLY_PDF_CONTENT_BOTTOM-TALLY_PDF_FIRST_NAME_Y-133)/42);
+    }
+
+    static int pdfPersonNextTop(int footerBaseline) {
+        return footerBaseline+TALLY_PDF_PERSON_GAP;
     }
 
     static float pdfMoneyColumnCenter() {
