@@ -1266,10 +1266,15 @@ public class MainActivity extends Activity {
                 bitmap=Bitmap.createBitmap(2480,outputHeight,Bitmap.Config.ARGB_8888);
                 bitmap.setDensity(300);
                 Canvas canvas=new Canvas(bitmap);
+                // White 4 mm side margins; scale uniformly so artwork is not distorted.
+                canvas.drawColor(Color.WHITE);
+                canvas.save();
+                canvas.clipRect(PngPagePlanner.SIDE_MARGIN_PX,0,2480-PngPagePlanner.SIDE_MARGIN_PX,outputHeight);
+                canvas.translate(PngPagePlanner.SIDE_MARGIN_PX,0);
+                canvas.scale(PngPagePlanner.PIXEL_SCALE,PngPagePlanner.PIXEL_SCALE);
                 canvas.drawColor(0xfff8fcff);
-                canvas.scale(2480f/render.width,3508f/PngPagePlanner.PAGE_HEIGHT);
-                // Keep the original A4 pixel scale even when the final PNG is shorter.
                 drawMemoPage(canvas,render,range[0],range[1],pageIndex==0,pageIndex==pageRanges.size()-1);
+                canvas.restore();
                 String page=String.format(Locale.US,"%02d",pageIndex+1);
                 File file=new File(directory,"memo-"+id()+"-"+exportId+"-page-"+page+".png");
                 try(FileOutputStream out=new FileOutputStream(file)){

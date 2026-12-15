@@ -34,7 +34,7 @@ public class PngPagePlannerTest {
     @Test public void longListUsesFirstPageMiddlePagesAndFinalFinishingPage()throws Exception{
         int[] heights=rows(60,54);
         ArrayList<int[]> pages=PngPagePlanner.plan(heights,552,66);
-        assertEquals(4,pages.size());
+        assertEquals(3,pages.size());
         int next=0;
         for(int i=0;i<pages.size();i++){
             int[] range=pages.get(i);
@@ -83,7 +83,7 @@ public class PngPagePlannerTest {
     @Test public void finalArtworkFollowsTableWithApproximatelyThreeMillimetresGap(){
         for(int bottom:new int[]{420,700,1000}){
             int top=PngPagePlanner.footerTop(bottom);
-            float gapMm=(top+PngPagePlanner.PRODUCT_TOP_INSET-bottom-PngPagePlanner.TABLE_BORDER_HALF)*297f/PngPagePlanner.PAGE_HEIGHT;
+            float gapMm=(top+PngPagePlanner.PRODUCT_TOP_INSET-bottom-PngPagePlanner.TABLE_BORDER_HALF)*PngPagePlanner.PIXEL_SCALE*25.4f/300f;
             assertEquals(3f,gapMm,0.25f);
             assertEquals(top+PngPagePlanner.FOOTER_HEIGHT,PngPagePlanner.pageHeight(bottom,true));
             assertTrue(PngPagePlanner.outputHeight(PngPagePlanner.pageHeight(bottom,true))<=3508);
@@ -93,10 +93,10 @@ public class PngPagePlannerTest {
     @Test public void finalPageWithSixRowsHasNoLargeBlankSpace(){
         int[] heights=rows(6,54);
         int bottom=PngPagePlanner.tableBottom(heights,0,6,552,66,false);
-        assertEquals(420,bottom);
+        assertEquals(PngPagePlanner.CONTINUATION_TABLE_Y+6*54,bottom);
         int compact=PngPagePlanner.pageHeight(bottom,true);
         assertTrue(compact<1000);
-        assertEquals(3508,PngPagePlanner.outputHeight(PngPagePlanner.pageHeight(bottom,false)));
+        assertEquals(PngPagePlanner.outputHeight(bottom+2),PngPagePlanner.outputHeight(PngPagePlanner.pageHeight(bottom,false)));
         assertEquals(PngPagePlanner.footerTop(bottom)+353,compact);
     }
 
@@ -110,9 +110,30 @@ public class PngPagePlannerTest {
         }
     }
 
+    @Test public void equalFourMmMarginsAndNoBlankPageEnds()throws Exception{
+        assertEquals(4f,PngPagePlanner.SIDE_MARGIN_PX*25.4f/300f,0.1f);
+        assertEquals(2480f,PngPagePlanner.DESIGN_WIDTH*PngPagePlanner.PIXEL_SCALE+2*PngPagePlanner.SIDE_MARGIN_PX,0.01f);
+        assertEquals(2,PngPagePlanner.CONTINUATION_TABLE_Y);
+        for(int count=1;count<=120;count++){
+            int[] heights=rows(count,54);
+            ArrayList<int[]> pages=PngPagePlanner.plan(heights,552,66);
+            int next=0;
+            for(int i=0;i<pages.size();i++){
+                int[] range=pages.get(i);
+                assertEquals(next,range[0]);
+                int bottom=PngPagePlanner.tableBottom(heights,range[0],range[1],552,66,i==0);
+                int height=PngPagePlanner.pageHeight(bottom,i==pages.size()-1);
+                assertTrue(height<=PngPagePlanner.PAGE_HEIGHT);
+                if(i<pages.size()-1)assertEquals(bottom+2,height);
+                next=range[1];
+            }
+            assertEquals(count,next);
+        }
+    }
+
     @Test public void rejectsRowThatCannotFitBesideFinalArtwork(){
         try{
-            PngPagePlanner.plan(new int[]{1100},552,66);
+            PngPagePlanner.plan(new int[]{1200},552,66);
             fail("Expected a clear final-page capacity error");
         }catch(IOException expected){assertTrue(expected.getMessage().contains("final PNG page"));}
     }

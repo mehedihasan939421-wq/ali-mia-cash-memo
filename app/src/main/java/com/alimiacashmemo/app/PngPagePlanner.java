@@ -6,15 +6,20 @@ import java.util.ArrayList;
 /** Plans A4 portrait PNG pages: full header once, continuous rows, finishing art at the end. */
 final class PngPagePlanner {
     static final int PAGE_HEIGHT=1493;
+    static final int OUTPUT_WIDTH=2480;
+    static final int SIDE_MARGIN_PX=(int)Math.ceil(4d*300d/25.4d);
+    static final int DESIGN_WIDTH=1056;
+    static final float PIXEL_SCALE=(OUTPUT_WIDTH-2f*SIDE_MARGIN_PX)/DESIGN_WIDTH;
     static final int FOOTER_HEIGHT=353;
     // 3 mm at the existing A4 scale, measured from the table's outer stroke.
     static final int PRODUCT_TOP_INSET=8;
     static final float TABLE_BORDER_HALF=1.2f;
-    static final float THREE_MM=PAGE_HEIGHT*3f/297f;
+    static final float THREE_MM=(float)(3d*300d/25.4d)/PIXEL_SCALE;
     static final int FOOTER_GAP=(int)Math.ceil(THREE_MM+TABLE_BORDER_HALF-PRODUCT_TOP_INSET);
-    static final int BOTTOM_MARGIN=72;
+    // Minimum space to retain the full outer table stroke.
+    static final int BOTTOM_MARGIN=2;
     static final int PRODUCT_ARTWORK_HEIGHT=265;
-    static final int CONTINUATION_TABLE_Y=96;
+    static final int CONTINUATION_TABLE_Y=2;
 
     private PngPagePlanner(){}
 
@@ -27,11 +32,11 @@ final class PngPagePlanner {
     }
 
     static int pageHeight(int tableBottom,boolean finalPage){
-        return finalPage?footerTop(tableBottom)+FOOTER_HEIGHT:PAGE_HEIGHT;
+        return finalPage?footerTop(tableBottom)+FOOTER_HEIGHT:tableBottom+BOTTOM_MARGIN;
     }
 
     static int outputHeight(int pageHeight){
-        return (int)Math.ceil(pageHeight*3508d/PAGE_HEIGHT);
+        return (int)Math.ceil(pageHeight*(double)PIXEL_SCALE);
     }
 
     static ArrayList<int[]> plan(int[] rowHeights,int firstTableY,int firstHeaderHeight)throws IOException{

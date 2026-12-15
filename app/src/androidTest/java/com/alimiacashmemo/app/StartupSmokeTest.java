@@ -657,7 +657,14 @@ public class StartupSmokeTest {
             assertEquals("Every PNG page must use A4 300-DPI width", 2480, bounds.outWidth);
             if(pageIndex==pngPages.size()-1){
                 assertTrue("Final PNG must end at its artwork, within A4 height",bounds.outHeight>0&&bounds.outHeight<=3508);
-            }else assertEquals("Earlier PNG pages retain A4 height",3508,bounds.outHeight);
+            }else assertTrue("Earlier PNG pages are cropped to the last complete row",bounds.outHeight>0&&bounds.outHeight<=3508);
+            Bitmap exported=BitmapFactory.decodeFile(png.getAbsolutePath());
+            assertNotNull(exported);
+            try {
+                int y=exported.getHeight()/2;
+                assertEquals("Left margin must be white",android.graphics.Color.WHITE,exported.getPixel(47,y));
+                assertEquals("Right margin must be white",android.graphics.Color.WHITE,exported.getPixel(exported.getWidth()-48,y));
+            } finally { exported.recycle(); }
             assertTrue("Every temporary HD PNG must be removable", png.delete());
         }
         assertTrue("PNG must preserve all selected rows", rows.length() >= 56);
