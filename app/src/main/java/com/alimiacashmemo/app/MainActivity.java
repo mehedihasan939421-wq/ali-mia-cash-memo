@@ -1083,10 +1083,11 @@ public class MainActivity extends Activity {
     void drawMemoPage(Canvas c,MemoRender r,int startRow,int endRow,boolean firstPage,boolean finalPage){
         final int navy=0xff062866,blue=0xff0b4b9d,black=0xff101820;
         final int[] xs=r.xs;
-        int tableTop=firstPage?r.tableY:PngPagePlanner.CONTINUATION_TABLE_Y;
+        int tableTop=firstPage?r.tableY:0;
         int tableHeaderHeight=firstPage?r.headH:0;
         int rowStartY=tableTop+tableHeaderHeight;
-        int pageTableBottom=PngPagePlanner.tableBottom(r.rowHeights,startRow,endRow,r.tableY,r.headH,firstPage);
+        int pageTableBottom=rowStartY;
+        for(int i=startRow;i<endRow;i++)pageTableBottom+=r.rowHeights[i];
         int pageFooter=PngPagePlanner.footerTop(pageTableBottom);
 
         // The complete shop header, memo/date and customer information appear only on page one.
