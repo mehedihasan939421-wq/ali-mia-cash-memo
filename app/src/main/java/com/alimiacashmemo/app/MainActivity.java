@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
     Typeface kalpurush, kalpurushBold;
     Bitmap toiletArtwork, waterPumpArtwork, breakerArtwork;
     JSONObject memo; LinearLayout root, rows; int currentPage=0; EditText firstEmptyDescription;
-    File pendingPng; ArrayList<File> pendingPngs=new ArrayList<>(); int pendingPngIndex=0;
+    File pendingPng;
     boolean loading=false, storageBlocked=false, pristineDraft=false, startupUiFailed=false;
     String num(BigDecimal x){ return x.stripTrailingZeros().toPlainString(); }
     String bn(String s){ StringBuilder b=new StringBuilder(); for(char c:s.toCharArray()) b.append(c>='0'&&c<='9'?(char)('০'+c-'0'):c); return b.toString(); }
@@ -330,16 +330,8 @@ public class MainActivity extends Activity {
             pristineDraft=true;
         }
         if(state!=null){
-            ArrayList<String> savedPngPaths=state.getStringArrayList("pendingPngPaths");
-            if(savedPngPaths!=null){
-                pendingPngs=new ArrayList<>();
-                for(String path:savedPngPaths)if(path!=null)pendingPngs.add(new File(path));
-                pendingPngIndex=Math.max(0,state.getInt("pendingPngIndex",0));
-                if(pendingPngIndex<pendingPngs.size())pendingPng=pendingPngs.get(pendingPngIndex);
-            }else{
-                String pending=state.getString("pendingPng");
-                if(pending!=null)pendingPng=new File(pending);
-            }
+            String pending=state.getString("pendingPng");
+            if(pending!=null)pendingPng=new File(pending);
         }
         try{
             show();
@@ -368,12 +360,6 @@ public class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state){
         super.onSaveInstanceState(state);
         if(pendingPng!=null)state.putString("pendingPng",pendingPng.getAbsolutePath());
-        if(pendingPngs!=null&&!pendingPngs.isEmpty()){
-            ArrayList<String> paths=new ArrayList<>();
-            for(File file:pendingPngs)paths.add(file.getAbsolutePath());
-            state.putStringArrayList("pendingPngPaths",paths);
-            state.putInt("pendingPngIndex",pendingPngIndex);
-        }
     }
     void applyFont(View view){
         if(view instanceof TextView){TextView text=(TextView)view;Typeface current=text.getTypeface();text.setTypeface(current!=null&&current.isBold()?kalpurushBold:kalpurush);}
@@ -1090,7 +1076,7 @@ public class MainActivity extends Activity {
             }
             tableBottom=measuredTableBottom;
             footer=PngPagePlanner.footerTop(tableBottom);
-            height=PngPagePlanner.PAGE_HEIGHT;
+            height=PngPagePlanner.pageHeight(tableBottom);
         }
     }
 
@@ -1248,48 +1234,41 @@ public class MainActivity extends Activity {
         // No money summary is added to the final PDF page.
     }
 
-    ArrayList<File> makePngPages()throws Exception{
+    File makePng()throws Exception{
         MemoRender render=new MemoRender();
-        ArrayList<int[]> pageRanges=PngPagePlanner.plan(render.rowHeights,render.tableY,render.headH);
-        File directory=new File(getCacheDir(),"memos");
-        if(!directory.exists()&&!directory.mkdirs())throw new IOException("Cannot create PNG cache folder");
-        String exportId=UUID.randomUUID().toString();
-        ArrayList<File> outputFiles=new ArrayList<>();
-        for(int pageIndex=0;pageIndex<pageRanges.size();pageIndex++){
-            Bitmap bitmap=null;
-            try{
-                int[] range=pageRanges.get(pageIndex);
-                boolean firstPage=pageIndex==0,finalPage=pageIndex==pageRanges.size()-1;
-                int tableBottom=PngPagePlanner.tableBottom(render.rowHeights,range[0],range[1],render.tableY,render.headH,firstPage);
-                int pageHeight=PngPagePlanner.pageHeight(tableBottom,finalPage);
-                int outputHeight=PngPagePlanner.outputHeight(pageHeight);
-                bitmap=Bitmap.createBitmap(2480,outputHeight,Bitmap.Config.ARGB_8888);
-                bitmap.setDensity(300);
-                Canvas canvas=new Canvas(bitmap);
-                // White 4 mm side margins; scale uniformly so artwork is not distorted.
-                canvas.drawColor(Color.WHITE);
-                canvas.save();
-                canvas.clipRect(PngPagePlanner.SIDE_MARGIN_PX,0,2480-PngPagePlanner.SIDE_MARGIN_PX,outputHeight);
-                canvas.translate(PngPagePlanner.SIDE_MARGIN_PX,0);
-                canvas.scale(PngPagePlanner.PIXEL_SCALE,PngPagePlanner.PIXEL_SCALE);
-                canvas.drawColor(0xfff8fcff);
-                drawMemoPage(canvas,render,range[0],range[1],pageIndex==0,pageIndex==pageRanges.size()-1);
-                canvas.restore();
-                String page=String.format(Locale.US,"%02d",pageIndex+1);
-                File file=new File(directory,"memo-"+id()+"-"+exportId+"-page-"+page+".png");
-                try(FileOutputStream out=new FileOutputStream(file)){
-                    if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encoding failed");
-                    out.flush();
-                }
-                outputFiles.add(file);
-            }catch(OutOfMemoryError error){
-                throw new IOException("এই ফোনে HD PNG তৈরির জন্য পর্যাপ্ত মেমোরি নেই। কম সংখ্যক পণ্য দিয়ে আবার চেষ্টা করুন।",error);
-            }finally{
-                if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();
+        int tableBottom=PngPagePlanner.singlePageTableBottom(render.rowHeights,render.tableY,render.headH);
+        int pageHeight=PngPagePlanner.pageHeight(tableBottom);
+        float scale=PngPagePlanner.singleImageScale(pageHeight);
+        int outputWidth=PngPagePlanner.outputWidth(scale);
+        int outputHeight=PngPagePlanner.outputHeight(pageHeight,scale);
+        Bitmap bitmap=null;
+        try{
+            bitmap=Bitmap.createBitmap(outputWidth,outputHeight,Bitmap.Config.RGB_565);
+            bitmap.setDensity(300);
+            Canvas canvas=new Canvas(bitmap);
+            canvas.drawColor(Color.WHITE);
+            canvas.save();
+            canvas.clipRect(PngPagePlanner.SIDE_MARGIN_PX,0,outputWidth-PngPagePlanner.SIDE_MARGIN_PX,outputHeight);
+            canvas.translate(PngPagePlanner.SIDE_MARGIN_PX,0);
+            canvas.scale(scale,scale);
+            canvas.drawColor(0xfff8fcff);
+            // Every selected product row is drawn into one continuous PNG; no page splitting.
+            drawMemoPage(canvas,render,0,render.count,true,true);
+            canvas.restore();
+
+            File directory=new File(getCacheDir(),"memos");
+            if(!directory.exists()&&!directory.mkdirs())throw new IOException("Cannot create PNG cache folder");
+            File file=new File(directory,"memo-"+id()+"-"+UUID.randomUUID()+".png");
+            try(FileOutputStream out=new FileOutputStream(file)){
+                if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))throw new IOException("PNG encoding failed");
+                out.flush();
             }
+            return file;
+        }catch(OutOfMemoryError error){
+            throw new IOException("একটি লম্বা HD PNG তৈরির জন্য ফোনে পর্যাপ্ত মেমোরি নেই।",error);
+        }finally{
+            if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();
         }
-        if(outputFiles.isEmpty())throw new IOException("No PNG pages were created");
-        return outputFiles;
     }
     ArrayList<int[]> planPdfPages(MemoRender render,int pageUnits)throws IOException{
         ArrayList<int[]> ranges=new ArrayList<>();
@@ -1402,51 +1381,31 @@ public class MainActivity extends Activity {
             startActivity(Intent.createChooser(i,"PDF শেয়ার"));
         }catch(Exception e){Log.e("CashMemo","PDF export/share failed",e);toast("PDF তৈরি বা শেয়ার করা যায়নি। আবার চেষ্টা করুন।");}
     }
-    void sharePngPages(ArrayList<File> files)throws Exception{
-        ArrayList<Uri> uris=new ArrayList<>();
-        for(File file:files)uris.add(Uri.parse("content://com.alimiacashmemo.ap2.png/"+file.getName()));
-        Intent intent;
-        if(uris.size()==1){
-            intent=new Intent(Intent.ACTION_SEND);
-            intent.putExtra(Intent.EXTRA_STREAM,uris.get(0));
-            intent.setClipData(ClipData.newRawUri("PNG",uris.get(0)));
-        }else{
-            intent=new Intent(Intent.ACTION_SEND_MULTIPLE);
-            intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris);
-            ClipData clip=ClipData.newRawUri("PNG",uris.get(0));
-            for(int i=1;i<uris.size();i++)clip.addItem(new ClipData.Item(uris.get(i)));
-            intent.setClipData(clip);
-        }
-        intent.setType("image/png");
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        startActivity(Intent.createChooser(intent,uris.size()==1?"মেমো শেয়ার":"সব HD PNG পেজ শেয়ার"));
-    }
-    void requestNextPngDocument(){
-        if(pendingPngs==null||pendingPngIndex>=pendingPngs.size())return;
-        pendingPng=pendingPngs.get(pendingPngIndex);
-        Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        intent.setType("image/png");
-        intent.putExtra(Intent.EXTRA_TITLE,"Cash-Memo-"+id().substring(0,8)+"-Page-"+String.format(Locale.US,"%02d",pendingPngIndex+1)+".png");
-        startActivityForResult(intent,SAVE_PNG);
-    }
-    void clearPendingPngDocuments(){pendingPng=null;pendingPngs.clear();pendingPngIndex=0;}
     void export(boolean share){
         if(!save()){toast("সেভ হয়নি; PNG তৈরি বন্ধ");return;}
         try{
-            ArrayList<File> files=makePngPages();
+            File file=makePng();
             if(share){
-                sharePngPages(files);
+                Uri uri=Uri.parse("content://com.alimiacashmemo.ap2.png/"+file.getName());
+                Intent intent=new Intent(Intent.ACTION_SEND);
+                intent.setType("image/png");
+                intent.putExtra(Intent.EXTRA_STREAM,uri);
+                intent.setClipData(ClipData.newRawUri("PNG",uri));
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                startActivity(Intent.createChooser(intent,"HD PNG শেয়ার"));
             }else if(Build.VERSION.SDK_INT>=29){
-                for(int i=0;i<files.size();i++)saveGallery(files.get(i),
-                    "Cash-Memo-"+id().substring(0,8)+"-Page-"+String.format(Locale.US,"%02d",i+1)+".png",false);
-                toast(files.size()+"টি HD PNG গ্যালারিতে সেভ হয়েছে");
+                saveGallery(file,"Cash-Memo-"+id().substring(0,8)+".png",true);
             }else{
-                pendingPngs=files;pendingPngIndex=0;requestNextPngDocument();
+                pendingPng=file;
+                Intent intent=new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("image/png");
+                intent.putExtra(Intent.EXTRA_TITLE,"Cash-Memo-"+id().substring(0,8)+".png");
+                startActivityForResult(intent,SAVE_PNG);
             }
         }catch(Exception e){
-            Log.e("CashMemo","Multi-page PNG export/share failed",e);
-            toast("HD PNG তৈরি বা শেয়ার করা যায়নি। ফোনের স্টোরেজ পরীক্ষা করে আবার চেষ্টা করুন।");
+            Log.e("CashMemo","Single continuous PNG export/share failed",e);
+            toast("HD PNG তৈরি বা শেয়ার করা যায়নি। ফোনের মেমোরি ও স্টোরেজ পরীক্ষা করে আবার চেষ্টা করুন।");
         }
     }
     @android.annotation.TargetApi(29)
@@ -1489,23 +1448,13 @@ public class MainActivity extends Activity {
                     if(out==null)throw new IOException("Cannot open selected PNG destination");
                     byte[] buffer=new byte[8192];int count;
                     while((count=in.read(buffer))!=-1)out.write(buffer,0,count);
+                    toast("একটি সম্পূর্ণ HD PNG সেভ হয়েছে");
                 }catch(Exception e){
-                    Log.e("CashMemo","PNG page save failed",e);
-                    clearPendingPngDocuments();
-                    toast("PNG পেজ সেভ হয়নি। আবার চেষ্টা করুন।");
-                    return;
+                    Log.e("CashMemo","Single PNG save failed",e);
+                    toast("HD PNG সেভ হয়নি। আবার চেষ্টা করুন।");
                 }
-                pendingPngIndex++;
-                if(pendingPngIndex<pendingPngs.size())requestNextPngDocument();
-                else{
-                    int saved=pendingPngs.size();clearPendingPngDocuments();
-                    toast("সব "+saved+"টি HD PNG পেজ সেভ হয়েছে");
-                }
-            }else{
-                int remaining=pendingPngs.size()-pendingPngIndex;
-                clearPendingPngDocuments();
-                if(remaining>0)toast("PNG সেভ বাতিল হয়েছে। "+remaining+"টি পেজ বাকি রয়েছে।");
             }
+            pendingPng=null;
         }
     }
 

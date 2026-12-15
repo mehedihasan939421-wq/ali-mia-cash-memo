@@ -636,7 +636,7 @@ public class StartupSmokeTest {
     }
 
     @Test
-    public void testLongMemoPngUsesHighResolutionWithoutDownscaling() throws Exception {
+    public void testLongMemoPngIsOneContinuousImage() throws Exception {
         MainActivity main = launchMain();
         main.memo = main.fresh();
         JSONArray rows = main.items();
@@ -646,29 +646,30 @@ public class StartupSmokeTest {
             row.put("amount", "10");
         }
 
-        java.util.ArrayList<File> pngPages = main.makePngPages();
-        assertTrue("Long product list must split into multiple PNG pages", pngPages.size() > 1);
-        assertTrue("PNG page count must not exceed the number of selected products", pngPages.size() <= 56);
-        for (int pageIndex=0;pageIndex<pngPages.size();pageIndex++) {
-            File png=pngPages.get(pageIndex);
-            assertTrue("Every HD PNG page must be created", png.isFile() && png.length() > 0);
-            BitmapFactory.Options bounds = new BitmapFactory.Options();
-            bounds.inJustDecodeBounds = true;
-            BitmapFactory.decodeFile(png.getAbsolutePath(), bounds);
-            assertEquals("Every PNG page must use A4 300-DPI width", 2480, bounds.outWidth);
-            if(pageIndex==pngPages.size()-1){
-                assertTrue("Final PNG must end at its artwork, within A4 height",bounds.outHeight>0&&bounds.outHeight<=3508);
-            }else assertTrue("Earlier PNG pages are cropped to the last complete row",bounds.outHeight>0&&bounds.outHeight<=3508);
-            Bitmap exported=BitmapFactory.decodeFile(png.getAbsolutePath());
-            assertNotNull(exported);
-            try {
-                int y=exported.getHeight()/2;
-                assertEquals("Left margin must be white",android.graphics.Color.WHITE,exported.getPixel(47,y));
-                assertEquals("Right margin must be white",android.graphics.Color.WHITE,exported.getPixel(exported.getWidth()-48,y));
-            } finally { exported.recycle(); }
-            assertTrue("Every temporary HD PNG must be removable", png.delete());
-        }
-        assertTrue("PNG must preserve all selected rows", rows.length() >= 56);
+        MainActivity.MemoRender render=main.new MemoRender();
+        assertEquals("All selected rows must be included in the one PNG",56,render.count);
+        int pageHeight=PngPagePlanner.pageHeight(
+            PngPagePlanner.singlePageTableBottom(render.rowHeights,render.tableY,render.headH));
+        float scale=PngPagePlanner.singleImageScale(pageHeight);
+        File png=main.makePng();
+        assertTrue("The single HD PNG must be created",png.isFile()&&png.length()>0);
+        BitmapFactory.Options bounds=new BitmapFactory.Options();
+        bounds.inJustDecodeBounds=true;
+        BitmapFactory.decodeFile(png.getAbsolutePath(),bounds);
+        assertEquals("Normal-length continuous PNG keeps full HD width",2480,bounds.outWidth);
+        assertTrue("All rows must remain in one image taller than an A4 page",bounds.outHeight>3508);
+        assertEquals("PNG height must include all 56 rows and finishing artwork",
+            PngPagePlanner.outputHeight(pageHeight,scale),bounds.outHeight);
+        BitmapFactory.Options sampledOptions=new BitmapFactory.Options();
+        sampledOptions.inSampleSize=4;
+        Bitmap exported=BitmapFactory.decodeFile(png.getAbsolutePath(),sampledOptions);
+        assertNotNull("The complete long PNG must decode",exported);
+        try{
+            int y=exported.getHeight()/2;
+            assertEquals("Left margin must remain white",android.graphics.Color.WHITE,exported.getPixel(12,y));
+            assertEquals("Right margin must remain white",android.graphics.Color.WHITE,exported.getPixel(exported.getWidth()-13,y));
+        }finally{exported.recycle();}
+        assertTrue("Single continuous HD PNG must be removable",png.delete());
         InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);
     }
 }

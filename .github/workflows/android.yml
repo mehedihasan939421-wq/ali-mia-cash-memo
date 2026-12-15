@@ -151,32 +151,27 @@ jobs:
           ! grep -F 'TALLY_PDF_LEFT,750' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           ! grep -F 'new PdfDocument.PageInfo.Builder(842,595' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
           ! grep -F 'tableCell("⋮",0.45f' app/src/main/java/com/alimiacashmemo/app/TallyActivity.java
-      - name: Verify HD multi-page PNG layout and lossless A4 export
+      - name: Verify one continuous HD PNG and lossless A4 PDF export
         run: |
-          grep -F 'ArrayList<File> makePngPages()throws Exception' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'PngPagePlanner.plan(render.rowHeights,render.tableY,render.headH)' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'drawMemoPage(canvas,render,range[0],range[1],pageIndex==0,pageIndex==pageRanges.size()-1);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'if(firstPage){' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'CONTINUATION_TABLE_Y=0' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
-          grep -F 'BOTTOM_MARGIN=0' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
-          grep -F 'return finalPage?footerTop(tableBottom)+FOOTER_HEIGHT:tableBottom;' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
-          grep -F 'allPagesAreCroppedToActualRowsForShortAndLongLists' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
-          grep -F 'Bitmap.createBitmap(2480,outputHeight,Bitmap.Config.ARGB_8888)' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'int pageFooter=PngPagePlanner.footerTop(pageTableBottom);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'finalArtworkFollowsTableWithApproximatelyThreeMillimetresGap' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
-          grep -F 'equalFourMmMarginsAndNoBlankPageEnds' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
+          grep -F 'File makePng()throws Exception' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          ! grep -F 'makePngPages' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          ! grep -F 'Intent.ACTION_SEND_MULTIPLE' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'drawMemoPage(canvas,render,0,render.count,true,true);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'Bitmap.createBitmap(outputWidth,outputHeight,Bitmap.Config.RGB_565)' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PngPagePlanner.singlePageTableBottom(render.rowHeights,render.tableY,render.headH)' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PngPagePlanner.singleImageScale(pageHeight)' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'canvas.translate(PngPagePlanner.SIDE_MARGIN_PX,0);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'bitmap.setDensity(300);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'Intent.ACTION_SEND_MULTIPLE' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM,uris);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'productArtwork(c,pageFooter);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'footerArtwork(c,pageFooter+PngPagePlanner.PRODUCT_ARTWORK_HEIGHT);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F 'static final int PAGE_HEIGHT=1493;' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
-          grep -F 'Page one has the full header, customer details and table column heading.' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
-          grep -F 'Middle pages contain only the next product rows, without repeating the header.' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
-          grep -F 'longListUsesFirstPageMiddlePagesAndFinalFinishingPage' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
-          grep -F 'java.util.ArrayList<File> pngPages = main.makePngPages();' app/src/androidTest/java/com/alimiacashmemo/app/StartupSmokeTest.java
-          grep -F "versionCode 93; versionName '4.65'" app/build.gradle
+          grep -F 'singlePageTableBottom' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
+          grep -F 'singleImageScale' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
+          grep -F 'MAX_OUTPUT_PIXELS=50_000_000L' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
+          grep -F 'allRowsStayInOneImageAndArtworkFollowsTheLastRow' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
+          grep -F 'veryLongListStaysOneImageAndAdaptsResolutionSafely' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
+          grep -F 'testLongMemoPngIsOneContinuousImage' app/src/androidTest/java/com/alimiacashmemo/app/StartupSmokeTest.java
+          ! grep -F 'makePngPages' app/src/androidTest/java/com/alimiacashmemo/app/StartupSmokeTest.java
+          grep -F "versionCode 94; versionName '4.66'" app/build.gradle
       - name: Verify PDF-only header colors and unchanged PNG colors
         run: |
           grep -F 'PDF_TITLE_COLOR=0xff0b4b9d' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
@@ -191,7 +186,7 @@ jobs:
           grep -F 'drawContain(c,breakerArtwork,610,8,420,255);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"ঠিকানা: "+memo.optString("address"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F "versionCode 93; versionName '4.65'" app/build.gradle
+          grep -F "versionCode 94; versionName '4.66'" app/build.gradle
       - run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -234,12 +229,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.65-debug
+          name: Electric-Hisab-APK-4.66-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.65-release
+          name: Electric-Hisab-APK-4.66-release
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
       - name: Publish downloadable APK
@@ -249,13 +244,13 @@ jobs:
           RELEASE_APK=app/build/outputs/apk/release/app-release.apk
           if [ -s "$RELEASE_APK" ]; then
             cp "$RELEASE_APK" Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.65-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.65 — Release APK"
+            TAG="electric-hisab-v4.66-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.66 — Release APK"
             NOTES="Signed release APK. Package name: com.alimiacashmemo.ap2."
           else
             cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.65-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.65 — পরীক্ষামূলক APK"
+            TAG="electric-hisab-v4.66-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.66 — পরীক্ষামূলক APK"
             NOTES="Debug-signed testing APK. It can be installed as a fresh app. A later APK built on another runner may need uninstall/reinstall because no permanent signing secrets were configured. Test the app before using it for important records."
           fi
           gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
