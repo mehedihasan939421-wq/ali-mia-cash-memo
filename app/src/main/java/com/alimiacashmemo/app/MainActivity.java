@@ -29,7 +29,7 @@ public class MainActivity extends Activity {
     static final int PDF_TITLE_COLOR=0xff0b4b9d;
     static final int PDF_ADDRESS_COLOR=0xffc2185b;
     static final int PDF_SHOP_PHONE_COLOR=0xff008000;
-    static final float PNG_TABLE_TEXT_SIZE=32.5f;
+    static final float PNG_TABLE_TEXT_SIZE=48.75f;
     static final int PDF_TABLE_HEADER_FONT_SIZE=31, PDF_TABLE_BODY_FONT_SIZE=29;
     static final int PDF_TABLE_ROW_MIN_HEIGHT=46, PDF_TABLE_PAD_Y=3;
     static final int PDF_LEFT_X=35, PDF_LEFT_WIDTH=500;
@@ -1062,7 +1062,7 @@ public class MainActivity extends Activity {
                 pdfRowHeights[i]=PDF_TABLE_ROW_MIN_HEIGHT;
                 for(int j=0;j<3;j++){
                     int cellWidth=xs[j+1]-xs[j]-2*padX;
-                    // PNG table text is sized to appear about 20px in a 650px-wide preview and uses bold Kalpurush.
+                    // PNG table text is sized to appear about 30px in a 650px-wide preview and uses bold Kalpurush.
                     cells[i][j]=colored(values[j],PNG_TABLE_TEXT_SIZE,0xff101820,
                         cellWidth,true,Layout.Alignment.ALIGN_CENTER);
                     rowHeights[i]=Math.max(rowHeights[i],
