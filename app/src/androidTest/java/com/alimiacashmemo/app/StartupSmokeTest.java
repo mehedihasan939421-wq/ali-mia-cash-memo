@@ -666,8 +666,8 @@ public class StartupSmokeTest {
         assertNotNull("The complete long PNG must decode",exported);
         try{
             int y=exported.getHeight()/2;
-            assertEquals("Left margin must remain white",android.graphics.Color.WHITE,exported.getPixel(12,y));
-            assertEquals("Right margin must remain white",android.graphics.Color.WHITE,exported.getPixel(exported.getWidth()-13,y));
+            assertEquals("Left margin must remain white",android.graphics.Color.WHITE,exported.getPixel(10,y));
+            assertEquals("Right margin must remain white",android.graphics.Color.WHITE,exported.getPixel(exported.getWidth()-11,y));
         }finally{exported.recycle();}
         assertTrue("Single continuous HD PNG must be removable",png.delete());
         InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);

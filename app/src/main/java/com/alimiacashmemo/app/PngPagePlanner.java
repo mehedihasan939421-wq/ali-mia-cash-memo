@@ -49,7 +49,7 @@ final class PngPagePlanner {
     /** Reduces resolution only when needed to keep one tall bitmap within safe Android memory limits. */
     static float singleImageScale(int pageHeight)throws IOException{
         if(pageHeight<=0)throw new IOException("Invalid PNG image height");
-        float scale=Math.min(PIXEL_SCALE,MAX_OUTPUT_HEIGHT/(float)pageHeight);
+        float scale=Math.min(PIXEL_SCALE,(MAX_OUTPUT_HEIGHT-1)/(float)pageHeight);
         for(int attempt=0;attempt<128;attempt++){
             long pixels=(long)outputWidth(scale)*outputHeight(pageHeight,scale);
             if(pixels<=MAX_OUTPUT_PIXELS)break;
