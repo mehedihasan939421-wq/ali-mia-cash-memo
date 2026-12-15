@@ -648,6 +648,11 @@ public class StartupSmokeTest {
 
         MainActivity.MemoRender render=main.new MemoRender();
         assertEquals("All selected rows must be included in the one PNG",56,render.count);
+        assertEquals("PNG table body text must display at about 20px in the 650px preview",20f,
+                render.cells[0][1].getPaint().getTextSize()*650f/render.width,0.1f);
+        assertEquals("PNG table heading text must display at about 20px in the 650px preview",20f,
+                render.headerCells[1].getPaint().getTextSize()*650f/render.width,0.1f);
+        assertTrue("PNG table body text must be bold for clarity",render.cells[0][1].getPaint().getTypeface().isBold());
         int pageHeight=PngPagePlanner.pageHeight(
             PngPagePlanner.singlePageTableBottom(render.rowHeights,render.tableY,render.headH));
         float scale=PngPagePlanner.singleImageScale(pageHeight);
@@ -657,6 +662,10 @@ public class StartupSmokeTest {
         bounds.inJustDecodeBounds=true;
         BitmapFactory.decodeFile(png.getAbsolutePath(),bounds);
         assertEquals("Normal-length continuous PNG keeps full HD width",2480,bounds.outWidth);
+        assertEquals("The table alone keeps a 4mm left inset",4f,
+                render.xs[0]*scale*25.4f/300f,0.1f);
+        assertEquals("The table alone keeps a 4mm right inset",4f,
+                (render.width-render.xs[3])*scale*25.4f/300f,0.1f);
         assertTrue("All rows must remain in one image taller than an A4 page",bounds.outHeight>3508);
         assertEquals("PNG height must include all 56 rows and finishing artwork",
             PngPagePlanner.outputHeight(pageHeight,scale),bounds.outHeight);
@@ -666,8 +675,8 @@ public class StartupSmokeTest {
         assertNotNull("The complete long PNG must decode",exported);
         try{
             int y=exported.getHeight()/2;
-            assertEquals("Left margin must remain white",android.graphics.Color.WHITE,exported.getPixel(10,y));
-            assertEquals("Right margin must remain white",android.graphics.Color.WHITE,exported.getPixel(exported.getWidth()-11,y));
+            assertNotEquals("The page header must reach the left image edge",android.graphics.Color.WHITE,exported.getPixel(1,1));
+            assertNotEquals("The page header must reach the right image edge",android.graphics.Color.WHITE,exported.getPixel(exported.getWidth()-2,1));
         }finally{exported.recycle();}
         assertTrue("Single continuous HD PNG must be removable",png.delete());
         InstrumentationRegistry.getInstrumentation().runOnMainSync(main::finish);

@@ -5,9 +5,10 @@ import java.io.IOException;
 /** Calculates one continuous, tightly-cropped PNG image containing every selected product row. */
 final class PngPagePlanner {
     static final int OUTPUT_WIDTH=2480;
-    static final int SIDE_MARGIN_PX=(int)Math.ceil(4d*300d/25.4d);
     static final int DESIGN_WIDTH=1056;
-    static final float PIXEL_SCALE=(OUTPUT_WIDTH-2f*SIDE_MARGIN_PX)/DESIGN_WIDTH;
+    static final float PIXEL_SCALE=OUTPUT_WIDTH/(float)DESIGN_WIDTH;
+    static final float TABLE_SIDE_MARGIN_MM=4f;
+    static final int TABLE_SIDE_MARGIN_UNITS=(int)Math.round(TABLE_SIDE_MARGIN_MM*300d/25.4d/PIXEL_SCALE);
     static final int FOOTER_HEIGHT=353;
     // 3 mm measured from the table's outer stroke to the first product-artwork pixels.
     static final int PRODUCT_TOP_INSET=8;
@@ -39,7 +40,7 @@ final class PngPagePlanner {
     }
 
     static int outputWidth(float scale){
-        return 2*SIDE_MARGIN_PX+(int)Math.ceil(DESIGN_WIDTH*(double)scale);
+        return (int)Math.ceil(DESIGN_WIDTH*(double)scale);
     }
 
     static int outputHeight(int pageHeight,float scale){

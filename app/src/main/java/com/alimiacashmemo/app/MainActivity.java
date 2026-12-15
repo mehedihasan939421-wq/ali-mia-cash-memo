@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     static final int PDF_TITLE_COLOR=0xff0b4b9d;
     static final int PDF_ADDRESS_COLOR=0xffc2185b;
     static final int PDF_SHOP_PHONE_COLOR=0xff008000;
+    static final float PNG_TABLE_TEXT_SIZE=32.5f;
     static final int PDF_TABLE_HEADER_FONT_SIZE=31, PDF_TABLE_BODY_FONT_SIZE=29;
     static final int PDF_TABLE_ROW_MIN_HEIGHT=46, PDF_TABLE_PAD_Y=3;
     static final int PDF_LEFT_X=35, PDF_LEFT_WIDTH=500;
@@ -1013,7 +1014,7 @@ public class MainActivity extends Activity {
     }
     final class MemoRender {
         final int width=1056, tableY=552;
-        final int[] xs={21,121,821,1036};
+        final int[] xs={PngPagePlanner.TABLE_SIDE_MARGIN_UNITS,PngPagePlanner.TABLE_SIDE_MARGIN_UNITS+100,PngPagePlanner.TABLE_SIDE_MARGIN_UNITS+800,PngPagePlanner.DESIGN_WIDTH-PngPagePlanner.TABLE_SIDE_MARGIN_UNITS};
         final int padX=12,padY=9;
         final StaticLayout[] headerCells=new StaticLayout[3];
         final StaticLayout[] pdfHeaderCells=new StaticLayout[3];
@@ -1040,7 +1041,7 @@ public class MainActivity extends Activity {
             int measuredPdfHeadHeight=66;
             for(int j=0;j<3;j++){
                 int cellWidth=xs[j+1]-xs[j]-2*padX;
-                headerCells[j]=colored(heads[j],27,Color.WHITE,
+                headerCells[j]=colored(heads[j],PNG_TABLE_TEXT_SIZE,Color.WHITE,
                     cellWidth,true,Layout.Alignment.ALIGN_CENTER);
                 pdfHeaderCells[j]=colored(heads[j],PDF_TABLE_HEADER_FONT_SIZE,Color.BLACK,
                     cellWidth,true,Layout.Alignment.ALIGN_CENTER);
@@ -1061,9 +1062,9 @@ public class MainActivity extends Activity {
                 pdfRowHeights[i]=PDF_TABLE_ROW_MIN_HEIGHT;
                 for(int j=0;j<3;j++){
                     int cellWidth=xs[j+1]-xs[j]-2*padX;
-                    // The PNG keeps its established typography and spacing.
-                    cells[i][j]=colored(values[j],25f,0xff101820,
-                        cellWidth,false,Layout.Alignment.ALIGN_CENTER);
+                    // PNG table text is sized to appear about 20px in a 650px-wide preview and uses bold Kalpurush.
+                    cells[i][j]=colored(values[j],PNG_TABLE_TEXT_SIZE,0xff101820,
+                        cellWidth,true,Layout.Alignment.ALIGN_CENTER);
                     rowHeights[i]=Math.max(rowHeights[i],
                         cells[i][j].getHeight()+2*padY);
                     // PDF uses its own larger, bold vector text layouts.
@@ -1249,8 +1250,7 @@ public class MainActivity extends Activity {
             Canvas canvas=new Canvas(bitmap);
             canvas.drawColor(Color.WHITE);
             canvas.save();
-            canvas.clipRect(PngPagePlanner.SIDE_MARGIN_PX,0,outputWidth-PngPagePlanner.SIDE_MARGIN_PX,outputHeight);
-            canvas.translate(PngPagePlanner.SIDE_MARGIN_PX,0);
+            // Full-bleed page artwork; the 4mm inset is applied only to the table bounds.
             canvas.scale(scale,scale);
             canvas.drawColor(0xfff8fcff);
             // Every selected product row is drawn into one continuous PNG; no page splitting.

@@ -30,14 +30,14 @@ public class PngPagePlannerTest {
         assertEquals(3f,gapMm,0.25f);
     }
 
-    @Test public void ordinaryLongImageKeepsFullHdWidthAndFourMmSideMargins()throws Exception{
+    @Test public void ordinaryLongImageIsFullBleedAndTableAloneHasFourMmSideMargins()throws Exception{
         int[] heights=rows(56,54);
         int pageHeight=PngPagePlanner.pageHeight(PngPagePlanner.singlePageTableBottom(heights,552,66));
         float scale=PngPagePlanner.singleImageScale(pageHeight);
         assertEquals(PngPagePlanner.PIXEL_SCALE,scale,0.0001f);
         assertEquals(2480,PngPagePlanner.outputWidth(scale));
-        assertEquals(4f,PngPagePlanner.SIDE_MARGIN_PX*25.4f/300f,0.1f);
-        assertEquals(2480f,PngPagePlanner.DESIGN_WIDTH*scale+2*PngPagePlanner.SIDE_MARGIN_PX,0.1f);
+        assertEquals(2480f,PngPagePlanner.DESIGN_WIDTH*scale,0.1f);
+        assertEquals(4f,PngPagePlanner.TABLE_SIDE_MARGIN_UNITS*scale*25.4f/300f,0.1f);
     }
 
     @Test public void veryLongListStaysOneImageAndAdaptsResolutionSafely()throws Exception{
