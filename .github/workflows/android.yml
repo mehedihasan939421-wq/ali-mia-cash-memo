@@ -77,7 +77,7 @@ jobs:
           grep -F 'ব্যাকআপ ফিরিয়ে আনুন' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
       - name: Verify landlord, village, PDF phone/date layout and removed money summary
         run: |
-          grep -F 'final int[] xs={21,121,821,1036};' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'final int[] xs={PngPagePlanner.TABLE_SIDE_MARGIN_UNITS,PngPagePlanner.TABLE_SIDE_MARGIN_UNITS+100,PngPagePlanner.TABLE_SIDE_MARGIN_UNITS+800,PngPagePlanner.DESIGN_WIDTH-PngPagePlanner.TABLE_SIDE_MARGIN_UNITS};' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'final StaticLayout[] headerCells=new StaticLayout[3];' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           ! grep -F 'productEdit(o.optString("amount")' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           ! grep -F 'PRODUCT_AMOUNT_COLUMN_LABEL' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
