@@ -161,7 +161,7 @@ jobs:
           grep -F 'PngPagePlanner.singlePageTableBottom(render.rowHeights,render.tableY,render.headH)' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'PngPagePlanner.singleImageScale(pageHeight)' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           ! grep -F 'SIDE_MARGIN_PX' app/src/main/java/com/alimiacashmemo/app/MainActivity.java app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
-          grep -F 'PNG_TABLE_TEXT_SIZE=32.5f' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
+          grep -F 'PNG_TABLE_TEXT_SIZE=48.75f' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'TABLE_SIDE_MARGIN_MM=4f' app/src/main/java/com/alimiacashmemo/app/PngPagePlanner.java
           grep -F 'canvas.scale(scale,scale);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'bitmap.setDensity(300);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
@@ -174,7 +174,7 @@ jobs:
           grep -F 'veryLongListStaysOneImageAndAdaptsResolutionSafely' app/src/test/java/com/alimiacashmemo/app/PngPagePlannerTest.java
           grep -F 'testLongMemoPngIsOneContinuousImage' app/src/androidTest/java/com/alimiacashmemo/app/StartupSmokeTest.java
           ! grep -F 'makePngPages' app/src/androidTest/java/com/alimiacashmemo/app/StartupSmokeTest.java
-          grep -F "versionCode 95; versionName '4.67'" app/build.gradle
+          grep -F "versionCode 96; versionName '4.68'" app/build.gradle
       - name: Verify PDF-only header colors and unchanged PNG colors
         run: |
           grep -F 'PDF_TITLE_COLOR=0xff0b4b9d' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
@@ -189,7 +189,7 @@ jobs:
           grep -F 'drawContain(c,breakerArtwork,610,8,420,255);' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"ঠিকানা: "+memo.optString("address"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
           grep -F 'fit(c,"মিস্ত্রির মোবাইল নং : "+memo.optString("shopPhone"),23,black' app/src/main/java/com/alimiacashmemo/app/MainActivity.java
-          grep -F "versionCode 95; versionName '4.67'" app/build.gradle
+          grep -F "versionCode 96; versionName '4.68'" app/build.gradle
       - run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:lintDebug :app:compileDebugAndroidTestSources
       - name: Verify font and product photos bundled in APK
         run: |
@@ -232,12 +232,12 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" | grep -F "package: name='com.alimiacashmemo.ap2'"
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.67-debug
+          name: Electric-Hisab-APK-4.68-debug
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: Electric-Hisab-APK-4.67-release
+          name: Electric-Hisab-APK-4.68-release
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: ignore
       - name: Publish downloadable APK
@@ -247,13 +247,13 @@ jobs:
           RELEASE_APK=app/build/outputs/apk/release/app-release.apk
           if [ -s "$RELEASE_APK" ]; then
             cp "$RELEASE_APK" Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.67-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.67 — Release APK"
+            TAG="electric-hisab-v4.68-signed-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.68 — Release APK"
             NOTES="Signed release APK. Package name: com.alimiacashmemo.ap2."
           else
             cp app/build/outputs/apk/debug/app-debug.apk Ali-Mia-Cash-Memo.apk
-            TAG="electric-hisab-v4.67-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-            TITLE="ইলেকট্রিক হিসাব 4.67 — পরীক্ষামূলক APK"
+            TAG="electric-hisab-v4.68-test-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+            TITLE="ইলেকট্রিক হিসাব 4.68 — পরীক্ষামূলক APK"
             NOTES="Debug-signed testing APK. It can be installed as a fresh app. A later APK built on another runner may need uninstall/reinstall because no permanent signing secrets were configured. Test the app before using it for important records."
           fi
           gh release create "$TAG" Ali-Mia-Cash-Memo.apk --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
