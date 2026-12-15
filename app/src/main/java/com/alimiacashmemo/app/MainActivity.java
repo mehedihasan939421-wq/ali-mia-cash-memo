@@ -1089,7 +1089,7 @@ public class MainActivity extends Activity {
                 measuredTableBottom+=rowHeights[i];
             }
             tableBottom=measuredTableBottom;
-            footer=PngPagePlanner.footerTop();
+            footer=PngPagePlanner.footerTop(tableBottom);
             height=PngPagePlanner.PAGE_HEIGHT;
         }
     }
@@ -1100,9 +1100,8 @@ public class MainActivity extends Activity {
         int tableTop=firstPage?r.tableY:PngPagePlanner.CONTINUATION_TABLE_Y;
         int tableHeaderHeight=firstPage?r.headH:0;
         int rowStartY=tableTop+tableHeaderHeight;
-        int pageTableBottom=rowStartY;
-        for(int i=startRow;i<endRow;i++)pageTableBottom+=r.rowHeights[i];
-        int pageFooter=PngPagePlanner.footerTop();
+        int pageTableBottom=PngPagePlanner.tableBottom(r.rowHeights,startRow,endRow,r.tableY,r.headH,firstPage);
+        int pageFooter=PngPagePlanner.footerTop(pageTableBottom);
 
         // The complete shop header, memo/date and customer information appear only on page one.
         if(firstPage){
@@ -1259,12 +1258,17 @@ public class MainActivity extends Activity {
         for(int pageIndex=0;pageIndex<pageRanges.size();pageIndex++){
             Bitmap bitmap=null;
             try{
-                bitmap=Bitmap.createBitmap(2480,3508,Bitmap.Config.ARGB_8888);
+                int[] range=pageRanges.get(pageIndex);
+                boolean firstPage=pageIndex==0,finalPage=pageIndex==pageRanges.size()-1;
+                int tableBottom=PngPagePlanner.tableBottom(render.rowHeights,range[0],range[1],render.tableY,render.headH,firstPage);
+                int pageHeight=PngPagePlanner.pageHeight(tableBottom,finalPage);
+                int outputHeight=PngPagePlanner.outputHeight(pageHeight);
+                bitmap=Bitmap.createBitmap(2480,outputHeight,Bitmap.Config.ARGB_8888);
                 bitmap.setDensity(300);
                 Canvas canvas=new Canvas(bitmap);
                 canvas.drawColor(0xfff8fcff);
                 canvas.scale(2480f/render.width,3508f/PngPagePlanner.PAGE_HEIGHT);
-                int[] range=pageRanges.get(pageIndex);
+                // Keep the original A4 pixel scale even when the final PNG is shorter.
                 drawMemoPage(canvas,render,range[0],range[1],pageIndex==0,pageIndex==pageRanges.size()-1);
                 String page=String.format(Locale.US,"%02d",pageIndex+1);
                 File file=new File(directory,"memo-"+id()+"-"+exportId+"-page-"+page+".png");

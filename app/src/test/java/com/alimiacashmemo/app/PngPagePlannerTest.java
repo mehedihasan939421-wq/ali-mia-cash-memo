@@ -80,6 +80,36 @@ public class PngPagePlannerTest {
         assertArrayEquals(new int[]{0,1},pages.get(1));
     }
 
+    @Test public void finalArtworkFollowsTableWithApproximatelyThreeMillimetresGap(){
+        for(int bottom:new int[]{420,700,1000}){
+            int top=PngPagePlanner.footerTop(bottom);
+            float gapMm=(top+PngPagePlanner.PRODUCT_TOP_INSET-bottom-PngPagePlanner.TABLE_BORDER_HALF)*297f/PngPagePlanner.PAGE_HEIGHT;
+            assertEquals(3f,gapMm,0.25f);
+            assertEquals(top+PngPagePlanner.FOOTER_HEIGHT,PngPagePlanner.pageHeight(bottom,true));
+            assertTrue(PngPagePlanner.outputHeight(PngPagePlanner.pageHeight(bottom,true))<=3508);
+        }
+    }
+
+    @Test public void finalPageWithSixRowsHasNoLargeBlankSpace(){
+        int[] heights=rows(6,54);
+        int bottom=PngPagePlanner.tableBottom(heights,0,6,552,66,false);
+        assertEquals(420,bottom);
+        int compact=PngPagePlanner.pageHeight(bottom,true);
+        assertTrue(compact<1000);
+        assertEquals(3508,PngPagePlanner.outputHeight(PngPagePlanner.pageHeight(bottom,false)));
+        assertEquals(PngPagePlanner.footerTop(bottom)+353,compact);
+    }
+
+    @Test public void allFinalPagesFitAtOriginalPixelScale()throws Exception{
+        for(int count=0;count<=120;count++){
+            int[] heights=rows(count,54);
+            ArrayList<int[]> pages=PngPagePlanner.plan(heights,552,66);
+            int[] last=pages.get(pages.size()-1);
+            int bottom=PngPagePlanner.tableBottom(heights,last[0],last[1],552,66,pages.size()==1);
+            assertTrue(PngPagePlanner.pageHeight(bottom,true)<=PngPagePlanner.PAGE_HEIGHT);
+        }
+    }
+
     @Test public void rejectsRowThatCannotFitBesideFinalArtwork(){
         try{
             PngPagePlanner.plan(new int[]{1100},552,66);

@@ -648,13 +648,16 @@ public class StartupSmokeTest {
         java.util.ArrayList<File> pngPages = main.makePngPages();
         assertTrue("Long product list must split into multiple PNG pages", pngPages.size() > 1);
         assertTrue("PNG page count must not exceed the number of selected products", pngPages.size() <= 56);
-        for (File png : pngPages) {
+        for (int pageIndex=0;pageIndex<pngPages.size();pageIndex++) {
+            File png=pngPages.get(pageIndex);
             assertTrue("Every HD PNG page must be created", png.isFile() && png.length() > 0);
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
             BitmapFactory.decodeFile(png.getAbsolutePath(), bounds);
             assertEquals("Every PNG page must use A4 300-DPI width", 2480, bounds.outWidth);
-            assertEquals("Every PNG page must use A4 300-DPI height", 3508, bounds.outHeight);
+            if(pageIndex==pngPages.size()-1){
+                assertTrue("Final PNG must end at its artwork, within A4 height",bounds.outHeight>0&&bounds.outHeight<=3508);
+            }else assertEquals("Earlier PNG pages retain A4 height",3508,bounds.outHeight);
             assertTrue("Every temporary HD PNG must be removable", png.delete());
         }
         assertTrue("PNG must preserve all selected rows", rows.length() >= 56);

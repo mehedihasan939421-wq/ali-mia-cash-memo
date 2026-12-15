@@ -7,14 +7,32 @@ import java.util.ArrayList;
 final class PngPagePlanner {
     static final int PAGE_HEIGHT=1493;
     static final int FOOTER_HEIGHT=353;
-    static final int FOOTER_GAP=12;
+    // 3 mm at the existing A4 scale, measured from the table's outer stroke.
+    static final int PRODUCT_TOP_INSET=8;
+    static final float TABLE_BORDER_HALF=1.2f;
+    static final float THREE_MM=PAGE_HEIGHT*3f/297f;
+    static final int FOOTER_GAP=(int)Math.ceil(THREE_MM+TABLE_BORDER_HALF-PRODUCT_TOP_INSET);
     static final int BOTTOM_MARGIN=72;
     static final int PRODUCT_ARTWORK_HEIGHT=265;
     static final int CONTINUATION_TABLE_Y=96;
 
     private PngPagePlanner(){}
 
-    static int footerTop(){return PAGE_HEIGHT-FOOTER_HEIGHT;}
+    static int footerTop(int tableBottom){return tableBottom+FOOTER_GAP;}
+
+    static int tableBottom(int[] heights,int start,int end,int firstTableY,int firstHeaderHeight,boolean firstPage){
+        int bottom=firstPage?firstTableY+firstHeaderHeight:CONTINUATION_TABLE_Y;
+        for(int i=start;i<end;i++)bottom+=heights[i];
+        return bottom;
+    }
+
+    static int pageHeight(int tableBottom,boolean finalPage){
+        return finalPage?footerTop(tableBottom)+FOOTER_HEIGHT:PAGE_HEIGHT;
+    }
+
+    static int outputHeight(int pageHeight){
+        return (int)Math.ceil(pageHeight*3508d/PAGE_HEIGHT);
+    }
 
     static ArrayList<int[]> plan(int[] rowHeights,int firstTableY,int firstHeaderHeight)throws IOException{
         if(rowHeights==null)throw new IOException("PNG product rows are missing");
