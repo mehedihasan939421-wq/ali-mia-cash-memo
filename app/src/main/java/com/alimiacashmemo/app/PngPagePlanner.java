@@ -3,7 +3,7 @@ package com.alimiacashmemo.app;
 import java.io.IOException;
 import java.util.ArrayList;
 
-/** Plans A4 portrait PNG pages: full header once, continuous rows, finishing art at the end. */
+/** Plans tightly cropped PNG pages: full header once, continuous rows, finishing art after the final row. */
 final class PngPagePlanner {
     static final int PAGE_HEIGHT=1493;
     static final int OUTPUT_WIDTH=2480;
@@ -17,9 +17,9 @@ final class PngPagePlanner {
     static final float THREE_MM=(float)(3d*300d/25.4d)/PIXEL_SCALE;
     static final int FOOTER_GAP=(int)Math.ceil(THREE_MM+TABLE_BORDER_HALF-PRODUCT_TOP_INSET);
     // Minimum space to retain the full outer table stroke.
-    static final int BOTTOM_MARGIN=2;
+    static final int BOTTOM_MARGIN=0;
     static final int PRODUCT_ARTWORK_HEIGHT=265;
-    static final int CONTINUATION_TABLE_Y=2;
+    static final int CONTINUATION_TABLE_Y=0;
 
     private PngPagePlanner(){}
 
@@ -32,7 +32,7 @@ final class PngPagePlanner {
     }
 
     static int pageHeight(int tableBottom,boolean finalPage){
-        return finalPage?footerTop(tableBottom)+FOOTER_HEIGHT:tableBottom+BOTTOM_MARGIN;
+        return finalPage?footerTop(tableBottom)+FOOTER_HEIGHT:tableBottom;
     }
 
     static int outputHeight(int pageHeight){

@@ -96,7 +96,7 @@ public class PngPagePlannerTest {
         assertEquals(PngPagePlanner.CONTINUATION_TABLE_Y+6*54,bottom);
         int compact=PngPagePlanner.pageHeight(bottom,true);
         assertTrue(compact<1000);
-        assertEquals(PngPagePlanner.outputHeight(bottom+2),PngPagePlanner.outputHeight(PngPagePlanner.pageHeight(bottom,false)));
+        assertEquals(PngPagePlanner.outputHeight(bottom),PngPagePlanner.outputHeight(PngPagePlanner.pageHeight(bottom,false)));
         assertEquals(PngPagePlanner.footerTop(bottom)+353,compact);
     }
 
@@ -113,7 +113,8 @@ public class PngPagePlannerTest {
     @Test public void equalFourMmMarginsAndNoBlankPageEnds()throws Exception{
         assertEquals(4f,PngPagePlanner.SIDE_MARGIN_PX*25.4f/300f,0.1f);
         assertEquals(2480f,PngPagePlanner.DESIGN_WIDTH*PngPagePlanner.PIXEL_SCALE+2*PngPagePlanner.SIDE_MARGIN_PX,0.01f);
-        assertEquals(2,PngPagePlanner.CONTINUATION_TABLE_Y);
+        assertEquals(0,PngPagePlanner.CONTINUATION_TABLE_Y);
+        assertEquals(0,PngPagePlanner.BOTTOM_MARGIN);
         for(int count=1;count<=120;count++){
             int[] heights=rows(count,54);
             ArrayList<int[]> pages=PngPagePlanner.plan(heights,552,66);
@@ -124,10 +125,31 @@ public class PngPagePlannerTest {
                 int bottom=PngPagePlanner.tableBottom(heights,range[0],range[1],552,66,i==0);
                 int height=PngPagePlanner.pageHeight(bottom,i==pages.size()-1);
                 assertTrue(height<=PngPagePlanner.PAGE_HEIGHT);
-                if(i<pages.size()-1)assertEquals(bottom+2,height);
+                if(i<pages.size()-1)assertEquals(bottom,height);
                 next=range[1];
             }
             assertEquals(count,next);
+        }
+    }
+
+    @Test public void allPagesAreCroppedToActualRowsForShortAndLongLists()throws Exception{
+        int[] counts={0,1,5,8,9,10,14,15,38,39,56,57,120,500};
+        for(int count:counts){
+            int[] heights=rows(count,54);
+            ArrayList<int[]> pages=PngPagePlanner.plan(heights,552,66);
+            int next=0;
+            for(int i=0;i<pages.size();i++){
+                int[] range=pages.get(i);
+                assertEquals(next,range[0]);
+                boolean first=i==0, last=i==pages.size()-1;
+                if(!first)assertEquals(0,PngPagePlanner.CONTINUATION_TABLE_Y);
+                int bottom=PngPagePlanner.tableBottom(heights,range[0],range[1],552,66,first);
+                int height=PngPagePlanner.pageHeight(bottom,last);
+                assertTrue("Page exceeds maximum height for "+count+" rows",height<=PngPagePlanner.PAGE_HEIGHT);
+                if(!last)assertEquals("Non-final page must end exactly at its final row",bottom,height);
+                next=range[1];
+            }
+            assertEquals("All rows must be exported exactly once for "+count+" rows",count,next);
         }
     }
 
