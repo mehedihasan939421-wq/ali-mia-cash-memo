@@ -1,6 +1,7 @@
 package com.alimiacashmemo.app;
 
 import android.app.Activity;
+import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import java.io.*;
 import android.net.Uri;
